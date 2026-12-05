@@ -1,0 +1,139 @@
+package com.danielape.wave
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+object Config {
+    const val SUPABASE_URL = "https://hcxidbytynwzjyzycvps.supabase.co"
+    const val SUPABASE_KEY = "sb_publishable_fRERoC8qrckTg2DGNn1i0w_2wT7vmrp"
+}
+
+data class Podcast(
+    val feedUrl: String,
+    val title: String,
+    val author: String = "",
+    val artworkUrl: String? = null,
+    val summary: String? = null,
+    val category: String? = null,
+    val catalogId: String? = null,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("feedUrl", feedUrl); put("title", title); put("author", author)
+        putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
+        putOpt("category", category); putOpt("catalogId", catalogId)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = Podcast(
+            feedUrl = o.getString("feedUrl"),
+            title = o.optString("title", "Podcast"),
+            author = o.optString("author", ""),
+            artworkUrl = o.optStr("artworkUrl"),
+            summary = o.optStr("summary"),
+            category = o.optStr("category"),
+            catalogId = o.optStr("catalogId"),
+        )
+    }
+}
+
+data class Episode(
+    val id: String,
+    val podcastFeed: String,
+    val podcastTitle: String,
+    val title: String,
+    val summary: String? = null,
+    val audioUrl: String,
+    val pubDate: Long? = null,
+    val duration: Double? = null,
+    val artworkUrl: String? = null,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("podcastFeed", podcastFeed); put("podcastTitle", podcastTitle)
+        put("title", title); putOpt("summary", summary); put("audioUrl", audioUrl)
+        putOpt("pubDate", pubDate); putOpt("duration", duration); putOpt("artworkUrl", artworkUrl)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = Episode(
+            id = o.getString("id"),
+            podcastFeed = o.optString("podcastFeed", ""),
+            podcastTitle = o.optString("podcastTitle", ""),
+            title = o.optString("title", "Avsnitt"),
+            summary = o.optStr("summary"),
+            audioUrl = o.getString("audioUrl"),
+            pubDate = if (o.has("pubDate") && !o.isNull("pubDate")) o.getLong("pubDate") else null,
+            duration = if (o.has("duration") && !o.isNull("duration")) o.getDouble("duration") else null,
+            artworkUrl = o.optStr("artworkUrl"),
+        )
+    }
+}
+
+fun JSONObject.optStr(key: String): String? =
+    if (has(key) && !isNull(key)) getString(key).takeIf { it.isNotEmpty() } else null
+
+fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
+
+fun List<Episode>.toJsonArray() = JSONArray().also { a -> forEach { a.put(it.toJson()) } }
+
+object Categories {
+    private val names = mapOf(
+        "True Crime" to "True crime", "Comedy" to "Humor", "Sports" to "Sport", "News" to "Nyheter",
+        "Society & Culture" to "Samhälle", "History" to "Historia", "Technology" to "Teknik",
+        "Business" to "Ekonomi", "Health & Fitness" to "Hälsa", "Education" to "Lärande", "Arts" to "Kultur",
+        "Music" to "Musik", "Science" to "Vetenskap", "Leisure" to "Fritid", "Kids & Family" to "Familj",
+        "TV & Film" to "TV och film", "Religion & Spirituality" to "Livsåskådning", "Fiction" to "Fiktion",
+        "Government" to "Politik",
+    )
+
+    fun name(raw: String?): String? = if (raw.isNullOrBlank()) null else names[raw] ?: raw
+}
+
+fun clock(seconds: Double): String {
+    if (seconds.isNaN() || seconds.isInfinite() || seconds < 0) return "0:00"
+    val t = seconds.toLong()
+    val h = t / 3600
+    val m = (t % 3600) / 60
+    val s = t % 60
+    return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+    else String.format(Locale.ROOT, "%d:%02d", m, s)
+}
+
+fun shortDuration(seconds: Double): String {
+    val minutes = (seconds / 60).toInt()
+    return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "${maxOf(minutes, 1)} min"
+}
+
+fun dayLabel(millis: Long?): String {
+    if (millis == null) return ""
+    val now = Calendar.getInstance()
+    val d = Calendar.getInstance().apply { timeInMillis = millis }
+    val sameYear = now.get(Calendar.YEAR) == d.get(Calendar.YEAR)
+    val dayDiff = if (sameYear) now.get(Calendar.DAY_OF_YEAR) - d.get(Calendar.DAY_OF_YEAR) else 99
+    return when {
+        dayDiff == 0 -> "Idag"
+        dayDiff == 1 -> "Igår"
+        dayDiff in 2..6 -> SimpleDateFormat("EEEE", Locale("sv", "SE")).format(Date(millis))
+            .replaceFirstChar { it.uppercase() }
+        sameYear -> SimpleDateFormat("d MMM", Locale("sv", "SE")).format(Date(millis)).replace(".", "")
+        else -> SimpleDateFormat("d MMM yyyy", Locale("sv", "SE")).format(Date(millis)).replace(".", "")
+    }
+}
+
+fun stripHtml(s: String?): String? {
+    if (s == null) return null
+    val text = s
+        .replace(Regex("(?i)<br\\s*/?>"), "\n")
+        .replace(Regex("(?i)</p>"), "\n\n")
+        .replace(Regex("<[^>]+>"), "")
+        .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+        .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
+        .replace(Regex("&#(\\d+);")) { m -> m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: "" }
+        .replace(Regex("[ \\t]+"), " ")
+        .replace(Regex("\\n{3,}"), "\n\n")
+        .trim()
+    return text.ifEmpty { null }
+}

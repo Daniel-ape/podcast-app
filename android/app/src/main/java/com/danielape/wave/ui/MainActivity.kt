@@ -1,0 +1,288 @@
+package com.danielape.wave.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.danielape.wave.Episode
+import com.danielape.wave.Podcast
+import com.danielape.wave.WaveApp
+import kotlinx.coroutines.delay
+
+sealed interface Route {
+    data class Pod(val podcast: Podcast) : Route
+    data class Ep(val episode: Episode) : Route
+    data object Settings : Route
+    data object Login : Route
+    data object Admin : Route
+    data object AdminAdd : Route
+}
+
+object Nav {
+    val stack = mutableStateListOf<Route>()
+    var tab by mutableIntStateOf(0)
+    var nowPlaying by mutableStateOf(false)
+
+    fun push(r: Route) { stack.add(r) }
+    fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
+    fun selectTab(i: Int) {
+        if (tab == i) stack.clear()
+        tab = i
+        stack.clear()
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    private var lastRefresh = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        setContent { WaveTheme { Root() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val now = System.currentTimeMillis()
+        WaveApp.catalog.loadAsync()
+        WaveApp.catalog.checkAdminAsync()
+        if (now - lastRefresh > 5 * 60_000) {
+            lastRefresh = now
+            WaveApp.library.refreshAllAsync()
+        }
+    }
+}
+
+@Composable
+fun Root() {
+    val prefs = WaveApp.prefs
+    val player = WaveApp.player
+
+    BackHandler(enabled = Nav.nowPlaying || Nav.stack.isNotEmpty() || Nav.tab != 0) {
+        when {
+            Nav.nowPlaying -> Nav.nowPlaying = false
+            Nav.stack.isNotEmpty() -> Nav.pop()
+            else -> Nav.tab = 0
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(W.bg)) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    targetState = Nav.stack.toList(),
+                    transitionSpec = {
+                        if (targetState.size >= initialState.size) {
+                            (slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(220)))
+                                .togetherWith(slideOutHorizontally(tween(280)) { -it / 6 } + fadeOut(tween(180)))
+                        } else {
+                            (slideInHorizontally(tween(280)) { -it / 6 } + fadeIn(tween(220)))
+                                .togetherWith(slideOutHorizontally(tween(280)) { it / 3 } + fadeOut(tween(180)))
+                        }
+                    },
+                    label = "nav",
+                ) { stack ->
+                    when (val r = stack.lastOrNull()) {
+                        null -> Crossfade(targetState = Nav.tab, animationSpec = tween(200), label = "tab") { t ->
+                            when (t) {
+                                0 -> HomeScreen()
+                                1 -> ExploreScreen()
+                                else -> LibraryScreen()
+                            }
+                        }
+                        is Route.Pod -> PodcastScreen(r.podcast)
+                        is Route.Ep -> EpisodeScreen(r.episode)
+                        Route.Settings -> SettingsScreen()
+                        Route.Login -> LoginScreen()
+                        Route.Admin -> AdminScreen()
+                        Route.AdminAdd -> AdminAddScreen()
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = player.current != null,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+            ) {
+                MiniPlayer()
+            }
+            BottomBar()
+        }
+
+        AnimatedVisibility(
+            visible = Nav.nowPlaying && player.current != null,
+            enter = slideInVertically(tween(320)) { it },
+            exit = slideOutVertically(tween(260)) { it },
+        ) {
+            NowPlayingScreen()
+        }
+
+        Toast()
+
+        AnimatedVisibility(visible = !prefs.onboarded, enter = fadeIn(), exit = fadeOut(tween(300))) {
+            OnboardingScreen()
+        }
+    }
+}
+
+@Composable
+private fun BottomBar() {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(W.bg)
+            .navigationBarsPadding()
+            .padding(top = 6.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        TabItem(Icons.Rounded.Home, "Hem", 0)
+        TabItem(Icons.Rounded.Explore, "Utforska", 1)
+        TabItem(Icons.Rounded.LibraryMusic, "Bibliotek", 2)
+    }
+}
+
+@Composable
+private fun TabItem(icon: ImageVector, label: String, index: Int) {
+    val selected = Nav.tab == index && Nav.stack.isEmpty()
+    val color = if (Nav.tab == index) Color.White else W.secondary
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .pressable(haptic = true) { Nav.selectTab(index) }
+            .padding(horizontal = 22.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, label, tint = color, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = color)
+    }
+}
+
+@Composable
+private fun MiniPlayer() {
+    val player = WaveApp.player
+    val e = player.current ?: return
+    val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(W.card2)
+            .clickable { Nav.nowPlaying = true },
+    ) {
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(e.artworkUrl, 44.dp, 8.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(e.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(
+                Modifier.size(44.dp).pressable(haptic = true) { player.toggle() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (player.isPlaying) "Pausa" else "Spela",
+                    tint = Color.White, modifier = Modifier.size(30.dp),
+                )
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(fraction)
+                .height(2.dp)
+                .background(W.accent),
+        )
+    }
+}
+
+@Composable
+private fun Toast() {
+    val msg = WaveApp.message
+    LaunchedEffect(msg) {
+        if (msg != null) {
+            delay(2200)
+            WaveApp.message = null
+        }
+    }
+    Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
+        AnimatedVisibility(
+            visible = msg != null,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+        ) {
+            Text(
+                msg ?: "",
+                fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF2A2935))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
