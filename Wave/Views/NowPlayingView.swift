@@ -29,7 +29,7 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private func content(_ e: Episode) -> some View {
-        let total = max(player.duration, 1)
+        let total = max(player.duration, clock.time, 1)
         let shownTime = player.isScrubbing ? scrub : clock.time
 
         GeometryReader { geo in
@@ -104,23 +104,19 @@ struct NowPlayingView: View {
                     }
 
                     VStack(spacing: 4) {
-                        Slider(
-                            value: Binding(
-                                get: { min(shownTime, total) },
-                                set: { scrub = $0 }
-                            ),
-                            in: 0...total,
-                            onEditingChanged: { editing in
-                                if editing {
-                                    scrub = player.currentTime
-                                    player.isScrubbing = true
-                                } else {
-                                    player.seek(to: scrub)
-                                    player.isScrubbing = false
-                                }
+                        Scrubber(
+                            value: min(shownTime, total),
+                            total: total,
+                            onChanged: { v in
+                                if !player.isScrubbing { player.isScrubbing = true }
+                                scrub = v
+                            },
+                            onEnded: { v in
+                                scrub = v
+                                player.seek(to: v)
+                                player.isScrubbing = false
                             }
                         )
-                        .tint(.white)
                         HStack {
                             Text(shownTime.clock)
                             Spacer()
@@ -284,5 +280,51 @@ private struct BottomItem<Value: View>: View {
         }
         .frame(minWidth: 56, minHeight: 66)
         .contentShape(Rectangle())
+    }
+}
+
+/// Egen tidslinje: dra eller tryck var som helst för att hoppa dit
+private struct Scrubber: View {
+    let value: Double
+    let total: Double
+    var onChanged: (Double) -> Void
+    var onEnded: (Double) -> Void
+    @State private var dragging = false
+
+    var body: some View {
+        GeometryReader { g in
+            let w = max(g.size.width, 1)
+            let f = total > 0 ? min(1, max(0, value / total)) : 0
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.22))
+                    .frame(height: dragging ? 10 : 6)
+                Capsule().fill(Color.white)
+                    .frame(width: max(dragging ? 10 : 6, w * f), height: dragging ? 10 : 6)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { g in
+                        if !dragging { withAnimation(.easeOut(duration: 0.15)) { dragging = true } }
+                        onChanged(min(1, max(0, g.location.x / w)) * total)
+                    }
+                    .onEnded { g in
+                        withAnimation(.easeOut(duration: 0.2)) { dragging = false }
+                        onEnded(min(1, max(0, g.location.x / w)) * total)
+                    }
+            )
+        }
+        .frame(height: 30)
+        .accessibilityElement()
+        .accessibilityLabel("Tidslinje")
+        .accessibilityValue("\(Int(value / 60)) minuter")
+        .accessibilityAdjustableAction { dir in
+            switch dir {
+            case .increment: onEnded(min(total, value + 30))
+            case .decrement: onEnded(max(0, value - 15))
+            @unknown default: break
+            }
+        }
     }
 }

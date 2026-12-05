@@ -34,6 +34,8 @@ final class Player: ObservableObject {
     @Published private(set) var isBuffering = false
     @Published var errorMessage: String?
     private var lastSaved = Date.distantPast
+    /// Satt medan ett hopp pågår, så gamla tider från spelaren inte flyttar tillbaka förloppsraden
+    private var seekTarget: Double?
     private var lastTick: Date?
     private var artworkImage: UIImage?
 
@@ -141,15 +143,47 @@ final class Player: ObservableObject {
     }
 
     func skip(_ seconds: Double) {
-        var target = currentTime + seconds
-        if duration > 0 { target = min(target, duration - 1) }
+        // Flera snabba tryck räknas från dit förra hoppet ska, inte från gammal tid
+        let base = seekTarget ?? currentTime
+        var target = base + seconds
+        let real = knownDuration
+        if real > 0 { target = min(target, real - 1) }
         seek(to: max(0, target))
     }
 
+    private func reload(at t: Double) {
+        guard let e = current else { return }
+        let wasPlaying = isPlaying
+        library.setProgress(t, for: e, persist: true)
+        load(e, autoplay: wasPlaying)
+    }
+
+    /// Längden enligt själva ljudfilen (flödets uppgift kan vara fel)
+    private var knownDuration: Double {
+        let d = player.currentItem?.duration.seconds ?? .nan
+        return d.isFinite && d > 0 ? d : 0
+    }
+
     func seek(to t: Double) {
-        currentTime = t
-        player.seek(to: CMTime(seconds: t, preferredTimescale: 600))
-        if let e = current { library.setProgress(t, for: e) }
+        let target = max(0, t)
+        currentTime = target
+        if let e = current { library.setProgress(target, for: e) }
+        guard player.currentItem != nil else { updateNowPlaying(); return }
+        seekTarget = target
+        let tol = CMTime(seconds: 0.5, preferredTimescale: 600)
+        player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: tol, toleranceAfter: tol) { [weak self] finished in
+            Task { @MainActor in
+                // Bara det senaste hoppet släpper spärren
+                guard let self, self.seekTarget == target else { return }
+                self.seekTarget = nil
+                if !finished {
+                    // Vissa servrar klarar inte hopp i en pågående ström: ladda om avsnittet på rätt ställe
+                    self.reload(at: target)
+                    return
+                }
+                self.updateNowPlaying()
+            }
+        }
         updateNowPlaying()
     }
 
@@ -193,6 +227,7 @@ final class Player: ObservableObject {
         library.dequeue(e)
 
         let item = AVPlayerItem(url: url)
+        seekTarget = nil
         player.pause()
         isPlaying = false
         player.replaceCurrentItem(with: item)
@@ -236,7 +271,7 @@ final class Player: ObservableObject {
     }
 
     private func tick(_ t: Double) {
-        guard t.isFinite, !isScrubbing, current != nil else { return }
+        guard t.isFinite, !isScrubbing, seekTarget == nil, current != nil else { return }
         // Innan avsnittet laddats rapporterar spelaren 0 – det ska inte skriva över var man var
         guard player.currentItem?.status == .readyToPlay else { return }
         if t < 0.5 && currentTime > 5 && player.timeControlStatus != .playing { return }
