@@ -175,7 +175,7 @@ struct PodcastView: View {
         .refreshable { await load() }
         .task { await load() }
         .sensoryFeedback(.success, trigger: subscribed)
-        .confirmationDialog("Ta bort \(info.title) från Wave?", isPresented: $confirmRemove, titleVisibility: .visible) {
+        .confirmationDialog("Ta bort \(info.title) från Audiva?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Ta bort", role: .destructive) {
                 Task {
                     if let p = catalog.podcasts.first(where: { $0.feedURL == podcast.feedURL }) {
@@ -223,7 +223,7 @@ struct PodcastView: View {
                         Button(role: .destructive) {
                             confirmRemove = true
                         } label: {
-                            Label("Ta bort från Wave (admin)", systemImage: "trash")
+                            Label("Ta bort från Audiva (admin)", systemImage: "trash")
                         }
                     }
                 } label: {

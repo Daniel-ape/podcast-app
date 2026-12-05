@@ -82,15 +82,13 @@ fun OnboardingScreen() {
             Column(Modifier.fillMaxSize().padding(28.dp)) {
                 if (s == 0) {
                     Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(84.dp).clip(RoundedCornerShape(24.dp))
-                            .background(Brush.linearGradient(listOf(W.accent, Color(0xFF8E5CFF)))),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.Podcasts, null, tint = Color.White, modifier = Modifier.size(44.dp))
-                    }
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
+                        contentDescription = "Audiva",
+                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)),
+                    )
                     Spacer(Modifier.height(24.dp))
-                    Text("Välkommen till Wave", fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 38.sp)
+                    Text("Välkommen till Audiva", fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 38.sp)
                     Spacer(Modifier.height(10.dp))
                     Text("Dina poddar, samlade på ett ställe.", fontSize = 17.sp, color = W.secondary)
                     Spacer(Modifier.height(32.dp))

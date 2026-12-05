@@ -209,22 +209,15 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            ZStack {
-                ForEach(0..<tiles.count, id: \.self) { i in
-                    let t = tiles[i]
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(t.0)
-                        .frame(width: t.4, height: t.4)
-                        .rotationEffect(.degrees(t.1))
-                        .offset(x: t.2, y: t.3)
-                        .shadow(color: .black.opacity(0.45), radius: 14, x: 0, y: 10)
-                }
-            }
-            .frame(height: 160)
-            .padding(.top, 24)
-            .accessibilityHidden(true)
+            Image("Logo").resizable().scaledToFill()
+                .frame(width: 112, height: 112)
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .shadow(color: Color(red: 0.46, green: 0.42, blue: 0.98).opacity(0.35), radius: 24, x: 0, y: 12)
+                .padding(.top, 28)
+                .padding(.bottom, 8)
+                .accessibilityHidden(true)
 
-            Text("Välkommen till Wave")
+            Text("Välkommen till Audiva")
                 .font(.title2.weight(.heavy))
             Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.")
                 .font(.subheadline)

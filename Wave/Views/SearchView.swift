@@ -81,7 +81,7 @@ struct SearchView: View {
         case .noBackend where catalog.podcasts.isEmpty:
             EmptyState(icon: "safari", title: "Inga poddar än", text: "Appen är inte kopplad till databasen ännu.")
         case .loading where catalog.podcasts.isEmpty:
-            SectionHeader("Nytt i Wave")
+            SectionHeader("Nytt i Audiva")
             SkeletonRows(count: 5)
         case .error where catalog.podcasts.isEmpty:
             EmptyState(icon: "wifi.exclamationmark", title: "Kunde inte hämta poddarna",
@@ -130,7 +130,7 @@ struct SearchView: View {
         }
 
         if category == nil {
-            SectionHeader("Nytt i Wave")
+            SectionHeader("Nytt i Audiva")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(Array(catalog.podcasts.prefix(10))) { p in

@@ -237,6 +237,9 @@ final class Player: ObservableObject {
 
     private func tick(_ t: Double) {
         guard t.isFinite, !isScrubbing, current != nil else { return }
+        // Innan avsnittet laddats rapporterar spelaren 0 – det ska inte skriva över var man var
+        guard player.currentItem?.status == .readyToPlay else { return }
+        if t < 0.5 && currentTime > 5 && player.timeControlStatus != .playing { return }
         let now = Date()
         if isPlaying, let last = lastTick {
             let dt = now.timeIntervalSince(last)
@@ -244,6 +247,7 @@ final class Player: ObservableObject {
         }
         lastTick = isPlaying ? now : nil
         currentTime = t
+        refreshDuration()
         if let e = current, Date().timeIntervalSince(lastSaved) > 5 {
             lastSaved = Date()
             library.setProgress(t, for: e, persist: true, notify: false)
@@ -251,6 +255,21 @@ final class Player: ObservableObject {
         if let end = sleepEnd, Date() >= end {
             sleepEnd = nil
             pause()
+        }
+    }
+
+    /// Vissa poddfiler talar inte om sin längd direkt (eller anger fel längd i flödet).
+    /// Läser därför längden från spelaren hela tiden, så förloppsraden aldrig står på noll.
+    private func refreshDuration() {
+        guard let item = player.currentItem else { return }
+        var d = item.duration.seconds
+        if !d.isFinite || d <= 0, let range = item.seekableTimeRanges.last?.timeRangeValue {
+            let end = CMTimeGetSeconds(CMTimeRangeGetEnd(range))
+            if end.isFinite { d = end }
+        }
+        if d.isFinite, d > 1, abs(d - duration) > 1 {
+            duration = d
+            updateNowPlaying()
         }
     }
 

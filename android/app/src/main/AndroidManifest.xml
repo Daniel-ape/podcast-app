@@ -9,7 +9,7 @@
 
     <application
         android:name=".WaveApp"
-        android:label="Wave"
+        android:label="Audiva"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Wave"

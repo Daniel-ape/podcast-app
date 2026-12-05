@@ -191,10 +191,10 @@ fun AdminAddScreen() {
                         }
                     }
                     if (catalog.contains(pr.podcast.feedUrl)) {
-                        Text("Podden finns redan i Wave.", color = W.secondary, modifier = Modifier.padding(horizontal = 20.dp))
+                        Text("Podden finns redan i Audiva.", color = W.secondary, modifier = Modifier.padding(horizontal = 20.dp))
                     } else {
                         AccentButton(
-                            "Lägg till i Wave", Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            "Lägg till i Audiva", Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                             icon = Icons.Rounded.Add, loading = adding.contains(pr.podcast.feedUrl),
                         ) {
                             scope.launch { addPodcast(pr.podcast) }

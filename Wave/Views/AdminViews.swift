@@ -14,7 +14,7 @@ struct AdminLoginView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Logga in med ditt admin-konto för att lägga till och ta bort poddar i Wave.")
+                Text("Logga in med ditt admin-konto för att lägga till och ta bort poddar i Audiva.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                     .padding(.bottom, 4)
@@ -109,7 +109,7 @@ struct AdminView: View {
                             .background(Color.white.opacity(0.12), in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(catalog.podcasts.count)").font(.system(size: 28, weight: .heavy))
-                            Text("poddar i Wave · \(catalog.adminEmail)")
+                            Text("poddar i Audiva · \(catalog.adminEmail)")
                                 .font(.footnote)
                                 .foregroundStyle(Color(white: 0.8))
                                 .lineLimit(1)
@@ -158,7 +158,7 @@ struct AdminView: View {
                         }
                     }
                 } header: {
-                    Text("Poddar i Wave – alla användare ser dessa")
+                    Text("Poddar i Audiva – alla användare ser dessa")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -171,7 +171,7 @@ struct AdminView: View {
             .sheet(isPresented: $showAdd) {
                 AdminAddView().environmentObject(catalog).preferredColorScheme(.dark)
             }
-            .confirmationDialog(toRemove.map { "Ta bort \($0.title) från Wave?" } ?? "",
+            .confirmationDialog(toRemove.map { "Ta bort \($0.title) från Audiva?" } ?? "",
                                 isPresented: Binding(get: { toRemove != nil }, set: { if !$0 { toRemove = nil } }),
                                 titleVisibility: .visible) {
                 Button("Ta bort", role: .destructive) {
@@ -333,12 +333,12 @@ struct AdminAddView: View {
                 .background(Theme.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 if catalog.contains(preview.podcast.feedURL) {
-                    Text("Podden finns redan i Wave.").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Podden finns redan i Audiva.").font(.footnote).foregroundStyle(Theme.secondary)
                 } else {
                     Button {
                         Task { await add(preview.podcast) }
                     } label: {
-                        Label("Lägg till i Wave", systemImage: "plus")
+                        Label("Lägg till i Audiva", systemImage: "plus")
                             .font(.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
@@ -420,7 +420,7 @@ struct AdminAddView: View {
         do {
             try await catalog.add(p)
         } catch {
-            errorText = error.localizedDescription.contains("duplicate") ? "Podden finns redan i Wave." : "Kunde inte lägga till: \(error.localizedDescription)"
+            errorText = error.localizedDescription.contains("duplicate") ? "Podden finns redan i Audiva." : "Kunde inte lägga till: \(error.localizedDescription)"
         }
     }
 }

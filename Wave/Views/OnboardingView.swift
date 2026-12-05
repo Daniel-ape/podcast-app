@@ -26,11 +26,11 @@ struct OnboardingView: View {
         Slide(colors: [purple, pink, teal], icon: "headphones",
               chips: [("Följ", "plus", -82, -98), ("Utforska", "safari", 70, 96)],
               title: "Utvalda poddar på ett ställe",
-              text: "Utforska poddarna i Wave och följ dem du gillar – nya avsnitt hamnar direkt på startsidan."),
+              text: "Utforska poddarna i Audiva och följ dem du gillar – nya avsnitt hamnar direkt på startsidan."),
         Slide(colors: [pink, blue, amber], icon: "play.fill",
               chips: [("35 min kvar", "clock", -70, 92), ("Kö", "list.bullet", 96, -96)],
               title: "Fortsätt där du slutade",
-              text: "Wave kommer ihåg var du är i varje avsnitt, och kön spelar nästa automatiskt."),
+              text: "Audiva kommer ihåg var du är i varje avsnitt, och kön spelar nästa automatiskt."),
         Slide(colors: [teal, purple, pink], icon: "moon.fill",
               chips: [("1,5×", "play.fill", -80, -98), ("AirPlay", "airplayaudio", 76, 100)],
               title: "Lyssna precis som du vill",
@@ -49,6 +49,13 @@ struct OnboardingView: View {
 
             VStack(spacing: 0) {
                 HStack {
+                    HStack(spacing: 8) {
+                        Image("Logo").resizable().scaledToFill()
+                            .frame(width: 32, height: 32)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        Text("Audiva").font(.headline.weight(.heavy))
+                    }
+                    .accessibilityElement(children: .combine)
                     Spacer()
                     Button("Hoppa över") { withAnimation(.easeInOut) { page = lastIndex } }
                         .font(.subheadline.weight(.semibold))

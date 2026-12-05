@@ -181,7 +181,7 @@ struct SettingsView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 1) {
                                 Label("Logga in som admin", systemImage: "checkmark.shield")
-                                Text("Bara för den som sköter poddarna i Wave").font(.footnote).foregroundStyle(Theme.secondary)
+                                Text("Bara för den som sköter poddarna i Audiva").font(.footnote).foregroundStyle(Theme.secondary)
                             }
                         }
                     }
@@ -201,7 +201,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("Wave 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
+                    Text("Audiva 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                         .multilineTextAlignment(.center)

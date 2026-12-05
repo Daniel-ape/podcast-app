@@ -24,6 +24,7 @@ struct NowPlayingView: View {
             }
         }
         .presentationDragIndicator(.hidden)
+        .onDisappear { player.isScrubbing = false }
     }
 
     @ViewBuilder

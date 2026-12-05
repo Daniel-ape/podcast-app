@@ -196,9 +196,13 @@ private fun WelcomeCard() {
             )
             .padding(24.dp),
     ) {
-        Icon(Icons.Rounded.Podcasts, null, tint = Color.White, modifier = Modifier.size(40.dp))
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
+            contentDescription = "Audiva",
+            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
+        )
         Spacer(Modifier.height(14.dp))
-        Text("Välkommen till Wave", fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text("Välkommen till Audiva", fontSize = 24.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(6.dp))
         Text(
             "Följ poddarna du gillar så fylls startsidan med nya avsnitt.",
