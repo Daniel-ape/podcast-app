@@ -257,7 +257,7 @@ struct EpisodeMenu: View {
     }
 }
 
-func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
+@MainActor func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
     let isCurrent = player.current?.id == episode.id
     if library.isPlayed(episode) && !isCurrent { return "Spelad" }
     let pos = isCurrent ? player.currentTime : library.position(for: episode)
