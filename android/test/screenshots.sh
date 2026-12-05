@@ -27,6 +27,13 @@ PY
   sleep 2
 }
 
+# Skriver text i fältet som har fokus
+type_text() {
+  esc=$(python3 -c 'import sys,shlex; t=sys.argv[1].replace(" ","%s"); print("".join("\\"+c if c in "()<>|;&*~\"'"'"'$`\\" else c for c in t))' "$1")
+  adb shell input text "$esc"
+  sleep 1
+}
+
 adb install -r Wave.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
@@ -68,6 +75,82 @@ sleep 2
 tap "Hem" last
 adb shell input tap 990 150
 shot 10-installningar 3
+
+# --- Podd- och avsnittssidor ---
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Bibliotek" last
+tap "Hänt På Restaurang"
+shot 11-podd 6
+tap "Ospelade"
+shot 12-podd-ospelade 2
+tap "Alla"
+adb shell input swipe 540 1900 540 900 300; sleep 2
+tap "HPR"
+shot 13-avsnitt 3
+tap "Kö"
+shot 14-lagt-i-ko 2
+tap "Ladda ner"
+shot 15-laddar-ner 8
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Kö" 
+shot 16-ko 2
+
+# --- Spelarens menyer ---
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+pos=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+best = None
+for n in ET.parse('ui.xml').iter('node'):
+    if (n.get('content-desc') or '') in ('Pausa', 'Spela'):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        if best is None or y1 > best[1]:
+            best = ((x1 + x2) // 2, y1, (y1 + y2) // 2)
+if best:
+    print(300, best[2])
+PY
+)
+[ -n "$pos" ] && adb shell input tap $pos
+sleep 3
+tap "Hastighet"
+shot 17-hastighet 2
+tap "1,5×"
+tap "Sovtimer"
+shot 18-sovtimer 2
+tap "15 minuter"
+shot 19-spelare-timer 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# --- Admin-inloggning ---
+tap "Hem" last
+adb shell input tap 990 150; sleep 3
+tap "Logga in som admin"
+shot 20-admin-login 2
+tap "E-post"
+type_text "fel@exempel.se"
+tap "Lösenord"
+type_text "fellosenord123"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Logga in" last
+shot 21-admin-fel-losenord 6
+if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  tap "Logga in som admin"
+  tap "E-post"
+  type_text "$ADMIN_EMAIL"
+  tap "Lösenord"
+  type_text "$ADMIN_PASSWORD"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  tap "Logga in" last
+  shot 22-admin-panel 8
+  tap "Lägg till podd"
+  shot 23-admin-lagg-till 2
+  tap "Sök efter en podd"
+  type_text "Sommar"
+  shot 24-admin-sok 8
+  echo "Admin-inloggning testad" >> shots/krasch-logg.txt
+fi
 
 adb logcat -d -b crash > shots/krasch-logg.txt || true
 adb logcat -d AndroidRuntime:E '*:S' >> shots/krasch-logg.txt || true

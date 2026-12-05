@@ -89,8 +89,13 @@ fun WaveTheme(content: @Composable () -> Unit) {
             surfaceContainer = W.card,
             surfaceContainerHigh = W.card2,
         ),
-        content = content,
-    )
+    ) {
+        // Text utan egen färg blir vit (annars blir den svart och syns inte på mörk bakgrund)
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides Color.White,
+            content = content,
+        )
+    }
 }
 
 /** Knapp som krymper lite när man trycker, med en liten vibration. */
