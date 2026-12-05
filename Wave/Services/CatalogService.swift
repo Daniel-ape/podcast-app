@@ -171,7 +171,7 @@ final class CatalogService: ObservableObject {
         } catch let e as APIError where e.status == 400 || e.status == 401 {
             throw LoginError.wrongCredentials
         } catch {
-            throw LoginError.network
+            throw error
         }
         if !(await checkAdmin()) {
             logout()
