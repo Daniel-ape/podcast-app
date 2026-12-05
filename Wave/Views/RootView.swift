@@ -32,39 +32,7 @@ struct RootView: View {
     @AppStorage("onboarded") private var onboarded = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Theme.bg.ignoresSafeArea()
-
-            ZStack {
-                HomeView(selectTab: { tab = $0 })
-                    .opacity(tab == .home ? 1 : 0)
-                    .offset(y: tab == .home ? 0 : 10)
-                    .allowsHitTesting(tab == .home)
-                SearchView()
-                    .opacity(tab == .search ? 1 : 0)
-                    .offset(y: tab == .search ? 0 : 10)
-                    .allowsHitTesting(tab == .search)
-                LibraryView(segment: $libSegment)
-                    .opacity(tab == .library ? 1 : 0)
-                    .offset(y: tab == .library ? 0 : 10)
-                    .allowsHitTesting(tab == .library)
-            }
-            .animation(.easeOut(duration: 0.24), value: tab)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: player.current == nil ? 60 : 124)
-            }
-
-            VStack(spacing: 6) {
-                if player.current != nil {
-                    MiniPlayer()
-                        .padding(.horizontal, 8)
-                        .onTapGesture { showPlayer = true }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                TabBar(tab: $tab)
-            }
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current?.id)
-        }
+        tabs
         .onChange(of: scenePhase) { _, phase in
             // Hämta nya avsnitt när appen öppnas igen efter en stund
             if phase == .active && Date().timeIntervalSince(lastRefresh) > 15 * 60 {
@@ -86,6 +54,12 @@ struct RootView: View {
             }
             .preferredColorScheme(.dark)
         }
+        .alert(player.errorMessage ?? "", isPresented: Binding(
+            get: { player.errorMessage != nil },
+            set: { if !$0 { player.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        }
         .sheet(isPresented: $showPlayer) {
             NowPlayingView(onOpenQueue: {
                 showPlayer = false
@@ -94,8 +68,99 @@ struct RootView: View {
             })
             .environmentObject(library)
             .environmentObject(player)
+            .environmentObject(player.clock)
+            .environmentObject(catalog)
             .tint(Theme.accent)
             .preferredColorScheme(.dark)
+        }
+    }
+}
+
+extension RootView {
+    /// Appens flikar. På iOS 26 och senare blir flikraden och miniaspelaren Liquid Glass automatiskt.
+    @ViewBuilder
+    var tabs: some View {
+        let view = TabView(selection: $tab) {
+            Tab(AppTab.home.title, systemImage: AppTab.home.icon, value: AppTab.home) {
+                HomeView(selectTab: { tab = $0 })
+            }
+            Tab(AppTab.search.title, systemImage: AppTab.search.icon, value: AppTab.search) {
+                SearchView()
+            }
+            Tab(AppTab.library.title, systemImage: AppTab.library.icon, value: AppTab.library) {
+                LibraryView(segment: $libSegment)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: tab)
+
+        if #available(iOS 26.1, *) {
+            view
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory(isEnabled: player.current != nil) {
+                    AccessoryMiniPlayer()
+                        .contentShape(Rectangle())
+                        .onTapGesture { showPlayer = true }
+                }
+        } else {
+            view
+                .overlay(alignment: .bottom) {
+                    if player.current != nil {
+                        MiniPlayer()
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 56)
+                            .onTapGesture { showPlayer = true }
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current?.id)
+        }
+    }
+}
+
+/// Miniaspelaren i glasfältet ovanför flikarna (iOS 26+)
+@available(iOS 26.1, *)
+struct AccessoryMiniPlayer: View {
+    @AppStorage("skipForward") private var skipForward = 30
+    @EnvironmentObject var player: Player
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        if let e = player.current {
+            HStack(spacing: 10) {
+                Artwork(url: e.artworkURL, size: 32, radius: 7)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(e.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if placement != .inline {
+                        Text(e.podcastTitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 4)
+                Button {
+                    player.toggle()
+                } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                        .font(.title3)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+                if placement != .inline {
+                    Button {
+                        player.skip(Double(skipForward))
+                    } label: {
+                        Image(systemName: "goforward.\(skipForward)")
+                            .font(.title3)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Framåt \(skipForward) sekunder")
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+            .padding(.leading, 8)
+            .padding(.trailing, 6)
         }
     }
 }
@@ -181,18 +246,29 @@ struct MiniPlayer: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.18))
-                        Capsule().fill(Color.white).frame(width: g.size.width * player.fraction)
-                    }
-                }
-                .frame(height: 2)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 2)
+                MiniProgress()
+                    .frame(height: 2)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 2)
             }
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
+        }
+    }
+}
+
+/// Tunn förloppsrad i miniaspelaren. Egen vy så bara den uppdateras varje halv sekund.
+struct MiniProgress: View {
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var clock: PlaybackClock
+
+    var body: some View {
+        let f = player.duration > 0 ? min(1, max(0, clock.time / player.duration)) : 0
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.18))
+                Capsule().fill(Color.white).frame(width: g.size.width * f)
+            }
         }
     }
 }

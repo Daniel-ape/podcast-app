@@ -17,6 +17,7 @@ struct WaveApp: App {
             RootView()
                 .environmentObject(library)
                 .environmentObject(player)
+                .environmentObject(player.clock)
                 .environmentObject(catalog)
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)

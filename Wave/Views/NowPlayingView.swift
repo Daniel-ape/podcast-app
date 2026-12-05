@@ -5,6 +5,7 @@ struct NowPlayingView: View {
     @AppStorage("skipForward") private var skipForward = 30
     @EnvironmentObject var player: Player
     @EnvironmentObject var library: Library
+    @EnvironmentObject var clock: PlaybackClock
     @Environment(\.dismiss) private var dismiss
     var onOpenQueue: () -> Void = {}
     @State private var scrub: Double = 0
@@ -28,7 +29,7 @@ struct NowPlayingView: View {
     @ViewBuilder
     private func content(_ e: Episode) -> some View {
         let total = max(player.duration, 1)
-        let shownTime = player.isScrubbing ? scrub : player.currentTime
+        let shownTime = player.isScrubbing ? scrub : clock.time
 
         GeometryReader { geo in
             let artSize = min(geo.size.width - 52, geo.size.height * (geo.size.height < 700 ? 0.38 : 0.46), 360)
@@ -40,6 +41,7 @@ struct NowPlayingView: View {
                         Image(systemName: "chevron.down")
                             .font(.title3.weight(.semibold))
                             .frame(width: 44, height: 44)
+                            .glassCircle()
                     }
                     .accessibilityLabel("Stäng spelaren")
                     Spacer()
@@ -55,6 +57,7 @@ struct NowPlayingView: View {
                     Spacer()
                     EpisodeMenu(episode: e, color: .white)
                         .frame(width: 44, height: 44)
+                        .glassCircle()
                 }
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
@@ -268,15 +271,17 @@ private struct BottomItem<Value: View>: View {
     @ViewBuilder var value: () -> Value
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 5) {
             value()
-                .frame(height: 22)
+                .frame(width: 46, height: 46)
                 .foregroundStyle(active ? Theme.accent : Color.white)
+                .glassCircle(active: active)
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(active ? Theme.accent : Color.white.opacity(0.75))
+                .lineLimit(1)
         }
-        .frame(minWidth: 56, minHeight: 48)
+        .frame(minWidth: 56, minHeight: 66)
         .contentShape(Rectangle())
     }
 }

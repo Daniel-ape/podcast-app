@@ -20,7 +20,8 @@ struct LibraryStore: Codable {
 final class Library: ObservableObject {
     @Published private(set) var subscriptions: [Podcast] = []
     @Published private(set) var episodesByFeed: [String: [Episode]] = [:]
-    @Published private(set) var progress: [String: Double] = [:]
+    /// Inte @Published: tiden sparas ofta under uppspelning och skulle annars rita om alla listor
+    private(set) var progress: [String: Double] = [:]
     @Published private(set) var played: Set<String> = []
     @Published private(set) var queue: [Episode] = []
     @Published private(set) var downloads: [Episode] = []
@@ -176,7 +177,8 @@ final class Library: ObservableObject {
 
     func position(for e: Episode) -> Double { progress[e.id] ?? 0 }
 
-    func setProgress(_ t: Double, for e: Episode, persist: Bool = false) {
+    func setProgress(_ t: Double, for e: Episode, persist: Bool = false, notify: Bool = true) {
+        if notify { objectWillChange.send() }
         progress[e.id] = t
         if persist { save() }
     }

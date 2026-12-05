@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 extension View {
     func podcastDestinations() -> some View {
@@ -17,17 +18,13 @@ struct Artwork: View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                AsyncImage(url: url.flatMap { URL(string: $0) }) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        ZStack {
-                            LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.91), Theme.accent],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                            Image(systemName: "waveform")
-                                .font(.system(size: 22, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.85))
-                        }
+                RemoteImage(url: url, maxPixel: max(120, (size ?? 300) * 3)) {
+                    ZStack {
+                        LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.91), Theme.accent],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                        Image(systemName: "waveform")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.85))
                     }
                 }
             }
@@ -44,21 +41,100 @@ struct BlurredArtwork: View {
 
     var body: some View {
         GeometryReader { g in
-            AsyncImage(url: url.flatMap { URL(string: $0) }) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    Theme.card
-                }
-            }
-            .frame(width: g.size.width, height: g.size.height)
-            .clipped()
-            .blur(radius: blur)
-            .saturation(1.5)
-            .brightness(brightness)
-            .scaleEffect(1.3)
+            RemoteImage(url: url, maxPixel: 200) { Theme.card }
+                .frame(width: g.size.width, height: g.size.height)
+                .clipped()
+                .blur(radius: blur)
+                .saturation(1.5)
+                .brightness(brightness)
+                .scaleEffect(1.3)
         }
         .clipped()
+    }
+}
+
+/// Laddar bilder med cache, så omslagen inte försvinner när man scrollar
+struct RemoteImage<Placeholder: View>: View {
+    let url: String?
+    var maxPixel: CGFloat = 600
+    @ViewBuilder var placeholder: () -> Placeholder
+    @State private var image: UIImage?
+
+    private var key: String { "\(url ?? "")#\(Int(maxPixel))" }
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .transition(.opacity)
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: key) {
+            guard let url, !url.isEmpty else { image = nil; return }
+            if let cached = ImageCache.shared.cached(url, maxPixel: maxPixel) {
+                image = cached
+                return
+            }
+            image = nil
+            if let loaded = await ImageCache.shared.load(url, maxPixel: maxPixel) {
+                withAnimation(.easeOut(duration: 0.2)) { image = loaded }
+            }
+        }
+    }
+}
+
+final class ImageCache: @unchecked Sendable {
+    static let shared = ImageCache()
+    private let memory = NSCache<NSString, UIImage>()
+    private let session: URLSession
+
+    init() {
+        memory.countLimit = 300
+        let config = URLSessionConfiguration.default
+        config.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 300 << 20)
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        config.timeoutIntervalForRequest = 30
+        session = URLSession(configuration: config)
+    }
+
+    func cached(_ url: String, maxPixel: CGFloat) -> UIImage? {
+        memory.object(forKey: "\(url)#\(Int(maxPixel))" as NSString)
+    }
+
+    func load(_ urlString: String, maxPixel: CGFloat) async -> UIImage? {
+        var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("//") { s = "https:" + s }
+        guard let url = URL(string: s) ?? URL(string: s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "") else { return nil }
+        for attempt in 0..<2 {
+            do {
+                var req = URLRequest(url: url)
+                req.setValue("Wave/1.0 (iPhone)", forHTTPHeaderField: "User-Agent")
+                let (data, _) = try await session.data(for: req)
+                guard let img = ImageCache.downsample(data, maxPixel: maxPixel) else { return nil }
+                memory.setObject(img, forKey: "\(urlString)#\(Int(maxPixel))" as NSString)
+                return img
+            } catch {
+                if Task.isCancelled { return nil }
+                if attempt == 0 { try? await Task.sleep(nanoseconds: 600_000_000) }
+            }
+        }
+        return nil
+    }
+
+    /// Gör stora omslag (ofta 3000 px) mindre, så appen går snabbt och inte drar minne
+    static func downsample(_ data: Data, maxPixel: CGFloat) -> UIImage? {
+        let opts = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let src = CGImageSourceCreateWithData(data as CFData, opts) else { return UIImage(data: data) }
+        let thumbOpts = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel
+        ] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, thumbOpts) else { return UIImage(data: data) }
+        return UIImage(cgImage: cg)
     }
 }
 
@@ -257,7 +333,8 @@ struct EpisodeMenu: View {
     }
 }
 
-@MainActor func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
+@MainActor
+func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
     let isCurrent = player.current?.id == episode.id
     if library.isPlayed(episode) && !isCurrent { return "Spelad" }
     let pos = isCurrent ? player.currentTime : library.position(for: episode)

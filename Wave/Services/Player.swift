@@ -3,11 +3,22 @@ import MediaPlayer
 import SwiftUI
 import UIKit
 
+/// Uppspelningstiden för sig, så bara tidslinjer och förloppsringar uppdateras varje halv sekund
+@MainActor
+final class PlaybackClock: ObservableObject {
+    @Published var time: Double = 0
+}
+
 @MainActor
 final class Player: ObservableObject {
     @Published private(set) var current: Episode?
     @Published private(set) var isPlaying = false
-    @Published private(set) var currentTime: Double = 0
+    /// Uppdateras två gånger i sekunden. Inte @Published, så hela appen ritas inte om hela tiden;
+    /// bara vyer som visar tiden lyssnar på `clock`.
+    private(set) var currentTime: Double = 0 {
+        didSet { clock.time = currentTime }
+    }
+    let clock = PlaybackClock()
     @Published private(set) var duration: Double = 0
     @Published private(set) var rate: Float = 1.0
     @Published private(set) var sleepEnd: Date?
@@ -19,6 +30,9 @@ final class Player: ObservableObject {
     private var timeObserver: Any?
     private var statusObserver: NSKeyValueObservation?
     private var controlObserver: NSKeyValueObservation?
+    private var rateObserver: NSKeyValueObservation?
+    @Published private(set) var isBuffering = false
+    @Published var errorMessage: String?
     private var lastSaved = Date.distantPast
     private var lastTick: Date?
     private var artworkImage: UIImage?
@@ -63,10 +77,12 @@ final class Player: ObservableObject {
             Task { @MainActor in self.tick(seconds) }
         }
 
-        controlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
-            let playing = p.timeControlStatus != .paused
-            guard let self else { return }
-            Task { @MainActor in self.syncPlaying(playing) }
+        // Läser alltid spelarens verkliga läge, så knapparna aldrig visar fel
+        controlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.syncFromPlayer() }
+        }
+        rateObserver = player.observe(\.rate, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.syncFromPlayer() }
         }
 
         _ = NotificationCenter.default.addObserver(
@@ -96,7 +112,16 @@ final class Player: ObservableObject {
     }
 
     func play() {
-        guard current != nil else { return }
+        guard let e = current else { return }
+        // Om spelaren tömts (t.ex. efter fel eller slut) laddas avsnittet igen
+        if player.currentItem == nil || player.currentItem?.status == .failed {
+            load(e, autoplay: true)
+            return
+        }
+        if duration > 0 && currentTime >= duration - 1 {
+            player.seek(to: .zero)
+            currentTime = 0
+        }
         try? AVAudioSession.sharedInstance().setActive(true)
         player.playImmediately(atRate: rate)
         isPlaying = true
@@ -106,6 +131,7 @@ final class Player: ObservableObject {
     func pause() {
         player.pause()
         isPlaying = false
+        isBuffering = false
         saveProgress()
         updateNowPlaying()
     }
@@ -167,6 +193,8 @@ final class Player: ObservableObject {
         library.dequeue(e)
 
         let item = AVPlayerItem(url: url)
+        player.pause()
+        isPlaying = false
         player.replaceCurrentItem(with: item)
         duration = e.duration ?? 0
         var start = library.isPlayed(e) ? 0 : library.position(for: e)
@@ -180,12 +208,20 @@ final class Player: ObservableObject {
         library.addToHistory(e)
 
         statusObserver = item.observe(\.status, options: [.new]) { [weak self] it, _ in
-            guard it.status == .readyToPlay else { return }
+            let failed = it.status == .failed
             let d = it.duration.seconds
-            guard let self, d.isFinite, d > 0 else { return }
             Task { @MainActor in
-                self.duration = d
-                self.updateNowPlaying()
+                guard let self, self.player.currentItem === it else { return }
+                if failed {
+                    self.player.pause()
+                    self.isPlaying = false
+                    self.isBuffering = false
+                    self.errorMessage = "Avsnittet kunde inte spelas. Kontrollera anslutningen."
+                    self.updateNowPlaying()
+                } else if d.isFinite, d > 0 {
+                    self.duration = d
+                    self.updateNowPlaying()
+                }
             }
         }
 
@@ -210,7 +246,7 @@ final class Player: ObservableObject {
         currentTime = t
         if let e = current, Date().timeIntervalSince(lastSaved) > 5 {
             lastSaved = Date()
-            library.setProgress(t, for: e, persist: true)
+            library.setProgress(t, for: e, persist: true, notify: false)
         }
         if let end = sleepEnd, Date() >= end {
             sleepEnd = nil
@@ -218,11 +254,14 @@ final class Player: ObservableObject {
         }
     }
 
-    private func syncPlaying(_ playing: Bool) {
-        // Fångar pauser som systemet gör (t.ex. hörlurar ur, samtal)
-        if !playing && isPlaying {
-            isPlaying = false
-            saveProgress()
+    private func syncFromPlayer() {
+        guard player.currentItem != nil else { return }
+        let status = player.timeControlStatus
+        let playing = player.rate != 0 && status != .paused
+        isBuffering = status == .waitingToPlayAtSpecifiedRate
+        if playing != isPlaying {
+            isPlaying = playing
+            if !playing { saveProgress() }
             updateNowPlaying()
         }
     }
