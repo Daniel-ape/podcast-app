@@ -1,0 +1,332 @@
+import SwiftUI
+
+struct HomeView: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var catalog: CatalogService
+    var selectTab: (AppTab) -> Void
+    @State private var category = "Alla"
+    @State private var heroIndex = 0
+    @State private var showSettings = false
+    @AppStorage("userName") private var userName = ""
+
+    private var categories: [String] {
+        var seen = Set<String>()
+        var out = ["Alla"]
+        for p in library.subscriptions {
+            if let c = Theme.categoryName(p.category), !seen.contains(c) {
+                seen.insert(c)
+                out.append(c)
+            }
+        }
+        return out
+    }
+
+    private var pods: [Podcast] {
+        category == "Alla" ? library.subscriptions
+            : library.subscriptions.filter { Theme.categoryName($0.category) == category }
+    }
+
+    private var latest: [Episode] {
+        pods.flatMap { Array((library.episodesByFeed[$0.feedURL] ?? []).prefix(15)) }
+            .sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
+    }
+
+    /// Upp till fem nya avsnitt, ett per podd
+    private func heroes(from eps: [Episode]) -> [Episode] {
+        var seen = Set<String>()
+        var out: [Episode] = []
+        for e in eps where out.count < 5 {
+            if seen.contains(e.podcastFeed) || library.isPlayed(e) { continue }
+            seen.insert(e.podcastFeed)
+            out.append(e)
+        }
+        if out.isEmpty, let first = eps.first { out.append(first) }
+        return out
+    }
+
+    private var newTotal: Int {
+        library.subscriptions.reduce(0) { $0 + library.newCount($1.feedURL) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    header
+
+                    if library.subscriptions.isEmpty {
+                        WelcomeView(onExplore: { selectTab(.search) })
+                    } else {
+                        if categories.count > 2 { chips }
+
+                        let eps = latest
+                        let heroList = heroes(from: eps)
+                        if heroList.isEmpty {
+                            Skeleton(height: 200, radius: 18)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 16)
+                        } else {
+                            TabView(selection: $heroIndex) {
+                                ForEach(Array(heroList.enumerated()), id: \.element.id) { i, e in
+                                    HeroCard(episode: e)
+                                        .padding(.horizontal, 16)
+                                        .tag(i)
+                                }
+                            }
+                            .tabViewStyle(.page(indexDisplayMode: heroList.count > 1 ? .always : .never))
+                            .frame(height: heroList.count > 1 ? 236 : 210)
+                            .padding(.top, 14)
+                        }
+
+                        let feeds = Set(pods.map { $0.feedURL })
+                        let cont = library.inProgress.filter { category == "Alla" || feeds.contains($0.podcastFeed) }
+                        if !cont.isEmpty {
+                            SectionHeader("Fortsätt lyssna")
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 12) {
+                                    ForEach(cont) { ContinueCard(episode: $0) }
+                                }
+                                .padding(.horizontal, 16)
+                            }
+                        }
+
+                        SectionHeader("Dina poddar", actionTitle: "Visa alla") { selectTab(.library) }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(pods) { p in
+                                    let n = library.newCount(p.feedURL)
+                                    NavigationLink(value: p) {
+                                        PodcastTile(podcast: p, badge: n > 0 ? "\(n) ny\(n > 1 ? "a" : "")" : nil)
+                                    }
+                                    .buttonStyle(PressableStyle())
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+
+                        SectionHeader("Senaste avsnitt")
+                        if eps.isEmpty {
+                            SkeletonRows()
+                        } else {
+                            let shown = Array(eps.prefix(60))
+                            ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
+                                let group = e.pubDate?.dayGroup ?? "Tidigare"
+                                if i == 0 || (shown[i - 1].pubDate?.dayGroup ?? "Tidigare") != group {
+                                    Text(group)
+                                        .font(.footnote.weight(.bold))
+                                        .foregroundStyle(Theme.secondary)
+                                        .padding(.horizontal, 16)
+                                        .padding(.top, 14)
+                                        .padding(.bottom, 2)
+                                }
+                                EpisodeRow(episode: e)
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 20)
+            }
+            .background(Theme.bg)
+            .refreshable { await library.refreshAll() }
+            .toolbar(.hidden, for: .navigationBar)
+            .podcastDestinations()
+            .task { await library.refreshAll() }
+            .sheet(isPresented: $showSettings) {
+                SettingsView()
+                    .environmentObject(library)
+                    .environmentObject(player)
+                    .environmentObject(catalog)
+                    .preferredColorScheme(.dark)
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hem")
+                    .font(.system(size: 28, weight: .heavy))
+                if !library.subscriptions.isEmpty {
+                    HStack(spacing: 6) {
+                        if newTotal > 0 {
+                            Circle().fill(Theme.accent).frame(width: 7, height: 7)
+                        }
+                        Text(newTotal > 0 ? "\(newTotal) \(newTotal == 1 ? "nytt avsnitt" : "nya avsnitt") den här veckan" : "Du är ikapp med allt")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(newTotal > 0 ? Color(white: 0.85) : Theme.secondary)
+                    }
+                }
+            }
+            Spacer()
+            Button {
+                showSettings = true
+            } label: {
+                ProfileAvatar(name: userName, size: 40, busy: library.isRefreshing)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel("Profil och inställningar")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(categories, id: \.self) { c in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            category = c
+                            heroIndex = 0
+                        }
+                    } label: {
+                        Text(c)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 15)
+                            .frame(height: 36)
+                            .foregroundStyle(category == c ? Theme.bg : Color.white.opacity(0.85))
+                            .background(category == c ? Color.white : Theme.card2, in: Capsule())
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.top, 12)
+    }
+}
+
+struct WelcomeView: View {
+    var onExplore: () -> Void
+
+    private let tiles: [(Color, Double, CGFloat, CGFloat, CGFloat)] = [
+        (Color(red: 0.42, green: 0.29, blue: 0.91), -8, -50, 8, 96),
+        (Color(red: 0.18, green: 0.61, blue: 0.56), 9, 48, 12, 96),
+        (Theme.accent, 5, 0, -18, 96),
+        (Color(red: 0.88, green: 0.57, blue: 0.23), -3, 4, 34, 84)
+    ]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                ForEach(0..<tiles.count, id: \.self) { i in
+                    let t = tiles[i]
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(t.0)
+                        .frame(width: t.4, height: t.4)
+                        .rotationEffect(.degrees(t.1))
+                        .offset(x: t.2, y: t.3)
+                        .shadow(color: .black.opacity(0.45), radius: 14, x: 0, y: 10)
+                }
+            }
+            .frame(height: 160)
+            .padding(.top, 24)
+            .accessibilityHidden(true)
+
+            Text("Välkommen till Wave")
+                .font(.title2.weight(.heavy))
+            Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 36)
+                .padding(.bottom, 12)
+            Button(action: onExplore) {
+                Label("Utforska poddar", systemImage: "safari")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 24)
+                    .frame(height: 50)
+                    .background(Theme.accent, in: Capsule())
+            }
+            .buttonStyle(PressableStyle())
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct HeroCard: View {
+    @EnvironmentObject var library: Library
+    let episode: Episode
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            NavigationLink(value: episode) {
+                ZStack(alignment: .topTrailing) {
+                    BlurredArtwork(url: episode.artworkURL, blur: 28, brightness: -0.3)
+                    HStack(alignment: .bottom, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(library.isNew(episode) ? "NYTT AVSNITT" : "SENASTE AVSNITT")
+                                .font(.caption2.weight(.bold))
+                                .tracking(1)
+                                .foregroundStyle(.white.opacity(0.75))
+                            Text(episode.title)
+                                .font(.title3.weight(.heavy))
+                                .lineLimit(3)
+                                .multilineTextAlignment(.leading)
+                            Text(episode.podcastTitle + (episode.duration.map { " · " + $0.shortDuration } ?? ""))
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.78))
+                                .lineLimit(1)
+                            Color.clear.frame(width: 44, height: 44)
+                                .padding(.top, 8)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Spacer(minLength: 112)
+                    }
+                    .padding(16)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+
+                    Artwork(url: episode.artworkURL, size: 106, radius: 12)
+                        .shadow(color: .black.opacity(0.45), radius: 16, x: 0, y: 10)
+                        .padding(16)
+                }
+                .foregroundStyle(.white)
+                .frame(height: 200)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(PressableStyle())
+
+            RoundPlayButton(episode: episode, size: 44, white: true)
+                .padding(16)
+        }
+        .frame(height: 200)
+    }
+}
+
+struct ContinueCard: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    let episode: Episode
+
+    var body: some View {
+        Button {
+            player.play(episode)
+        } label: {
+            HStack(spacing: 10) {
+                Artwork(url: episode.artworkURL, size: 58, radius: 8)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(episode.podcastTitle + " · " + remainingLabel(episode, library: library, player: player))
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                    ProgressView(value: fraction)
+                        .tint(Theme.accent)
+                        .padding(.top, 6)
+                }
+            }
+            .padding(8)
+            .frame(width: 250, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    private var fraction: Double {
+        guard let d = episode.duration, d > 0 else { return 0.3 }
+        return min(1, library.position(for: episode) / d)
+    }
+}

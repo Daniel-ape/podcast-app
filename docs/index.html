@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wave</title>
+<meta name="theme-color" content="#0B0B10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wave">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0B0B10;--card:#17161E;--card2:#1F1E28;--ink:#F5F4F8;--sec:#9B98A8;--line:#23222C;--acc:#FF5C86;--accbg:rgba(255,92,134,.16);--danger:#FF8A80}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+img{display:block}
+.hide{display:none!important}
+#app{max-width:640px;margin:0 auto;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(150px + env(safe-area-inset-bottom))}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 16px 4px}
+.top h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;padding:24px 16px 12px}
+.hd h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.hd button{font-size:14px;color:var(--acc);font-weight:600;min-height:32px}
+.hs{display:flex;gap:12px;padding:0 16px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-padding:0 16px}
+.hs::-webkit-scrollbar{display:none}
+.hs>*{scroll-snap-align:start;flex:none}
+.chips{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 15px;border-radius:999px;background:var(--card2);color:#D8D6E0;font-size:14px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg)}
+.art{background:var(--card2);object-fit:cover;flex:none;aspect-ratio:1;border-radius:10px}
+.ph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#6B4BE8,#FF5C86)}
+.hero{position:relative;margin:16px 16px 0;border-radius:18px;overflow:hidden;min-height:190px;display:flex;align-items:flex-end;cursor:pointer;background:var(--card)}
+.hero .bgimg{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(28px) saturate(1.5) brightness(.55)}
+.hero .cov{position:absolute;right:16px;top:16px;width:100px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.hero .txt{position:relative;padding:16px;max-width:calc(100% - 124px);min-height:190px;display:flex;flex-direction:column;justify-content:flex-end}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.75)}
+.hero h3{margin:4px 0 2px;font-size:19px;line-height:1.2;font-weight:800}
+.hero .m{font-size:13px;color:rgba(255,255,255,.78)}
+.wplay{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.wplay .ico{width:18px;height:18px}
+.dplay{width:40px;height:40px;border-radius:50%;background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+.dplay .ico{width:16px;height:16px}
+.dplay.on{background:var(--acc);color:#fff}
+.ccard{width:250px;display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:8px;text-align:left}
+.bar{height:3px;border-radius:2px;background:#2E2C38;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.ptile{width:128px;text-align:left}
+.ptile .n{font-size:13px;font-weight:600;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptile .a{font-size:12px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eprow{display:flex;gap:12px;align-items:center;padding:10px 16px}
+.eprow .body{flex:1;cursor:pointer}
+.meta{font-size:12px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et{font-size:15px;font-weight:600;line-height:1.3;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.played .et{color:var(--sec)}
+.sum{font-size:13px;color:var(--sec);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.iconbtn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--sec);flex:none}
+.list{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}
+.lr{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:52px;border-bottom:1px solid var(--line);width:100%;text-align:left;font-size:16px;font-weight:600}
+.lr:last-child{border-bottom:0}
+.lr>.ico:first-child{color:var(--acc)}
+.cnt{color:var(--sec);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;padding:0 16px}
+.grid .ptile{width:auto}
+.empty{text-align:center;padding:54px 32px;color:var(--sec)}
+.empty b{display:block;color:var(--ink);font-size:19px;margin:12px 0 6px}
+.empty .ico{width:44px;height:44px;color:var(--acc)}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700}
+.search{display:flex;align-items:center;gap:8px;margin:12px 16px 0;padding:0 14px;height:46px;border-radius:12px;background:var(--card2);color:var(--sec)}
+.search input{flex:1;align-self:stretch;height:100%;border:0;background:none;outline:none;font-size:16px;color:var(--ink)}
+.search input::placeholder{color:var(--sec)}
+.rssbanner{display:flex;align-items:center;gap:14px;margin:14px 16px 0;padding:16px;border-radius:16px;background:linear-gradient(120deg,#3A2470,#7A2A55);width:calc(100% - 32px);text-align:left}
+.rssbanner b{display:block;font-size:16px}
+.rssbanner span{font-size:13px;color:rgba(255,255,255,.78)}
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 0}
+.back{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:2px 0 0 8px;border-radius:50%;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink)}
+.navbar .iconbtn{border-radius:50%;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);margin-right:8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:rgba(11,11,16,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tabs>div{display:flex;width:100%;max-width:640px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:11px;font-weight:600;color:#8C8A98}
+.tab .ico{width:24px;height:24px}
+.tab.on{color:var(--ink)}
+.tab{position:relative}
+
+.mini{position:fixed;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 20px));bottom:calc(66px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:7px 6px 9px 7px;background:#2A2433;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.55);z-index:19;cursor:pointer;overflow:hidden}
+.mini .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(30px) saturate(1.6) brightness(.45);transform:scale(1.4);z-index:-1}
+.mini .t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .p{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .prog{position:absolute;left:8px;right:8px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.mini .prog i{display:block;height:100%;background:var(--ink)}
+.sheet{position:fixed;inset:0;z-index:40;background:#14121C;overflow-y:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:up .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet .bgimg{position:fixed;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(70px) saturate(1.6) brightness(.42);z-index:-1}
+.player{max-width:460px;margin:0 auto;padding:4px 26px 24px;display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:relative}
+.pmain{flex:1;display:flex;flex-direction:column}
+.partwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 0}
+.pinfo{padding:0 0 14px}
+.pbottom{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px}
+.pbottom button{min-width:56px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:rgba(255,255,255,.75)}
+.pbottom button .v{font-size:15px;font-weight:800;color:var(--ink);height:22px;display:flex;align-items:center}
+.pbottom button.on,.pbottom button.on .v{color:var(--acc)}
+.from{text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.7)}
+.bigart{width:min(350px,84vw,46vh);margin:0 auto;border-radius:14px;box-shadow:0 26px 60px rgba(0,0,0,.5);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.paused .bigart{transform:scale(.88)}
+.ptitle{display:flex;align-items:center;justify-content:center;gap:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin-top:14px}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ink) var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:-5px}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+.times{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:12px}
+.ctrls .side{width:56px;height:56px;display:flex;align-items:center;justify-content:center}
+.ctrls .side .ico{width:34px;height:34px}
+.ctrls .small{width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.ctrls .small.on{color:var(--acc)}
+.bigplay{width:76px;height:76px;border-radius:50%;background:var(--ink);color:#0B0B10;display:flex;align-items:center;justify-content:center}
+.bigplay .ico{width:32px;height:32px}
+.pfoot{display:flex;justify-content:center;gap:34px;margin-top:22px}
+.pfoot button{display:flex;align-items:center;gap:6px;font-size:14px;color:rgba(255,255,255,.8);min-height:44px}
+.podlink{font-size:15px;color:rgba(255,255,255,.72);min-height:40px;padding:0 12px;border-radius:999px}
+.podlink:active{background:rgba(255,255,255,.08)}
+.menuitem.wrap{flex-wrap:wrap;row-gap:8px;padding:10px 4px;min-height:auto}
+.menuitem.wrap .opts{margin-left:auto}
+.modal{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.msheet{width:100%;max-width:640px;background:#1A1922;border-radius:22px 22px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.grab{width:40px;height:5px;border-radius:3px;background:#3A3846;margin:0 auto 10px}
+.field{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-radius:14px;background:var(--card2);border:1.5px solid transparent;color:var(--sec)}
+.field.err{border-color:var(--danger)}
+.field input{flex:1;align-self:stretch;height:100%;border:0;background:none;outline:none;font-size:16px;color:var(--ink)}
+.errtxt{min-height:22px;margin-top:6px;font-size:13px;color:var(--danger)}
+.ghost{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--card2);font-size:15px;font-weight:600}
+.menuitem{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 4px;border-bottom:1px solid var(--line);font-size:16px;text-align:left}
+.menuitem:last-child{border-bottom:0}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;white-space:nowrap;animation:up .25s}
+.spin{width:24px;height:24px;border:2.5px solid #33313E;border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite;margin:40px auto}
+@keyframes r{to{transform:rotate(360deg)}}
+.desc{font-size:16px;line-height:1.6;color:#C9C6D4;white-space:pre-line;overflow-wrap:anywhere;padding:0 16px}
+.desc a{color:var(--acc)}
+.phead{position:relative;overflow:hidden;padding-bottom:18px}
+.phead .bgimg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(50px) saturate(1.5) brightness(.45)}
+.phead .fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,var(--bg))}
+.phead .in{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:0 20px}
+.subbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;white-space:nowrap;border-radius:999px;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.5)}
+.subbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toprow{display:flex;gap:12px;align-items:center;padding:8px 16px;width:100%;text-align:left}
+.rank{width:22px;font-size:17px;font-weight:800;color:var(--sec);text-align:center;flex:none}
+.subt{font-size:14px;color:var(--sec);margin-top:2px}
+.carousel{display:flex;gap:12px;padding:16px 16px 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-padding:0 16px}
+.carousel::-webkit-scrollbar{display:none}
+.carousel .hero{flex:0 0 calc(100% - 20px);margin:0;scroll-snap-align:start}
+.carousel .hero:only-child{flex-basis:100%}
+.dots{display:flex;justify-content:center;gap:6px;padding-top:10px}
+.dots i{width:6px;height:6px;border-radius:3px;background:#3A3846;transition:width .25s,background .25s}
+.dots i.on{width:18px;background:var(--ink)}
+.dplay{position:relative;width:44px;height:44px}
+.dplay .ring{position:absolute;inset:0;width:44px;height:44px;transform:rotate(-90deg)}
+.dplay.done{background:transparent;color:var(--sec);border:1.5px solid #33313E}
+.dayhd{padding:14px 16px 4px;font-size:13px;font-weight:700;color:var(--sec);letter-spacing:.02em}
+.newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);vertical-align:1px;margin-left:2px}
+.badge{position:absolute;left:8px;top:8px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
+.rankb{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:800;min-width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ptile{width:140px}
+.seg{display:flex;margin:14px 16px 0;padding:3px;background:var(--card2);border-radius:12px}
+.seg button{flex:1;min-height:38px;border-radius:9px;font-size:14px;white-space:nowrap;font-weight:700;color:var(--sec)}
+.seg button.on{background:#34323F;color:var(--ink)}
+.podrow{display:flex;gap:14px;align-items:center;width:100%;padding:8px 16px;text-align:left}
+.podrow .pt{display:block;font-weight:700;font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.podrow .meta{display:block;margin-top:2px}
+.ico.dim{color:#5A5866;width:18px;height:18px}
+.newpill{background:var(--accbg);color:var(--acc);font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.addart{width:68px;height:68px;border-radius:10px;border:1.5px dashed #44424F;display:flex;align-items:center;justify-content:center;color:var(--acc);flex:none}
+.browse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 16px}
+.browse button{position:relative;overflow:hidden;height:88px;border-radius:14px;text-align:left;padding:13px 14px;display:flex;align-items:flex-start;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.browse .bico{position:absolute;right:-6px;bottom:-8px;width:62px;height:62px;fill:none;stroke:rgba(255,255,255,.5);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-12deg)}
+.browse span{font-size:16px;font-weight:800;position:relative;z-index:1}
+
+.clr{color:var(--sec);width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.clr .ico{width:18px;height:18px}
+.sk{background:linear-gradient(90deg,#17161E 0%,#24232D 50%,#17161E 100%);background-size:200% 100%;animation:sh 1.3s ease-in-out infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 28px 0}
+.welcome .wart{position:relative;width:200px;height:150px;margin-bottom:22px}
+.welcome .wart div{position:absolute;width:96px;height:96px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.welcome .wart div:nth-child(1){left:6px;top:28px}.welcome .wart div:nth-child(2){left:52px;top:6px;z-index:2}.welcome .wart div:nth-child(3){left:98px;top:30px;z-index:1}.welcome .wart div:nth-child(4){left:56px;top:56px;z-index:3;width:84px;height:84px}
+.welcome b{font-size:24px;letter-spacing:-.02em}
+.welcome p{color:var(--sec);margin:8px 0 22px;max-width:300px}
+.eq{display:flex;gap:2px;align-items:flex-end;height:16px;width:18px}
+.eq i{flex:1;background:var(--acc);border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
+button{transition:transform .12s ease,opacity .12s ease}
+button:active{transform:scale(.95);opacity:.85}
+.tab:active,.seg button:active{transform:none}
+.eprow .iconbtn{color:#8C8A98}
+.profile{position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#6B4BE8,#FF5C86);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(255,255,255,.14)}
+.profile .ico{width:20px;height:20px}
+.pdot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--bg);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.settings{position:fixed;inset:0;z-index:45;background:var(--bg);overflow-y:auto;padding:env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.2,.9,.3,1)}
+.settings .in{max-width:640px;margin:0 auto}
+.shead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+.shead b{font-size:17px}
+.shead button{color:var(--acc);font-weight:700;font-size:17px;min-height:44px;min-width:52px;text-align:right}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 16px 4px}
+.pcard .profile{width:84px;height:84px;font-size:36px;box-shadow:0 10px 30px rgba(255,92,134,.3)}
+.pcard .profile .ico{width:38px;height:38px}
+.sgrp{margin:22px 16px 0}
+.sgrp>h3{margin:0 0 8px 4px;font-size:13px;font-weight:700;color:var(--sec);letter-spacing:.02em}
+.sbox{background:var(--card);border-radius:14px;overflow:hidden}
+.srow{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:52px;border-bottom:1px solid var(--line);width:100%;text-align:left;font-size:16px}
+.srow:last-child{border-bottom:0}
+.srow .lbl{flex:1}
+.srow .lbl small{display:block;font-size:13px;color:var(--sec);margin-top:1px}
+.srow>.ico:first-child{color:var(--acc)}
+.srow:has(.opts){flex-wrap:wrap;row-gap:8px}
+.srow:has(.opts) .lbl{flex:1 0 auto}
+.srow .opts{margin-left:auto}
+.srow.danger,.srow.danger>.ico:first-child{color:var(--danger)}
+.opts{display:flex;gap:4px;padding:3px;background:var(--card2);border-radius:10px}
+.opts button{min-width:40px;min-height:32px;padding:0 8px;border-radius:7px;font-size:14px;font-weight:700;color:var(--sec)}
+.opts button.on{background:#3A3846;color:var(--ink)}
+.sw{position:relative;width:51px;height:31px;border-radius:999px;background:#39374A;flex:none;transition:background .2s}
+.sw::after{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.sw.on{background:#34C759}.sw.on::after{transform:translateX(20px)}
+.nameinp{width:100%;max-width:280px;text-align:center;border:0;background:var(--card2);border-radius:12px;height:44px;font-size:17px;font-weight:600;color:var(--ink);outline:none}
+.nameinp::placeholder{color:var(--sec);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:360px;margin-top:4px}
+.stats div{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center}
+.stats b{display:block;font-size:17px;white-space:nowrap}
+.stats span{font-size:12px;color:var(--sec)}
+.sfoot{text-align:center;color:var(--sec);font-size:13px;padding:26px 16px 0;line-height:1.6}
+.onb{position:fixed;inset:0;z-index:70;background:#0B0B10;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.onb .glow{position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(90px);opacity:.45;pointer-events:none}
+.onb .skip{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));color:var(--sec);font-weight:600;font-size:15px;min-height:44px;padding:0 10px;z-index:2}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 32px 20px}
+.slide h2{font-size:30px;line-height:1.12;letter-spacing:-.025em;font-weight:800;margin:30px 0 10px;max-width:340px;text-wrap:balance}
+.slide p{color:#B9B6C6;font-size:16px;line-height:1.5;margin:0;max-width:320px}
+.ill{position:relative;width:230px;height:230px}
+.ill .t{position:absolute;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.ill .c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.25)}
+.ill .c .ico{width:42px;height:42px;color:#fff}
+.ill .chipx{position:absolute;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.ill .chipx .ico{width:15px;height:15px}
+.onbfoot{padding:8px 24px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;position:relative}
+.onbdots{display:flex;gap:6px}
+.onbdots i{width:7px;height:7px;border-radius:4px;background:#3A3846;transition:width .25s,background .25s}
+.onbdots i.on{width:22px;background:var(--acc)}
+.onbfoot .primary{width:100%;max-width:400px;min-height:54px;font-size:17px;border-radius:16px}
+.onbname{width:100%;max-width:300px;margin-top:22px;text-align:center;height:52px;border-radius:14px;border:1.5px solid #34323F;background:#17161E;color:var(--ink);font-size:17px;font-weight:600;outline:none}
+.onbname:focus{border-color:var(--acc)}
+@media (max-height:720px){.bigart{width:min(300px,78vw,36vh)}.partwrap{padding:8px 0}.ctrls{margin-top:6px}.bigplay{width:64px;height:64px}.ctrls .side{width:50px;height:50px}.ptitle .iconbtn{width:36px;height:36px}.pinfo{padding-bottom:8px}.pbottom{padding:2px 0 6px}input[type=range]{margin-top:6px}}
+@media (max-height:600px){.bigart{width:min(260px,70vw,31vh)}.from{display:none}}
+/* animationer */
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.28)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes down{from{transform:none}to{transform:translateY(100%)}}
+@keyframes fadeout{to{opacity:0}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastout{to{opacity:0;transform:translate(-50%,-10px) scale(.96)}}
+@keyframes miniin{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+.stag{animation:rise .42s cubic-bezier(.2,.8,.25,1) both}
+.pop .ico,.pop{animation:pop .42s cubic-bezier(.3,1.5,.5,1)}
+.closing .msheet,.sheet.closing,.settings.closing{animation:down .26s cubic-bezier(.4,0,1,1) forwards}
+.modal.closing{animation:fadeout .26s ease forwards}
+.toast{animation:toastin .3s cubic-bezier(.2,.9,.3,1.2)}
+.toast.out{animation:toastout .25s ease forwards}
+.mini.enter{animation:miniin .4s cubic-bezier(.2,.9,.3,1.15)}
+.seg{position:relative}
+.seg .pill{position:absolute;top:3px;bottom:3px;left:3px;border-radius:9px;background:#34323F;transition:transform .32s cubic-bezier(.3,1.25,.5,1)}
+.seg button{position:relative;z-index:1;transition:color .25s}
+.seg button.on{background:transparent}
+.chip{transition:background .25s,color .25s,transform .12s}
+.tab .ico{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.tab.on .ico{transform:translateY(-1px) scale(1.08)}
+.bigplay .ico,.wplay .ico,.dplay .ico{transition:transform .2s}
+.ccard,.ptile,.podrow,.eprow .body,.browse button,.hero{transition:transform .15s ease,opacity .15s ease}
+.ptile:active,.podrow:active,.ccard:active,.browse button:active{transform:scale(.97);opacity:.85}
+.eprow .body:active{opacity:.6}
+.dots i{transition:width .3s cubic-bezier(.3,1.3,.5,1),background .3s}
+.followed{width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.followed .ico{width:16px;height:16px}
+.adm{position:fixed;inset:0;z-index:46;background:var(--bg);overflow-y:auto;padding:env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.2,.9,.3,1)}
+.adm .in{max-width:640px;margin:0 auto}
+.adm.closing{animation:down .26s cubic-bezier(.4,0,1,1) forwards}
+.admhero{margin:8px 16px 0;padding:18px;border-radius:18px;background:linear-gradient(135deg,#2A2150,#4A1E3A);display:flex;align-items:center;gap:14px}
+.admhero b{font-size:28px;display:block;line-height:1}
+.admhero span{font-size:13px;color:#C9C3DA}
+.admrow{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px}
+.admrow .x{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--danger)}
+.admrow .x:active{background:rgba(255,138,128,.12)}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--sec)}
+.prev{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px;border-radius:14px;background:var(--card2)}
+.resrow{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.resrow:last-child{border-bottom:0}
+.addbtn{min-height:36px;padding:0 14px;border-radius:999px;background:var(--acc);color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.addbtn.done{background:var(--card2);color:var(--sec)}
+.msheet.tall{max-height:88vh;overflow-y:auto}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="mini" class="mini hide"></div>
+<nav class="tabs" aria-label="Flikar"><div>
+<button class="tab on" data-tab="home"><svg class="ico" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Hem</button>
+<button class="tab" data-tab="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Utforska</button>
+<button class="tab" data-tab="lib"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 3.5h10a3 3 0 0 1 3 3v10"/></svg>Bibliotek</button>
+</div></nav>
+<div id="layer"></div>
+<script src="config.js"></script>
+<script>
+{
+const IC={
+play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+pause:'<rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+dots:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+
+
+list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+chev:'<path d="M9 6l6 6-6 6"/>',
+left:'<path d="M15 6l-6 6 6 6"/>',
+down:'<path d="M6 9l6 6 6-6"/>',
+link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+clip:'<rect x="7" y="4" width="10" height="4" rx="1"/><path d="M7 6H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-1"/>',
+headph:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+share:'<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/>',
+user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+download:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>',
+upload:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14"/>',
+trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+heartf:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="currentColor"/>',
+airplay:'<path d="M6 17H4.5A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H18"/><path d="M12 14l5 6H7z" fill="currentColor"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+skipintro:'<path d="M5 6v12l8-6zM13 6v12l8-6z"/>',
+compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+shield:'<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+rss:'<path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.5" fill="currentColor"/>'
+};
+const skipPath=(dir,n)=>(dir>0?'<path d="M12 4.5A8.5 8.5 0 1 0 20.5 13" stroke-width="1.9"/><path d="M9.6 2.1L12 4.5 9.6 6.9" stroke-width="1.9"/>':'<path d="M12 4.5A8.5 8.5 0 1 1 3.5 13" stroke-width="1.9"/><path d="M14.4 2.1L12 4.5l2.4 2.4" stroke-width="1.9"/>')+`<text x="12" y="16.4" font-size="7.6" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="-apple-system,system-ui,sans-serif">${n}</text>`;
+const ic=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${n==='fwd'?skipPath(1,S.set.fwd):n==='back'?skipPath(-1,S.set.back):IC[n]}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+
+/* ---------- lagring ---------- */
+const KEY='wave:v1';
+let S={subs:[],eps:{},pos:{},played:[],queue:[],cur:null,rate:1,set:{}};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S={...S,...d}}catch(e){}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+S.set={name:'',back:15,fwd:30,autoNext:true,...(S.set||{})};
+S.saved=S.saved||[];S.hist=S.hist||[];S.stats={secs:0,done:0,...(S.stats||{})};S.intro=S.intro||{};
+const isPlayed=id=>S.played.includes(id);
+const isSaved=id=>S.saved.some(e=>e.id===id);
+function toggleSave(e){if(isSaved(e.id)){S.saved=S.saved.filter(x=>x.id!==e.id);toast('Borttaget från sparade')}else{S.saved.unshift(e);toast('Sparat')}save()}
+const linkify=t=>esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+
+/* ---------- nätverk ---------- */
+const PROX=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+async function getText(url){
+  let err;
+  for(const p of PROX){
+    try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
+      const r=await fetch(p(url),{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+      if(r.ok){const txt=await r.text();if(txt&&txt.length>40)return txt}}catch(e){err=e}
+  }
+  throw err||new Error('Kunde inte hämta');
+}
+function jsonp(url){return new Promise((res,rej)=>{const cb='wcb'+Math.random().toString(36).slice(2);const s=document.createElement('script');const done=()=>{delete window[cb];s.remove()};const to=setTimeout(()=>{done();rej(new Error('timeout'))},12000);window[cb]=d=>{clearTimeout(to);done();res(d)};s.onerror=()=>{clearTimeout(to);done();rej(new Error('jsonp'))};s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s)})}
+const mapIt=r=>(r.results||[]).filter(x=>x.feedUrl).map(x=>({feed:x.feedUrl,title:x.collectionName||'Podcast',author:x.artistName||'',art:x.artworkUrl600||x.artworkUrl100||'',cat:x.primaryGenreName||''}));
+const searchPods=q=>jsonp('https://itunes.apple.com/search?media=podcast&entity=podcast&limit=40&term='+encodeURIComponent(q)).then(mapIt);
+async function topPods(){
+  for(const c of ['fi','se']){
+    try{const j=JSON.parse(await getText(`https://rss.applemarketingtools.com/api/v2/${c}/podcasts/top/30/podcasts.json`));const ids=j.feed.results.map(x=>x.id);if(!ids.length)continue;const r=await jsonp('https://itunes.apple.com/lookup?entity=podcast&id='+ids.join(','));const byId={};(r.results||[]).forEach(x=>byId[x.collectionId]=x);const m=mapIt({results:ids.map(i=>byId[i]).filter(Boolean)});if(m.length)return m}catch(e){}
+  }
+  return [];
+}
+
+
+/* ---------- databas (Supabase) ---------- */
+const CFG=window.WAVE_CONFIG||{};
+const SB=(CFG.supabaseUrl||'').trim().replace(/\/+$/,''),SBKEY=(CFG.supabaseKey||'').trim();
+const hasBackend=!!(SB&&SBKEY);
+let catalog=[];try{catalog=JSON.parse(localStorage.getItem('wave:catalog')||'[]')}catch(e){}
+let catalogState=hasBackend?(catalog.length?'ok':'loading'):'nobackend';
+async function sbFetch(path,opts={},token){
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(SB+path,{...opts,signal:ctl.signal,headers:{apikey:SBKEY,...((token||SBKEY.startsWith('eyJ'))?{Authorization:'Bearer '+(token||SBKEY)}:{}),'Content-Type':'application/json',...(opts.headers||{})}});
+    if(!r.ok){let m='';try{const j=await r.json();m=j.error_description||j.msg||j.message||j.error||''}catch(e){}const err=new Error(m||('HTTP '+r.status));err.status=r.status;throw err}
+    if(r.status===204)return null;const txt=await r.text();return txt?JSON.parse(txt):null}
+  finally{clearTimeout(t)}}
+const toPod=r=>({id:r.id,feed:r.feed_url,title:r.title||'Podcast',author:r.author||'',art:r.artwork_url||'',cat:r.category||'',summary:r.summary||'',added:r.created_at?Date.parse(r.created_at):0});
+async function loadCatalog(){
+  if(!hasBackend){catalogState='nobackend';render();return}
+  try{const rows=await sbFetch('/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc');catalog=(rows||[]).map(toPod);catalogState='ok';
+    try{localStorage.setItem('wave:catalog',JSON.stringify(catalog))}catch(e){}
+    const byFeed=new Map(catalog.map(p=>[p.feed,p]));
+    S.subs=S.subs.filter(p=>byFeed.has(p.feed)).map(p=>{const c=byFeed.get(p.feed);return{...p,title:c.title||p.title,author:c.author||p.author,cat:c.cat||p.cat,art:p.art||c.art}});save()}
+  catch(e){catalogState=catalog.length?'ok':'error'}
+  render()}
+const inCatalog=f=>catalog.some(p=>p.feed===f);
+/* ---------- admin-inloggning ---------- */
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem('wave:auth')||'null')}catch(e){}
+let isAdmin=false;
+function setAuth(j){AUTH=j&&j.access_token?{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:(j.user&&j.user.email)||(AUTH&&AUTH.email)||''}:null;
+  try{AUTH?localStorage.setItem('wave:auth',JSON.stringify(AUTH)):localStorage.removeItem('wave:auth')}catch(e){}if(!AUTH)isAdmin=false}
+async function authToken(){if(!AUTH)return null;if(Date.now()/1000>AUTH.expires_at-60){try{setAuth(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:AUTH.refresh_token})}))}catch(e){setAuth(null);return null}}return AUTH&&AUTH.access_token}
+async function checkAdmin(){const t=await authToken();if(!t){isAdmin=false;return false}try{const rows=await sbFetch('/rest/v1/admins?select=user_id',{},t);isAdmin=!!(rows&&rows.length)}catch(e){if(e.status===401)setAuth(null);isAdmin=false}return isAdmin}
+async function adminLogin(email,pw){setAuth(await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password:pw})}));if(!await checkAdmin()){setAuth(null);const e=new Error('notadmin');e.code='notadmin';throw e}}
+function adminLogout(){const t=AUTH&&AUTH.access_token;if(t)sbFetch('/auth/v1/logout',{method:'POST'},t).catch(()=>{});setAuth(null)}
+async function catalogAdd(p){const t=await authToken();if(!t)throw new Error('Logga in igen');const rows=await sbFetch('/rest/v1/podcasts',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({feed_url:p.feed,title:p.title,author:p.author||'',artwork_url:p.art||null,category:p.cat||null,summary:(p.summary||'').slice(0,2000)})},t);const np=toPod(rows[0]);catalog=[np,...catalog.filter(x=>x.feed!==np.feed)];try{localStorage.setItem('wave:catalog',JSON.stringify(catalog))}catch(e){}return np}
+async function catalogRemove(p){const t=await authToken();if(!t)throw new Error('Logga in igen');await sbFetch('/rest/v1/podcasts?id=eq.'+encodeURIComponent(p.id),{method:'DELETE'},t);catalog=catalog.filter(x=>x.feed!==p.feed);S.subs=S.subs.filter(x=>x.feed!==p.feed);save();try{localStorage.setItem('wave:catalog',JSON.stringify(catalog))}catch(e){}}
+
+/* ---------- RSS ---------- */
+const htmlText=h=>{if(!h)return'';const d=new DOMParser().parseFromString(String(h).replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n\n'),'text/html');return(d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
+const child=(el,name)=>{for(const c of el.children)if(c.tagName===name||c.localName===name)return c;return null};
+const txt=(el,name)=>{const c=child(el,name);return c?c.textContent.trim():''};
+function dur(s){if(!s)return 0;const p=String(s).trim().split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)}
+function normUrl(u){u=u.trim();if(/^(feed|itpc|pcast):\/\//i.test(u))u='https://'+u.replace(/^[a-z]+:\/\//i,'');if(!/^https?:\/\//i.test(u))u='https://'+u;return u}
+const CATSV={'True Crime':'True crime','Comedy':'Humor','Sports':'Sport','News':'Nyheter','Society & Culture':'Samhälle','History':'Historia','Technology':'Teknik','Business':'Ekonomi','Health & Fitness':'Hälsa','Education':'Lärande','Arts':'Kultur','Music':'Musik','Science':'Vetenskap','Leisure':'Fritid','Kids & Family':'Familj','TV & Film':'TV och film','Religion & Spirituality':'Livsåskådning','Fiction':'Fiktion','Government':'Politik'};
+const catName=c=>CATSV[c]||c||'';
+async function loadFeed(feed){
+  const xml=await getText(feed);
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  const ch=doc.querySelector('channel');
+  if(!ch||doc.querySelector('parsererror'))throw new Error('Inte ett RSS-flöde');
+  const im=child(ch,'itunes:image');
+  const art=(im&&im.getAttribute('href'))||(child(ch,'image')&&txt(child(ch,'image'),'url'))||'';
+  const catEl=child(ch,'itunes:category');
+  const pod={feed,title:txt(ch,'title')||'Podcast',author:txt(ch,'itunes:author'),art,cat:catEl?catEl.getAttribute('text')||'':'',summary:htmlText(txt(ch,'description')||txt(ch,'itunes:summary'))};
+  const eps=[];
+  for(const it of ch.getElementsByTagName('item')){
+    const enc=child(it,'enclosure');const audio=enc&&enc.getAttribute('url');if(!audio)continue;
+    const guid=txt(it,'guid')||audio;const iim=child(it,'itunes:image');const d=new Date(txt(it,'pubDate'));
+    eps.push({id:feed+'#'+guid,feed,pod:pod.title,title:txt(it,'title')||'Avsnitt',sum:htmlText(txt(it,'description')||txt(it,'itunes:summary')||txt(it,'content:encoded')),audio,date:isNaN(d)?0:d.getTime(),dur:dur(txt(it,'itunes:duration')),art:(iim&&iim.getAttribute('href'))||art});
+  }
+  eps.sort((a,b)=>b.date-a.date);
+  return{pod,eps};
+}
+const isSub=f=>S.subs.some(p=>p.feed===f);
+async function refresh(feed){
+  const r=await loadFeed(feed);
+  S.eps[feed]=r.eps.slice(0,300);
+  const i=S.subs.findIndex(p=>p.feed===feed);
+  if(i>=0)S.subs[i]={...r.pod,art:r.pod.art||S.subs[i].art,cat:r.pod.cat||S.subs[i].cat};
+  save();return r;
+}
+let refreshing=false;
+async function refreshAll(){if(refreshing)return;refreshing=true;render();if(hasBackend)loadCatalog();await Promise.allSettled(S.subs.map(p=>refresh(p.feed)));refreshing=false;render()}
+function subscribe(p){if(isSub(p.feed)){S.subs=S.subs.filter(x=>x.feed!==p.feed);toast('Du följer inte längre podden')}else{S.subs.unshift(p);toast('Du följer nu '+p.title);refresh(p.feed).then(render).catch(()=>{})}save();render()}
+
+/* ---------- format ---------- */
+const clock=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const mins=s=>{const m=Math.max(1,Math.round(s/60));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
+function dateLbl(t){if(!t)return'';const d=new Date(t),n=new Date();const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const diff=(day(n)-day(d))/864e5;if(diff===0)return'Idag';if(diff===1)return'Igår';return d.toLocaleDateString('sv-SE',{day:'numeric',month:'short',...(d.getFullYear()!==n.getFullYear()?{year:'numeric'}:{})})}
+const greet=()=>{const h=new Date().getHours();return h<5?'God natt':h<10?'God morgon':h<17?'Hej':'God kväll'};
+const allEps=()=>Object.values(S.eps).flat();
+const findEp=id=>allEps().find(e=>e.id===id)||S.queue.find(e=>e.id===id)||(S.cur&&S.cur.id===id?S.cur:null);
+const fb=`this.replaceWith(Object.assign(document.createElement('div'),{className:'art ph',style:this.style.cssText}))`;
+function artImg(src,size,r=10,title='',extra=''){const w=size?size+'px':'100%';if(src)return`<img class="art ${extra}" src="${esc(src)}" alt="" loading="lazy" style="width:${w};border-radius:${r}px" onerror="${fb}">`;return`<div class="art ph ${extra}" style="width:${w};border-radius:${r}px;font-size:${size?Math.round(size*.4):34}px">${esc((title||'W')[0])}</div>`}
+const bgImg=src=>src?`<img class="bgimg" src="${esc(src)}" alt="" aria-hidden="true" onerror="this.remove()">`:'';
+const isCurPlaying=id=>S.cur&&S.cur.id===id&&!audio.paused;
+function leftLbl(e){const isCur=S.cur&&S.cur.id===e.id;if(isPlayed(e.id)&&!isCur)return'Spelad';const pos=isCur?audio.currentTime:(S.pos[e.id]||0);const total=(isCur&&isFinite(audio.duration)&&audio.duration)||e.dur;if(total)return pos>10?`${mins(total-pos)} kvar`:mins(total);return''}
+function dayGroup(t){if(!t)return'Tidigare';const d=new Date(t),n=new Date();const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const diff=(day(n)-day(d))/864e5;return diff<=0?'Idag':diff===1?'Igår':diff<7?'Den här veckan':diff<31?'Tidigare den här månaden':'Äldre'}
+function playBtn(e){const isCur=S.cur&&S.cur.id===e.id;const on=isCurPlaying(e.id);const pos=isCur&&audio.src?audio.currentTime:(S.pos[e.id]||0);const total=(isCur&&isFinite(audio.duration)&&audio.duration)||e.dur;const f=total&&pos>15?Math.min(1,pos/total):0;const played=isPlayed(e.id)&&!isCur;
+  return`<button class="dplay ${on?'on':''} ${played?'done':''}" aria-label="${on?'Pausa':'Spela'}" data-play="${esc(e.id)}">${f&&!on?`<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3"/><circle cx="22" cy="22" r="20.5" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(128.8*f).toFixed(1)} 128.8"/></svg>`:''}${ic(played?'check':on?'pause':'play')}</button>`}
+function epRow(e,showArt=true){const l=leftLbl(e);return`<div class="eprow ${isPlayed(e.id)?'played':''}">${showArt?artImg(e.art,56,8,e.pod):''}<div class="body" data-ep="${esc(e.id)}" role="link" tabindex="0"><div class="meta">${esc(dateLbl(e.date))}${l?` · <span data-pl="${esc(e.id)}">${esc(l)}</span>`:''}${isNew(e)?' <span class="newdot" aria-label="Nytt"></span>':''}</div><div class="et">${esc(e.title)}</div>${showArt?`<div class="meta" style="margin-top:2px">${esc(e.pod)}</div>`:''}${!showArt&&e.sum?`<div class="sum">${esc(e.sum.slice(0,220))}</div>`:''}</div><button class="iconbtn" aria-label="Fler val" data-menu="${esc(e.id)}">${ic('dots')}</button>${playBtn(e)}</div>`}
+
+/* ---------- vyer ---------- */
+let tab='home',stack=[],view={v:'home'},searchQ='',searchRes=null,searchBusy=false,top=null,podCache={},cat='Alla',libSeg='pods';
+const BROWSE=[['True crime','true crime','#8E2236','#D2455A','<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5M10.5 8v5"/>'],
+['Humor','humor','#B5541B','#F08A3C','<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 0 0 7 0"/><circle cx="9.3" cy="9.8" r="1" fill="currentColor"/><circle cx="14.7" cy="9.8" r="1" fill="currentColor"/>'],
+['Nyheter','nyheter','#1F5FA8','#3F95E8','<rect x="3.5" y="5" width="13" height="14" rx="2"/><path d="M16.5 9h3v8a2 2 0 0 1-2 2h-1M7 9h6M7 12.5h6M7 16h4"/>'],
+['Sport','sport','#1E7A4C','#3DB27A','<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4z"/><path d="M12 3.5v4M15.5 10l4.3-1.5M14.2 14l2.6 4M9.8 14l-2.6 4M8.5 10L4.2 8.5"/>'],
+['Historia','historia','#6B4A2B','#A87444','<path d="M4 9.5L12 5l8 4.5M5.5 10v7M9.5 10v7M14.5 10v7M18.5 10v7M3.5 19.5h17"/>'],
+['Samhälle','samhälle','#5B3FA8','#8C6BE8','<circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 15.2a4.5 4.5 0 0 1 6 3.8"/>'],
+['Hälsa','hälsa','#0F7A7A','#2DB3A8','<path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z"/><path d="M6.5 12.5h3l1.5-2.5 2 4 1.3-1.5h3"/>'],
+['Teknik','teknik','#2D3E9E','#5468E0','<rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>'],
+['Ekonomi','ekonomi','#7A6A12','#B89E22','<ellipse cx="12" cy="7" rx="6.5" ry="2.8"/><path d="M5.5 7v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7M5.5 12v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8v-5"/>'],
+['Kultur','kultur','#9E2F7A','#D9549F','<path d="M4 5h9v6a4.5 4.5 0 0 1-9 0z"/><path d="M13 9h7v5a4.5 4.5 0 0 1-8.2 2.6"/><path d="M6.5 9h1M10 9h.5M15.5 12.5h.5M18 12.5h.5M7 12.5a2 2 0 0 0 3 0"/>']];
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function anim(el,frames,opts){if(!REDUCED&&el&&el.animate)return el.animate(frames,opts)}
+function stagger(){if(REDUCED)return;[...document.querySelectorAll('#app .eprow,#app .ptile,#app .podrow,#app .ccard,#app .browse button,#app .hero,#app .list,#app .rssbanner')].slice(0,18).forEach((el,i)=>{el.classList.add('stag');el.style.animationDelay=(i*28)+'ms'})}
+function go(v){stack.push(view);view=v;render();scrollTo(0,0);anim($('#app'),[{opacity:0,transform:'translateX(34px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.25,1)'});stagger()}
+function backNav(){view=stack.pop()||{v:tab};render();anim($('#app'),[{opacity:0,transform:'translateX(-34px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.25,1)'})}
+function popEl(sel){const el=typeof sel==='string'?$(sel):sel;if(!el||REDUCED)return;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+const WEEK=7*864e5;
+const isNew=e=>e.date&&Date.now()-e.date<WEEK&&!isPlayed(e.id)&&!(S.pos[e.id]>15)&&!(S.cur&&S.cur.id===e.id);
+const newCount=feed=>(S.eps[feed]||[]).filter(isNew).length;
+const skRows=n=>Array.from({length:n},()=>`<div class="eprow"><div class="sk" style="width:56px;height:56px;border-radius:8px"></div><div style="flex:1"><div class="sk" style="height:10px;width:40%;border-radius:5px"></div><div class="sk" style="height:14px;width:85%;border-radius:7px;margin-top:8px"></div></div><div class="sk" style="width:44px;height:44px;border-radius:50%"></div></div>`).join('');
+const skTiles=n=>`<div class="hs">${Array.from({length:n},()=>`<div class="ptile"><div class="sk" style="width:140px;height:140px;border-radius:12px"></div><div class="sk" style="height:12px;width:80%;border-radius:6px;margin-top:9px"></div></div>`).join('')}</div>`;
+function heroCard(e){const on=isCurPlaying(e.id);return`<div class="hero" data-ep="${esc(e.id)}">${bgImg(e.art)}${artImg(e.art,100,12,e.pod,'cov')}<div class="txt"><div class="kicker">${isNew(e)?'NYTT AVSNITT':'SENASTE AVSNITT'}</div><h3>${esc(e.title)}</h3><div class="m">${esc(e.pod)}${e.dur?' · '+mins(e.dur):''}</div><div style="margin-top:12px;display:flex;align-items:center;gap:10px"><button class="wplay" aria-label="${on?'Pausa':'Spela'}" data-play="${esc(e.id)}">${ic(on?'pause':'play')}</button>${S.pos[e.id]>15?`<span class="m">${esc(leftLbl(e))}</span>`:''}</div></div></div>`}
+function grouped(list){let out='',last='';for(const e of list){const g=dayGroup(e.date);if(g!==last){out+=`<div class="dayhd">${g}</div>`;last=g}out+=epRow(e,true)}return out}
+const V={
+home(){
+  const nNew=S.subs.reduce((a,p)=>a+newCount(p.feed),0);
+  const head=`<div class="top"><div><h1>Hem</h1>${S.subs.length?`<div class="subt" style="font-size:14px;font-weight:600;margin-top:4px;color:${nNew?'#D8D6E0':'var(--sec)'}">${nNew?`<span class="newdot" style="margin:0 6px 1px 0"></span>${nNew} ${nNew===1?'nytt avsnitt':'nya avsnitt'} den här veckan`:'Du är ikapp med allt'}</div>`:''}</div><button class="profile" aria-label="Profil och inställningar" data-act="settings">${S.set.name?esc(S.set.name.trim()[0].toUpperCase()):ic('user')}${refreshing?'<span class="pdot"></span>':''}</button></div>`;
+  if(!S.subs.length)return head+`<div class="welcome"><div class="wart">${['#6B4BE8','#FF5C86','#2D9C8F','#E0913B'].map((c,i)=>`<div style="background:${c};transform:rotate(${[-8,5,-3,9][i]}deg)"></div>`).join('')}</div><b>Välkommen till Wave</b><p>Följ poddarna du gillar så fylls startsidan med nya avsnitt.</p><button class="primary" data-tab="search">${ic('compass')}Utforska poddar</button></div>`;
+  const cats=['Alla',...new Set(S.subs.map(p=>catName(p.cat)).filter(Boolean))];
+  if(!cats.includes(cat))cat='Alla';
+  const pods=cat==='Alla'?S.subs:S.subs.filter(p=>catName(p.cat)===cat);
+  const feeds=new Set(pods.map(p=>p.feed));
+  const latest=pods.flatMap(p=>(S.eps[p.feed]||[]).slice(0,15)).sort((a,b)=>b.date-a.date);
+  const seen=new Set(),heroes=[];for(const e of latest){if(heroes.length>=5)break;if(seen.has(e.feed)||isPlayed(e.id))continue;seen.add(e.feed);heroes.push(e)}
+  if(!heroes.length&&latest[0])heroes.push(latest[0]);
+  const cont=Object.keys(S.pos).filter(id=>S.pos[id]>15&&!isPlayed(id)).map(findEp).filter(e=>e&&(cat==='Alla'||feeds.has(e.feed)));
+  return head+(cats.length>2?`<div class="chips">${cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')+
+  (heroes.length?`<div class="carousel" id="car">${heroes.map(heroCard).join('')}</div>${heroes.length>1?`<div class="dots" id="dots">${heroes.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="sk" style="margin:16px;height:200px;border-radius:18px"></div>`)+
+  (cont.length?`<div class="hd"><h2>Fortsätt lyssna</h2></div><div class="hs">${cont.map(e=>`<button class="ccard" data-play="${esc(e.id)}">${artImg(e.art,58,8,e.pod)}<div style="flex:1"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.title)}</div><div class="meta">${esc(e.pod)} · ${esc(leftLbl(e))}</div><div class="bar"><i style="width:${e.dur?Math.min(100,S.pos[e.id]/e.dur*100):30}%"></i></div></div></button>`).join('')}</div>`:'')+
+  `<div class="hd"><h2>Dina poddar</h2><button data-tab="lib">Visa alla</button></div><div class="hs">${pods.map(p=>{const n=newCount(p.feed);return`<button class="ptile" data-pod="${esc(p.feed)}"><div style="position:relative">${artImg(p.art,140,12,p.title)}${n?`<span class="badge">${n} ny${n>1?'a':''}</span>`:''}</div><div class="n">${esc(p.title)}</div><div class="a">${esc(p.author)}</div></button>`}).join('')}</div>`+
+  `<div class="hd"><h2>Senaste avsnitt</h2></div>${latest.length?grouped(latest.slice(0,60)):skRows(4)}`;
+},
+lib(){
+  const segs=[['pods','Poddar'],['queue','Kö'+(S.queue.length?` <span class="cnt">${S.queue.length}</span>`:'')],['saved','Sparade'],['hist','Historik']];
+  const si=segs.findIndex(x=>x[0]===libSeg);
+  const seg=`<div class="seg" role="tablist"><span class="pill" style="width:calc((100% - 6px)/${segs.length});transform:translateX(${si*100}%)"></span>${segs.map(([k,l])=>`<button role="tab" aria-selected="${libSeg===k}" class="${libSeg===k?'on':''}" data-seg="${k}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="top"><h1>Bibliotek</h1>${isAdmin?`<button class="avatar" aria-label="Adminpanel" data-act="admin">${ic('shield')}</button>`:''}</div>${seg}`;
+  if(libSeg==='queue')return head+queueBody();
+  if(libSeg==='saved')return head+(S.saved.length?`<div style="margin-top:6px">${S.saved.map(e=>epRow(e,true)).join('')}</div>`:`<div class="empty">${ic('heart')}<b>Inga sparade avsnitt</b>Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn.</div>`);
+  if(libSeg==='hist')return head+(S.hist.length?`<div style="display:flex;justify-content:flex-end;padding:8px 16px 0"><button class="ghost" style="min-height:36px;font-size:14px" data-act="clearhistlist">Rensa historiken</button></div>${S.hist.map(e=>epRow(e,true)).join('')}`:`<div class="empty">${ic('clock')}<b>Ingen historik än</b>Avsnitt du lyssnar på hamnar här.</div>`);
+  return head+(S.subs.length?`<div style="margin-top:8px">${S.subs.map(p=>{const n=newCount(p.feed),cnt=(S.eps[p.feed]||[]).length;return`<button class="podrow" data-pod="${esc(p.feed)}">${artImg(p.art,68,10,p.title)}<span style="flex:1"><span class="pt">${esc(p.title)}</span><span class="meta">${esc(p.author)}${cnt?` · ${cnt} avsnitt`:''}</span></span>${n?`<span class="newpill">${n} ny${n>1?'a':''}</span>`:''}${ic('chev','dim')}</button>`}).join('')}</div>`:`<div class="empty">${ic('headph')}<b>Du följer inga poddar än</b>Hitta något att lyssna på under Utforska.<div style="margin-top:20px"><button class="primary" data-tab="search">${ic('compass')}Utforska poddar</button></div></div>`)},
+search(){
+  const q=searchQ.trim().toLowerCase();
+  const head=`<div class="top"><h1>Utforska</h1>${isAdmin?`<button class="avatar" aria-label="Adminpanel" data-act="admin">${ic('shield')}</button>`:''}</div><label class="search">${ic('search')}<input id="q" type="search" placeholder="Sök bland poddarna" value="${esc(searchQ)}" autocomplete="off" aria-label="Sök bland poddarna">${searchQ?`<button class="clr" aria-label="Rensa" data-act="clearq">${ic('x')}</button>`:''}</label>`;
+  if(catalogState==='nobackend')return head+`<div class="empty">${ic('compass')}<b>Inga poddar än</b>Appen är inte kopplad till databasen ännu.${isAdmin?'':'<br>Kom tillbaka snart!'}</div>`;
+  if(catalogState==='loading'&&!catalog.length)return head+`<div class="hd"><h2>Nytt i Wave</h2></div>${skTiles(4)}<div class="hd"><h2>Alla poddar</h2></div>${skRows(4)}`;
+  if(catalogState==='error'&&!catalog.length)return head+`<div class="empty">${ic('refresh')}<b>Kunde inte hämta poddarna</b>Kontrollera internetanslutningen.<div style="margin-top:18px"><button class="ghost" data-act="reloadcat">Försök igen</button></div></div>`;
+  if(!catalog.length)return head+`<div class="empty">${ic('compass')}<b>Inga poddar än</b>${isAdmin?'Lägg till den första i adminpanelen.':'Nya poddar dyker upp här snart.'}${isAdmin?`<div style="margin-top:18px"><button class="primary" data-act="admin">${ic('shield')}Öppna adminpanelen</button></div>`:''}</div>`;
+  const row=p=>`<button class="podrow" data-pod="${esc(p.feed)}">${artImg(p.art,64,10,p.title)}<span style="flex:1"><span class="pt">${esc(p.title)}</span><span class="meta">${esc(p.author)}${p.cat?' · '+esc(catName(p.cat)):''}</span></span>${isSub(p.feed)?`<span class="followed" aria-label="Följer">${ic('check')}</span>`:ic('chev','dim')}</button>`;
+  if(q){const res=catalog.filter(p=>p.title.toLowerCase().includes(q)||p.author.toLowerCase().includes(q)||catName(p.cat).toLowerCase().includes(q));
+    return head+(res.length?`<div style="margin-top:8px">${res.map(row).join('')}</div>`:'<div class="empty">Inga poddar matchar sökningen.</div>')}
+  const cats=[...new Set(catalog.map(p=>catName(p.cat)).filter(Boolean))];
+  const exCat=view.excat&&cats.includes(view.excat)?view.excat:null;
+  const list=exCat?catalog.filter(p=>catName(p.cat)===exCat):catalog;
+  const tile=(p,i)=>`<button class="ptile" data-pod="${esc(p.feed)}"><div style="position:relative">${artImg(p.art,140,12,p.title)}${isSub(p.feed)?`<span class="badge" style="background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)">Följer</span>`:''}</div><div class="n">${esc(p.title)}</div><div class="a">${esc(p.author)}</div></button>`;
+  const newest=[...catalog].sort((a,b)=>b.added-a.added).slice(0,10);
+  const bro=n=>BROWSE.find(x=>x[0]===n)||[n,'','#3A3654','#5A5380','<circle cx="12" cy="12" r="8"/><path d="M9 12h6"/>'];
+  return head+(cats.length>1?`<div class="chips"><button class="chip ${exCat?'':'on'}" data-excat="">Alla</button>${cats.map(c=>`<button class="chip ${c===exCat?'on':''}" data-excat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')+
+  (!exCat?`<div class="hd"><h2>Nytt i Wave</h2></div><div class="hs">${newest.map(tile).join('')}</div>`:'')+
+  (!exCat&&cats.length>1?`<div class="hd"><h2>Kategorier</h2></div><div class="browse">${cats.map(c=>{const[n,,c1,c2,svg]=bro(c);return`<button style="background:linear-gradient(135deg,${c1},${c2})" data-excat="${esc(c)}"><span>${esc(c)}</span><svg class="bico" viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></button>`}).join('')}</div>`:'')+
+  `<div class="hd"><h2>${exCat?esc(exCat):'Alla poddar'}</h2><span class="meta">${list.length} st</span></div>${list.map(row).join('')}`},
+pod(){
+  const p=view.pod;let eps=S.eps[p.feed]||(podCache[p.feed]&&podCache[p.feed].eps);const info=(podCache[p.feed]&&podCache[p.feed].pod)||S.subs.find(x=>x.feed===p.feed)||p;const sub=isSub(p.feed);
+  const sort=view.sort||'new',onlyUn=!!view.un;
+  let list=eps?[...eps]:null;if(list){if(sort==='old')list.reverse();if(onlyUn)list=list.filter(e=>!isPlayed(e.id))}
+  const q=(view.q||'').trim().toLowerCase();if(list&&q)list=list.filter(e=>e.title.toLowerCase().includes(q)||(e.sum||'').toLowerCase().includes(q));
+  return`<div class="phead">${bgImg(info.art)}<div class="fade"></div><div class="navbar" style="position:relative"><button class="back" data-back aria-label="Tillbaka">${ic('left')}</button><button class="iconbtn" style="color:var(--ink)" aria-label="Fler val för podden" data-act="podmenu">${ic('dots')}</button></div><div class="in">${artImg(info.art,196,14,info.title)}<div><div style="font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2">${esc(info.title)}</div><div class="meta" style="font-size:15px;margin-top:3px">${esc(info.author)}${info.cat?' · '+esc(catName(info.cat)):''}</div></div>
+  <div style="display:flex;gap:10px;justify-content:center">${eps&&eps.length?`<button class="primary" data-act="playlatest" style="min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap">${ic('play')}Spela senaste</button>`:''}<button class="subbtn ${sub?'on':''}" data-act="sub">${ic(sub?'check':'plus')}${sub?'Följer':'Följ'}</button></div></div></div>
+  ${info.summary?`<div class="sum" style="font-size:14px;-webkit-line-clamp:3;padding:0 16px;cursor:pointer" data-act="more-sum">${esc(info.summary)}</div>`:''}
+  ${view.err?`<div class="empty"><b>Kunde inte ladda flödet</b>${esc(view.err)}</div>`:list?`<div class="hd"><h2>${eps.length} avsnitt</h2></div><label class="search" style="margin:0 16px 10px">${ic('search')}<input id="epq" type="search" placeholder="Sök bland avsnitten" value="${esc(view.q||'')}" autocomplete="off" aria-label="Sök bland avsnitten"></label><div class="chips" style="padding-top:0;margin-bottom:6px"><button class="chip ${sort==='new'?'on':''}" data-sort="new">Nyast först</button><button class="chip ${sort==='old'?'on':''}" data-sort="old">Äldst först</button><button class="chip ${onlyUn?'on':''}" data-act="toggleun">Ospelade</button></div>${S.intro[p.feed]?`<div class="meta" style="padding:0 16px 6px;color:var(--acc)">Hoppar över de första ${S.intro[p.feed]} sekunderna</div>`:''}${list.length?list.slice(0,view.n||40).map(e=>epRow(e,false)).join(''):`<div class="empty" style="padding:24px">${q?'Inga avsnitt matchar sökningen.':'Inga ospelade avsnitt.'}</div>`}${list.length>(view.n||40)?'<div style="text-align:center;padding:16px"><button class="ghost" data-act="more">Visa fler</button></div>':''}`:skRows(5)}`},
+ep(){const e=findEp(view.id);if(!e)return`<div class="navbar"><button class="back" data-back aria-label="Tillbaka">${ic('left')}</button></div><div class="empty">Avsnittet hittades inte.</div>`;const on=isCurPlaying(e.id);const l=leftLbl(e);
+  return`<div class="phead">${bgImg(e.art)}<div class="fade"></div><div class="navbar" style="position:relative"><button class="back" data-back aria-label="Tillbaka">${ic('left')}</button><button class="iconbtn" style="color:var(--ink)" aria-label="Fler val" data-menu="${esc(e.id)}">${ic('dots')}</button></div><div class="in">${artImg(e.art,170,12,e.pod)}<button class="podlink" style="font-size:14px;font-weight:600;color:rgba(255,255,255,.8)" data-pod="${esc(e.feed)}">${esc(e.pod)}</button><div style="font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25">${esc(e.title)}</div><div class="meta" style="font-size:13px">${esc(dateLbl(e.date))}${e.dur?' · '+mins(e.dur):''}${l&&l.includes('kvar')?' · '+esc(l):''}</div><button class="primary" data-play="${esc(e.id)}" style="min-width:190px">${ic(on?'pause':'play')}${on?'Pausa':l.includes('kvar')?'Fortsätt lyssna':'Spela avsnittet'}</button></div></div><div class="desc" style="padding-top:6px">${e.sum?linkify(e.sum):'Ingen beskrivning.'}</div>`}
+};
+function queueBody(){return`${S.cur?`<div class="dayhd" style="padding-top:18px">Spelas nu</div><div class="podrow" style="cursor:default">${artImg(S.cur.art,56,8,S.cur.pod)}<span style="flex:1"><span class="pt" style="font-size:15px">${esc(S.cur.title)}</span><span class="meta">${esc(S.cur.pod)}</span></span>${eqIcon()}</div>`:''}
+  <div class="dayhd" style="padding-top:18px">Härnäst</div>${S.queue.length?S.queue.map((e,i)=>`<div class="podrow" style="padding-right:6px"><button style="display:flex;gap:12px;align-items:center;flex:1;text-align:left" data-play="${esc(e.id)}">${artImg(e.art,56,8,e.pod)}<span style="flex:1"><span class="pt" style="font-size:15px">${esc(e.title)}</span><span class="meta">${esc(e.pod)}${e.dur?' · '+mins(e.dur):''}</span></span></button>${i?`<button class="iconbtn" aria-label="Flytta upp" data-qup="${i}">${ic('up')}</button>`:''}<button class="iconbtn" aria-label="Ta bort ur kön" data-qrm="${i}">${ic('x')}</button></div>`).join(''):`<div class="empty" style="padding-top:16px">${ic('list')}<b>Kön är tom</b>Tryck på ••• vid ett avsnitt och välj ”Spela härnäst”.</div>`}`}
+const eqIcon=()=>audio.paused?'':'<span class="eq" aria-label="Spelas"><i></i><i></i><i></i></span>';
+function render(){
+  $('#app').innerHTML=V[view.v]();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));
+  const q=$('#q');if(q)q.oninput=onSearch;
+  const eq=$('#epq');if(eq)eq.oninput=()=>{view.q=eq.value;const pos=eq.selectionStart;render();const n=$('#epq');n.focus();n.setSelectionRange(pos,pos)};
+  const car=$('#car'),dots=$('#dots');if(car&&dots){car.onscroll=()=>{const i=Math.round(car.scrollLeft/(car.clientWidth-20));dots.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===i))}}
+  renderMini();
+}
+let sT;function onSearch(e){searchQ=e.target.value;clearTimeout(sT);sT=setTimeout(()=>{if(view.v==='search'){render();focusQ()}},120)}
+function runSearch(keepFocus){render();if(keepFocus)focusQ()}
+function focusQ(){const q=$('#q');if(q){q.focus();const l=q.value.length;q.setSelectionRange(l,l)}}
+async function openPod(p){go({v:'pod',pod:p});if(!podCache[p.feed]){try{podCache[p.feed]=await loadFeed(p.feed);if(isSub(p.feed)){S.eps[p.feed]=podCache[p.feed].eps;save()}}catch(e){if(view.v==='pod'&&view.pod.feed===p.feed)view.err='Kontrollera länken eller försök igen senare.'}if(view.v==='pod')render()}}
+function setTab(t){tab=t;stack=[];view={v:t};render();scrollTo(0,0);anim($('#app'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.25,1)'});stagger();if(t==='search'&&hasBackend)loadCatalog();}
+
+/* ---------- spelare ---------- */
+const audio=new Audio();audio.preload='metadata';
+let sleepT=null,sleepMode=0,playerOpen=false,scrubbing=false;
+const SLEEP=['Av','15 min','30 min','60 min','Avsnittets slut'];
+const RATES=[1,1.2,1.5,1.75,2,0.8];
+const canCast=()=>!!(audio.webkitShowPlaybackTargetPicker||(audio.remote&&audio.remote.prompt));
+function playEp(e,toggle=true){
+  if(S.cur&&S.cur.id===e.id&&audio.src){if(toggle){audio.paused?doPlay():audio.pause()}else doPlay();return}
+  saveProgress();
+  S.cur=e;S.queue=S.queue.filter(x=>x.id!==e.id);S.played=S.played.filter(x=>x!==e.id);S.hist=[e,...S.hist.filter(x=>x.id!==e.id)].slice(0,100);save();
+  audio.src=srcOf(e);audio.playbackRate=S.rate;
+  const start=S.pos[e.id]||0,intro=S.intro[e.feed]||0;
+  audio.addEventListener('loadedmetadata',()=>{if(start&&start<audio.duration-5)audio.currentTime=start;else if(!start&&intro&&intro<audio.duration-5)audio.currentTime=intro;audio.playbackRate=S.rate},{once:true});
+  doPlay();setSession();render();if(playerOpen)renderPlayer();
+}
+function doPlay(){audio.playbackRate=S.rate;const p=audio.play();if(p)p.catch(()=>{toast('Tryck på spela igen');render();if(playerOpen)renderPlayer()})}
+const srcOf=e=>e.audio;
+const toggle=()=>{if(!S.cur)return;audio.src?(audio.paused?doPlay():audio.pause()):playEp(S.cur)};
+function saveProgress(){if(S.cur&&audio.src&&audio.currentTime>0){S.pos[S.cur.id]=audio.currentTime;save()}}
+function setSession(){if(!('mediaSession' in navigator)||!S.cur)return;navigator.mediaSession.metadata=new MediaMetadata({title:S.cur.title,artist:S.cur.pod,album:S.cur.pod,artwork:S.cur.art?[{src:S.cur.art,sizes:'512x512'}]:[]})}
+if('mediaSession' in navigator){const ms=navigator.mediaSession;const set=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};set('play',()=>doPlay());set('pause',()=>audio.pause());set('seekbackward',()=>skip(-S.set.back));set('seekforward',()=>skip(S.set.fwd));set('seekto',d=>{audio.currentTime=d.seekTime});set('previoustrack',null);set('nexttrack',null)}
+function skip(s){if(!audio.src)return;audio.currentTime=Math.max(0,Math.min((audio.duration||1e9)-1,audio.currentTime+s))}
+let lastSave=0,lastT=null;
+audio.addEventListener('timeupdate',()=>{
+  if(!S.cur)return;const now=Date.now();if(!audio.paused&&lastT!==null){const dt=(now-lastT)/1000;if(dt>0&&dt<3)S.stats.secs+=dt}lastT=audio.paused?null:now;if(now-lastSave>5000){lastSave=now;saveProgress()}
+  document.querySelectorAll(`[data-pl="${CSS.escape(S.cur.id)}"]`).forEach(el=>el.textContent=leftLbl(S.cur));
+  const f=audio.duration?audio.currentTime/audio.duration*100:0;const mp=$('#mini .prog i');if(mp)mp.style.width=f+'%';
+  if(playerOpen){const r=$('#scrub');if(r&&!scrubbing){r.max=Math.floor(audio.duration||0);r.value=Math.floor(audio.currentTime);r.style.setProperty('--p',f+'%')}const a=$('#tcur'),b=$('#trem');if(a&&!scrubbing)a.textContent=clock(audio.currentTime);if(b&&!scrubbing)b.textContent='-'+clock((audio.duration||0)-audio.currentTime)}
+  if('mediaSession' in navigator&&audio.duration&&isFinite(audio.duration)){try{navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate})}catch(e){}}
+});
+audio.addEventListener('play',()=>{render();if(playerOpen)renderPlayer()});
+audio.addEventListener('pause',()=>{saveProgress();render();if(playerOpen)renderPlayer()});
+audio.addEventListener('ended',()=>{
+  if(S.cur){if(!S.played.includes(S.cur.id)){S.played.push(S.cur.id);S.stats.done++}delete S.pos[S.cur.id];save()}
+  if(sleepMode===4){setSleep(0);render();if(playerOpen)renderPlayer();return}
+  const next=S.set.autoNext?S.queue.shift():null;save();if(next)playEp(next,false);else{render();if(playerOpen)renderPlayer()}
+});
+audio.addEventListener('error',()=>{if(audio.src)toast('Ljudet kunde inte spelas')});
+function setSleep(m){sleepMode=m;clearTimeout(sleepT);sleepT=null;const mn=[0,15,30,60][m];if(mn){sleepT=setTimeout(()=>{audio.pause();sleepMode=0;if(playerOpen)renderPlayer();toast('Sovtimern stängde av')},mn*6e4)}}
+function renderMini(){const m=$('#mini');if(!S.cur||playerOpen){m.classList.add('hide');return}m.classList.remove('hide');const e=S.cur,p=!audio.paused;const f=audio.duration?audio.currentTime/audio.duration*100:(e.dur?(S.pos[e.id]||0)/e.dur*100:0);
+  m.innerHTML=`${bgImg(e.art).replace('bgimg','bg')}${artImg(e.art,42,6,e.pod)}<div style="flex:1"><div class="t">${esc(e.title)}</div><div class="p">${esc(e.pod)}</div></div><button class="iconbtn" style="color:var(--ink)" aria-label="Bakåt ${S.set.back} sekunder" data-mini="back">${ic('back')}</button><button class="iconbtn" style="color:var(--ink)" aria-label="${p?'Pausa':'Spela'}" data-mini="toggle">${ic(p?'pause':'play')}</button><div class="prog"><i style="width:${f}%"></i></div>`}
+function renderPlayer(){
+  const e=S.cur;if(!e){closePlayer();return}const p=!audio.paused;const d=audio.duration||e.dur||0,t=audio.src?audio.currentTime:(S.pos[e.id]||0);const pct=d?t/d*100:0;
+  let sh=$('#layer .sheet');if(!sh){$('#layer').innerHTML='<div class="sheet" role="dialog" aria-label="Spelare"></div>';sh=$('#layer .sheet')}
+  sh.innerHTML=`${bgImg(e.art)}<div class="player ${p?'':'paused'}">
+  <div style="display:flex;align-items:center;justify-content:space-between"><button class="iconbtn" style="color:var(--ink)" aria-label="Stäng spelaren" data-pl-act="close">${ic('down')}</button><div class="from">SPELAS FRÅN<br><span style="font-size:13px;letter-spacing:0;color:var(--ink)">${esc(e.pod)}</span></div><button class="iconbtn" style="color:var(--ink)" aria-label="Fler val" data-menu="${esc(e.id)}">${ic('dots')}</button></div>
+  <div class="pmain"><div class="partwrap"><div class="bigart">${artImg(e.art,0,14,e.pod)}</div></div><div class="pinfo">
+  <div class="ptitle"><button class="iconbtn" style="color:${isSaved(e.id)?'var(--acc)':'var(--ink)'}" aria-label="${isSaved(e.id)?'Ta bort från sparade':'Spara avsnitt'}" data-pl-act="save">${ic(isSaved(e.id)?'heartf':'heart')}</button><div style="flex:1;text-align:center"><div style="font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.25">${esc(e.title)}</div><button class="podlink" data-pl-act="pod">${esc(e.pod)}</button></div>${canCast()?`<button class="iconbtn" style="color:var(--ink)" aria-label="AirPlay" data-pl-act="cast">${ic('airplay')}</button>`:'<span style="width:40px"></span>'}</div>
+  <input id="scrub" type="range" min="0" max="${Math.floor(d)}" step="1" value="${Math.floor(t)}" aria-label="Position" style="--p:${pct}%">
+  <div class="times"><span id="tcur">${clock(t)}</span><span id="trem">-${clock(d-t)}</span></div>
+  <div class="ctrls"><button class="side" aria-label="Bakåt ${S.set.back} sekunder" data-pl-act="back">${ic('back')}</button><button class="bigplay" aria-label="${p?'Pausa':'Spela'}" data-pl-act="toggle">${ic(p?'pause':'play')}</button><button class="side" aria-label="Framåt ${S.set.fwd} sekunder" data-pl-act="fwd">${ic('fwd')}</button></div>
+  </div></div>
+  <div class="pbottom"><button data-pl-act="rate" aria-label="Hastighet"><span class="v">${String(S.rate).replace('.',',')}×</span>Hastighet</button><button class="${sleepMode?'on':''}" data-pl-act="sleep" aria-label="Sovtimer"><span class="v">${sleepMode?SLEEP[sleepMode].replace('Avsnittets slut','Slut'):ic('moon')}</span>Sovtimer</button><button data-pl-act="share" aria-label="Dela"><span class="v">${ic('share')}</span>Dela</button><button data-pl-act="info" aria-label="Om avsnittet"><span class="v">${ic('info')}</span>Avsnitt</button><button data-pl-act="queue" aria-label="Kö"><span class="v">${S.queue.length?S.queue.length:ic('list')}</span>Kö</button></div>
+  </div>`;
+  const r=$('#scrub');r.oninput=()=>{scrubbing=true;const mx=+r.max||1;r.style.setProperty('--p',(r.value/mx*100)+'%');$('#tcur').textContent=clock(+r.value);$('#trem').textContent='-'+clock((audio.duration||0)-r.value)};r.onchange=()=>{if(audio.src)audio.currentTime=+r.value;else S.pos[e.id]=+r.value;scrubbing=false;saveProgress()};
+}
+function openPlayer(){playerOpen=true;$('#layer').innerHTML='';renderPlayer();renderMini();document.body.style.overflow='hidden';anim($('.bigart'),[{opacity:0,transform:'scale(.8) translateY(30px)'},{opacity:1,transform:'none'}],{duration:450,delay:80,easing:'cubic-bezier(.2,.9,.3,1.15)',fill:'backwards'})}
+function closePlayer(){playerOpen=false;const sh=$('#layer .sheet');document.body.style.overflow='';renderMini();if(sh&&!REDUCED){sh.classList.add('closing');setTimeout(()=>{if(!playerOpen)$('#layer').innerHTML=''},250)}else $('#layer').innerHTML=''}
+
+/* ---------- dialoger ---------- */
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),240)},1700)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="msheet"><div class="grab"></div>${html}</div>`;
+  const rm=m.remove.bind(m);m.remove=()=>{if(REDUCED||m.classList.contains('closing'))return rm();m.classList.add('closing');setTimeout(rm,250)};
+  m.addEventListener('click',ev=>{if(ev.target===m)m.remove()});document.body.appendChild(m);return m}
+function openMenu(id){const e=findEp(id);if(!e)return;const pl=isPlayed(id);
+  const m=modal(`<div style="display:flex;gap:12px;align-items:center;padding:4px 4px 12px">${artImg(e.art,48,8,e.pod)}<div style="flex:1"><div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.title)}</div><div class="meta">${esc(e.pod)}</div></div></div>
+  <button class="menuitem" data-m="next">${ic('up')}Spela härnäst</button><button class="menuitem" data-m="last">${ic('list')}Lägg sist i kön</button><button class="menuitem" data-m="save">${ic(isSaved(id)?'heartf':'heart')}${isSaved(id)?'Ta bort från sparade':'Spara avsnitt'}</button><button class="menuitem" data-m="played">${ic('check')}${pl?'Markera som ospelad':'Markera som spelad'}</button><button class="menuitem" data-m="open">${ic('chev')}Visa avsnittet</button><button class="menuitem" data-m="podv">${ic('headph')}Gå till podden</button><button class="menuitem" data-m="close" style="justify-content:center;color:var(--sec)">Avbryt</button>`);
+  m.addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;const a=b.dataset.m;m.remove();
+    if(a==='next'){S.queue=[e,...S.queue.filter(x=>x.id!==id)];toast('Spelas härnäst')}
+    if(a==='last'){S.queue=[...S.queue.filter(x=>x.id!==id),e];toast('Tillagt sist i kön')}
+    if(a==='played'){if(pl)S.played=S.played.filter(x=>x!==id);else{S.played.push(id);delete S.pos[id]}}
+    if(a==='save')toggleSave(e);
+    if(a==='open'){if(playerOpen)closePlayer();go({v:'ep',id});return}
+    if(a==='podv'){if(playerOpen)closePlayer();openPodByFeed(e.feed,e.pod);return}
+    save();render();if(playerOpen)renderPlayer()})}
+function openPodMenu(){const p=view.pod;const info=(podCache[p.feed]&&podCache[p.feed].pod)||S.subs.find(x=>x.feed===p.feed)||p;const eps=S.eps[p.feed]||(podCache[p.feed]&&podCache[p.feed].eps)||[];const cur=S.intro[p.feed]||0;
+  const m=modal(`<div style="display:flex;gap:12px;align-items:center;padding:4px 4px 12px">${artImg(info.art,48,8,info.title)}<div style="flex:1"><div style="font-weight:700;font-size:15px">${esc(info.title)}</div><div class="meta">${eps.length} avsnitt</div></div></div>
+  <button class="menuitem" data-pm="allplayed">${ic('check')}Markera alla som spelade</button><button class="menuitem" data-pm="allunplayed">${ic('refresh')}Markera alla som ospelade</button>
+  <div class="menuitem wrap" style="cursor:default"><span style="display:flex;gap:14px;align-items:center">${ic('skipintro')}Hoppa över intro</span><div class="opts">${[0,15,30,60].map(v=>`<button class="${cur===v?'on':''}" data-pm="intro" data-v="${v}">${v?v+' s':'Av'}</button>`).join('')}</div></div>
+  ${isSub(p.feed)?`<button class="menuitem" data-pm="unsub">${ic('x')}Sluta följa</button>`:''}${isAdmin&&inCatalog(p.feed)?`<button class="menuitem" data-pm="adminremove" style="color:var(--danger)">${ic('trash')}Ta bort från Wave (admin)</button>`:''}<button class="menuitem" data-pm="close" style="justify-content:center;color:var(--sec)">Stäng</button>`);
+  m.addEventListener('click',ev=>{const b=ev.target.closest('[data-pm]');if(!b)return;const a=b.dataset.pm;
+    if(a==='intro'){S.intro[p.feed]=+b.dataset.v;if(!S.intro[p.feed])delete S.intro[p.feed];save();m.remove();openPodMenu();render();return}
+    m.remove();
+    if(a==='allplayed'){eps.forEach(e=>{if(!S.played.includes(e.id))S.played.push(e.id);delete S.pos[e.id]});toast('Alla avsnitt markerade som spelade')}
+    if(a==='allunplayed'){const ids=new Set(eps.map(e=>e.id));S.played=S.played.filter(id=>!ids.has(id));toast('Alla avsnitt markerade som ospelade')}
+    if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(p.feed).then(()=>toast('RSS-länken kopierad'),()=>toast(p.feed))}
+    if(a==='unsub'){subscribe(info)}
+    if(a==='adminremove'){const cp=catalog.find(x=>x.feed===p.feed);if(cp)confirmBox(`Ta bort ${cp.title} från Wave?`,'Ta bort',async()=>{try{await catalogRemove(cp);toast('Podden är borttagen');backNav()}catch(x){toast('Kunde inte ta bort: '+x.message)}});return}
+    save();render()})}
+function openPodByFeed(feed,title){const p=S.subs.find(x=>x.feed===feed)||(podCache[feed]&&podCache[feed].pod)||{feed,title:title||'Podcast',author:'',art:''};openPod(p)}
+
+
+/* ---------- inställningar ---------- */
+function renderSettings(){
+  let el=$('#settings');if(!el){el=document.createElement('div');el.id='settings';el.className='settings';el.setAttribute('role','dialog');el.setAttribute('aria-label','Inställningar');document.body.appendChild(el);document.body.style.overflow='hidden'}
+  const opt=(key,vals,fmt=v=>v)=>`<div class="opts">${vals.map(v=>`<button class="${S.set[key]===v||(key==='rate'&&S.rate===v)?'on':''}" data-set="${key}" data-val="${v}">${fmt(v)}</button>`).join('')}</div>`;
+  const nEps=Object.values(S.eps).reduce((a,l)=>a+l.length,0);
+  el.innerHTML=`<div class="in"><div class="shead"><span style="width:52px"></span><b>Profil</b><button data-sact="close">Klar</button></div>
+  <div class="pcard"><div class="profile">${S.set.name?esc(S.set.name.trim()[0].toUpperCase()):ic('user')}</div><input class="nameinp" id="sname" placeholder="Ditt namn" value="${esc(S.set.name)}" maxlength="24" aria-label="Ditt namn" autocomplete="given-name"><div class="stats"><div><b>${fmtHours(S.stats.secs)}</b><span>lyssnat</span></div><div><b>${S.stats.done}</b><span>avsnitt klara</span></div><div><b>${S.subs.length}</b><span>poddar</span></div></div></div>
+  <div class="sgrp"><h3>UPPSPELNING</h3><div class="sbox">
+   <div class="srow"><span class="lbl">Hoppa bakåt</span>${opt('back',[10,15,30],v=>v+' s')}</div>
+   <div class="srow"><span class="lbl">Hoppa framåt</span>${opt('fwd',[15,30,45,60],v=>v+' s')}</div>
+   <div class="srow"><span class="lbl">Hastighet</span>${opt('rate',[0.8,1,1.2,1.5,2],v=>String(v).replace('.',',')+'×')}</div>
+   <button class="srow" data-sact="autonext"><span class="lbl">Spela nästa i kön automatiskt<small>När ett avsnitt tar slut</small></span><span class="sw ${S.set.autoNext?'on':''}" role="switch" aria-checked="${S.set.autoNext}"></span></button>
+  </div></div>
+  <div class="sgrp"><h3>BIBLIOTEK</h3><div class="sbox">
+   <button class="srow" data-sact="refresh">${ic('refresh')}<span class="lbl">Uppdatera alla poddar<small>${refreshing?'Uppdaterar…':nEps+' avsnitt hämtade'}</small></span></button>
+  </div></div>
+  <div class="sgrp"><h3>ADMIN</h3><div class="sbox">${isAdmin?`<button class="srow" data-sact="admin">${ic('shield')}<span class="lbl">Hantera poddar<small>${catalog.length} poddar i Wave</small></span>${ic('chev','dim')}</button><button class="srow" data-sact="logout">${ic('x')}<span class="lbl">Logga ut<small>${esc(AUTH&&AUTH.email||'')}</small></span></button>`:`<button class="srow" data-sact="login">${ic('shield')}<span class="lbl">Logga in som admin<small>Bara för den som sköter poddarna i Wave</small></span>${ic('chev','dim')}</button>`}</div></div>
+  <div class="sgrp"><h3>DATA</h3><div class="sbox">
+   <button class="srow" data-sact="clearhist">${ic('x')}<span class="lbl">Rensa lyssningshistorik<small>Var du slutade och vad du har spelat</small></span></button>
+   <button class="srow danger" data-sact="reset">${ic('trash')}<span class="lbl">Återställ appen<small>Tar bort alla poddar och inställningar</small></span></button>
+  </div></div>
+  <div class="sfoot">Wave 1.0<br>Det du följer och lyssnar på sparas bara på den här enheten.</div></div>`;
+  const nm=$('#sname');nm.oninput=()=>{S.set.name=nm.value.trim();save();const av=el.querySelector('.pcard .profile');av.innerHTML=S.set.name?esc(S.set.name[0].toUpperCase()):ic('user')};
+}
+const fmtHours=s=>{const m=Math.floor(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+function closeSettings(){const el=$('#settings');document.body.style.overflow='';render();if(el){if(REDUCED)el.remove();else{el.id='';el.classList.add('closing');setTimeout(()=>el.remove(),250)}}}
+function confirmBox(text,btn,fn){const m=modal(`<div style="text-align:center;padding:6px 4px 4px"><b style="font-size:18px">${esc(text)}</b><p class="meta" style="white-space:normal;font-size:14px;margin:8px 0 18px">Det går inte att ångra.</p><button class="primary" style="width:100%;background:var(--danger);color:#2a0a0a" data-ok>${esc(btn)}</button><button class="ghost" style="width:100%;margin-top:10px;justify-content:center" data-no>Avbryt</button></div>`);m.style.zIndex=60;m.querySelector('[data-ok]').onclick=()=>{m.remove();fn()};m.querySelector('[data-no]').onclick=()=>m.remove()}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('#settings [data-set],#settings [data-sact]');if(!t)return;const d=t.dataset;
+  if(d.set){const v=+d.val;if(d.set==='rate'){S.rate=v;audio.playbackRate=v}else S.set[d.set]=v;save();renderSettings();popEl(`#settings [data-set="${d.set}"][data-val="${d.val}"]`);return}
+  const a=d.sact;
+  if(a==='close')closeSettings();
+  if(a==='autonext'){S.set.autoNext=!S.set.autoNext;save();renderSettings()}
+  if(a==='refresh'){const p=refreshAll();renderSettings();p.then(()=>{if($('#settings'))renderSettings();toast('Alla poddar uppdaterade')})}
+  if(a==='login'){openLogin()}
+  if(a==='logout'){adminLogout();renderSettings();render();toast('Du är utloggad')}
+  if(a==='admin'){openAdmin()}
+  if(a==='clearhist')confirmBox('Rensa lyssningshistoriken?','Rensa',()=>{S.pos={};S.played=[];save();renderSettings();toast('Historiken rensad')});
+  if(a==='reset')confirmBox('Återställa appen?','Återställ',()=>{audio.pause();audio.removeAttribute('src');S={subs:[],eps:{},pos:{},played:[],queue:[],cur:null,rate:1,set:{name:'',back:15,fwd:30,autoNext:true},saved:[],hist:[],stats:{secs:0,done:0},intro:{}};save();closeSettings();showOnboarding()});
+});
+
+
+/* ---------- admin ---------- */
+function openLogin(){
+  if(!hasBackend){toast('Appen är inte kopplad till databasen än');return}
+  const m=modal(`<div style="display:flex;justify-content:space-between;align-items:center"><button style="color:var(--sec);font-size:16px;min-height:44px" data-x>Avbryt</button><b style="font-size:17px">Admin</b><span style="width:52px"></span></div>
+  <p style="margin:8px 0 16px;font-size:15px;color:var(--sec)">Logga in med ditt admin-konto för att lägga till och ta bort poddar i Wave.</p>
+  <label class="field" id="lf1">${ic('mail')}<input id="lem" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" autocapitalize="off"></label>
+  <label class="field" id="lf2" style="margin-top:10px">${ic('lock')}<input id="lpw" type="password" autocomplete="current-password" placeholder="Lösenord" aria-label="Lösenord"></label>
+  <div class="errtxt" id="lerr"></div>
+  <button class="primary" style="width:100%;margin-top:8px;border-radius:14px;min-height:54px;font-size:17px" data-lgo>Logga in</button>`);
+  const em=m.querySelector('#lem'),pw=m.querySelector('#lpw'),err=m.querySelector('#lerr'),btn=m.querySelector('[data-lgo]');
+  const setErr=t=>{err.textContent=t;m.querySelector('#lf1').classList.toggle('err',!!t);m.querySelector('#lf2').classList.toggle('err',!!t)};
+  em.oninput=pw.oninput=()=>setErr('');
+  m.querySelector('[data-x]').onclick=()=>m.remove();
+  const go=async()=>{if(!em.value.trim()||!pw.value){setErr('Fyll i e-post och lösenord.');return}
+    btn.disabled=true;btn.innerHTML='<div class="spin" style="margin:0;border-top-color:#fff"></div>';
+    try{await adminLogin(em.value.trim(),pw.value);m.remove();toast('Inloggad som admin');if($('#settings'))renderSettings();render()}
+    catch(e){btn.disabled=false;btn.textContent='Logga in';setErr(e.code==='notadmin'?'Kontot har inte admin-behörighet.':e.status===400||e.status===401?'Fel e-post eller lösenord.':'Kunde inte logga in. Kontrollera internetanslutningen.')}};
+  btn.onclick=go;pw.onkeydown=e=>{if(e.key==='Enter')go()};
+  setTimeout(()=>em.focus(),300);
+}
+function renderAdmin(){
+  let el=$('#admin');if(!el){el=document.createElement('div');el.id='admin';el.className='adm';el.setAttribute('role','dialog');el.setAttribute('aria-label','Adminpanel');document.body.appendChild(el);document.body.style.overflow='hidden'}
+  const nFollow=S.subs.length;
+  el.innerHTML=`<div class="in"><div class="shead"><span style="width:52px"></span><b>Adminpanel</b><button data-aact="close">Klar</button></div>
+  <div class="admhero"><div class="avatar" style="width:48px;height:48px;background:rgba(255,255,255,.12)">${ic('shield')}</div><div style="flex:1"><b>${catalog.length}</b><span>poddar i Wave · inloggad som ${esc(AUTH&&AUTH.email||'admin')}</span></div></div>
+  <div style="padding:14px 16px 0"><button class="primary" style="width:100%;border-radius:14px;min-height:52px" data-aact="add">${ic('plus')}Lägg till podd</button></div>
+  <div class="hd"><h2>Poddar i Wave</h2><span class="meta">Alla användare ser dessa</span></div>
+  ${catalog.length?catalog.map((p,i)=>`<div class="admrow">${artImg(p.art,52,8,p.title)}<div style="flex:1"><div style="font-weight:700;font-size:15px;line-height:1.3">${esc(p.title)}</div><div class="meta">${esc(p.author)}${p.cat?' · '+esc(catName(p.cat)):''}</div></div><button class="x" aria-label="Ta bort ${esc(p.title)}" data-arm="${i}">${ic('trash')}</button></div>`).join(''):`<div class="empty" style="padding:30px">Inga poddar än. Tryck på ”Lägg till podd”.</div>`}</div>`;
+}
+function openAdmin(){if(!isAdmin){openLogin();return}const s=$('#settings');if(s){s.id='';s.remove();document.body.style.overflow=''}renderAdmin()}
+function closeAdmin(){const el=$('#admin');document.body.style.overflow='';render();if(el){el.id='';el.classList.add('closing');setTimeout(()=>el.remove(),250)}}
+function openAdminAdd(){
+  let mode='search',results=null,busy=false,preview=null;
+  const m=modal(`<div id="aa"></div>`);m.querySelector('.msheet').classList.add('tall');
+  const box=m.querySelector('#aa');
+  const exists=f=>inCatalog(f);
+  const draw=()=>{box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><button style="color:var(--sec);font-size:16px;min-height:44px" data-x>Stäng</button><b style="font-size:17px">Lägg till podd</b><span style="width:52px"></span></div>
+    <div class="seg" style="margin:8px 0 14px"><span class="pill" style="width:calc((100% - 6px)/2);transform:translateX(${mode==='search'?0:100}%)"></span><button class="${mode==='search'?'on':''}" data-mode="search">Sök podd</button><button class="${mode==='rss'?'on':''}" data-mode="rss">RSS-länk</button></div>
+    ${mode==='search'?`<label class="search" style="margin:0">${ic('search')}<input id="aq" type="search" placeholder="Sök i Apple Podcasts" autocomplete="off" aria-label="Sök i Apple Podcasts"></label>
+      <div style="margin-top:8px">${busy?skRows(3):results===null?'<p class="meta" style="white-space:normal;padding:10px 2px">Sök efter en podd och tryck på Lägg till.</p>':results.length?results.map((p,i)=>`<div class="resrow">${artImg(p.art,52,8,p.title)}<div style="flex:1"><div style="font-weight:700;font-size:15px;line-height:1.3">${esc(p.title)}</div><div class="meta">${esc(p.author)}${p.cat?' · '+esc(catName(p.cat)):''}</div></div>${exists(p.feed)?'<span class="addbtn done">Tillagd</span>':`<button class="addbtn" data-addres="${i}">Lägg till</button>`}</div>`).join(''):'<p class="meta" style="padding:10px 2px">Inga träffar.</p>'}</div>`
+    :`<label class="field" id="af">${ic('link')}<input id="arss" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://exempel.se/feed.xml" aria-label="RSS-länk"></label><div class="errtxt" id="aerr"></div>
+      <div style="display:flex;gap:10px"><button class="ghost" data-apaste>${ic('clip')}Klistra in</button><button class="primary" style="flex:1;min-height:44px" data-afetch>Hämta podden</button></div>
+      ${preview?`<div class="prev">${artImg(preview.pod.art,64,10,preview.pod.title)}<div style="flex:1"><div style="font-weight:800">${esc(preview.pod.title)}</div><div class="meta">${esc(preview.pod.author)}${preview.pod.cat?' · '+esc(catName(preview.pod.cat)):''} · ${preview.eps.length} avsnitt</div></div></div>
+      ${exists(preview.pod.feed)?'<p class="meta" style="margin-top:10px">Podden finns redan i Wave.</p>':`<button class="primary" style="width:100%;margin-top:12px;border-radius:14px;min-height:52px" data-aconfirm>${ic('plus')}Lägg till i Wave</button>`}`:''}`}`;
+    const aq=box.querySelector('#aq');if(aq){aq.onkeydown=e=>{if(e.key==='Enter')doSearch(aq.value)};let t;aq.oninput=()=>{clearTimeout(t);t=setTimeout(()=>doSearch(aq.value),450)}}
+    const ar=box.querySelector('#arss');if(ar){ar.onkeydown=e=>{if(e.key==='Enter')doFetch()};ar.oninput=()=>{const er=box.querySelector('#aerr');if(er)er.textContent=''}}
+  };
+  let lastQ='';
+  const doSearch=async q=>{q=q.trim();lastQ=q;if(!q){results=null;draw();return}busy=true;draw();const inp=box.querySelector('#aq');if(inp){inp.value=q;inp.focus()}
+    try{const r=await searchPods(q);if(lastQ===q)results=r}catch(e){results=[]}busy=false;draw();const i2=box.querySelector('#aq');if(i2){i2.value=q}};
+  const doFetch=async()=>{const inp=box.querySelector('#arss');const v=inp.value.trim();const er=box.querySelector('#aerr');if(!v){er.textContent='Klistra in en länk först.';return}
+    const b=box.querySelector('[data-afetch]');b.disabled=true;b.innerHTML='<div class="spin" style="margin:0;border-top-color:#fff"></div>';
+    try{preview=await loadFeed(normUrl(v));draw();box.querySelector('#arss').value=v}catch(e){b.disabled=false;b.textContent='Hämta podden';er.textContent='Kunde inte läsa flödet. Kontrollera att länken är ett RSS-flöde.'}};
+  const add=async(p,btn)=>{if(btn){btn.disabled=true;btn.textContent='…'}try{await catalogAdd(p);toast(`${p.title} finns nu i Wave`);draw();if($('#admin'))renderAdmin();render()}catch(e){if(btn){btn.disabled=false;btn.textContent='Lägg till'}toast(e.message&&e.message.includes('duplicate')?'Podden finns redan':'Kunde inte lägga till: '+e.message)}};
+  m.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
+    if(d.x!==undefined)m.remove();
+    if(d.mode){mode=d.mode;draw();return}
+    if(d.addres){const p=results[+d.addres];let full=p;try{const r=await loadFeed(p.feed);full={...r.pod,cat:r.pod.cat||p.cat,art:r.pod.art||p.art}}catch(e){}add(full,t);return}
+    if(d.afetch!==undefined){doFetch();return}
+    if(d.apaste!==undefined){try{const txt=await navigator.clipboard.readText();box.querySelector('#arss').value=txt.trim()}catch(e){box.querySelector('#arss').focus()}return}
+    if(d.aconfirm!==undefined){add(preview.pod,t);return}});
+  draw();setTimeout(()=>{const i=box.querySelector('#aq');if(i)i.focus()},300);
+}
+document.addEventListener('click',ev=>{const t=ev.target.closest('#admin [data-aact],#admin [data-arm]');if(!t)return;const d=t.dataset;
+  if(d.aact==='close')closeAdmin();
+  if(d.aact==='add')openAdminAdd();
+  if(d.arm){const p=catalog[+d.arm];if(p)confirmBox(`Ta bort ${p.title} från Wave?`,'Ta bort',async()=>{try{await catalogRemove(p);toast('Podden är borttagen');renderAdmin();render()}catch(x){toast('Kunde inte ta bort: '+x.message)}})}});
+
+/* ---------- klick ---------- */
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button,[data-ep],[data-act]');if(!t)return;const d=t.dataset;
+  if(d.tab){if(playerOpen)closePlayer();setTab(d.tab);return}
+  if(d.back!==undefined){backNav();return}
+  if(d.go){go({v:d.go});return}
+  if(d.play){ev.stopPropagation();const e=findEp(d.play);if(e){const wasMini=!S.cur;playEp(e);popEl(`[data-play="${CSS.escape(d.play)}"]`);if(wasMini){const m=$('#mini');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter')}}return}
+  if(d.menu){openMenu(d.menu);return}
+  if(d.ep){go({v:'ep',id:d.ep});return}
+  if(d.cat){cat=d.cat;render();popEl(`[data-cat="${CSS.escape(d.cat)}"]`);stagger();return}
+  if(d.seg){const segsK=['pods','queue','saved','hist'];const from=segsK.indexOf(libSeg);libSeg=d.seg;render();const pill=$('.seg .pill');if(pill&&from>=0){const to=segsK.indexOf(libSeg);anim(pill,[{transform:`translateX(${from*100}%)`},{transform:`translateX(${to*100}%)`}],{duration:320,easing:'cubic-bezier(.3,1.25,.5,1)'})}stagger();return}
+  if(d.browse){searchQ=d.browse;runSearch(false);scrollTo(0,0);return}
+  if(d.excat!==undefined){view.excat=d.excat||null;render();popEl(`[data-excat="${CSS.escape(d.excat)}"]`);stagger();return}
+  if(d.sort){view.sort=d.sort;render();popEl(`[data-sort="${d.sort}"]`);return}
+  if(d.pod){openPodByFeed(d.pod,findEp(view.id)?.pod);return}
+  if(d.res){openPod(searchRes[+d.res]);return}
+  if(d.top){openPod(top[+d.top]);return}
+  if(d.qup){const i=+d.qup;[S.queue[i-1],S.queue[i]]=[S.queue[i],S.queue[i-1]];save();render();return}
+  if(d.qrm){S.queue.splice(+d.qrm,1);save();render();return}
+  if(d.mini){ev.stopPropagation();if(d.mini==='toggle'){toggle();setTimeout(()=>popEl('#mini [data-mini=toggle]'),30)}else{skip(-S.set.back);popEl('#mini [data-mini=back]')}return}
+  if(d.plAct){const a=d.plAct;
+    if(a==='close')closePlayer();
+    if(a==='toggle'){toggle();setTimeout(()=>popEl('[data-pl-act=toggle]'),30)}
+    if(a==='back'){skip(-S.set.back);popEl('[data-pl-act=back]')}if(a==='fwd'){skip(S.set.fwd);popEl('[data-pl-act=fwd]')}
+    if(a==='rate'){S.rate=RATES[(RATES.indexOf(S.rate)+1)%RATES.length];audio.playbackRate=S.rate;save();renderPlayer();popEl('[data-pl-act=rate] .v')}
+    if(a==='sleep'){setSleep((sleepMode+1)%SLEEP.length);renderPlayer();popEl('[data-pl-act=sleep] .v')}
+    if(a==='queue'){closePlayer();libSeg='queue';setTab('lib')}
+    if(a==='pod'){closePlayer();openPodByFeed(S.cur.feed,S.cur.pod)}
+    if(a==='save'){toggleSave(S.cur);renderPlayer();popEl('[data-pl-act=save]')}
+    if(a==='cast'){try{if(audio.webkitShowPlaybackTargetPicker)audio.webkitShowPlaybackTargetPicker();else audio.remote.prompt().catch(()=>toast('Ingen enhet hittades'))}catch(x){toast('AirPlay är inte tillgängligt')}}
+    if(a==='info'){const id=S.cur.id;closePlayer();go({v:'ep',id})}
+    if(a==='share'){const e=S.cur,data={title:e.title,text:e.pod+' – '+e.title,url:e.audio};if(navigator.share){navigator.share(data).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(e.audio).then(()=>toast('Länken kopierad'),()=>toast('Kunde inte kopiera'))}}
+    return}
+  if(d.act){const a=d.act;
+    if(a==='admin')openAdmin();
+    if(a==='reloadcat'){catalogState='loading';render();loadCatalog()}
+    if(a==='refresh')refreshAll();
+    if(a==='settings')renderSettings();
+    if(a==='podmenu')openPodMenu();
+    if(a==='clearhistlist'){S.hist=[];save();render()}
+    if(a==='sub'){const p=(podCache[view.pod.feed]&&podCache[view.pod.feed].pod)||view.pod;subscribe(p);if(isSub(p.feed)&&podCache[p.feed]){S.eps[p.feed]=podCache[p.feed].eps;save()}render();popEl('[data-act=sub]')}
+    if(a==='more'){view.n=(view.n||40)+40;render()}
+    if(a==='toggleun'){view.un=!view.un;render()}
+    if(a==='clearq'){searchQ='';searchRes=null;render();focusQ()}
+    if(a==='playlatest'){const eps=S.eps[view.pod.feed]||(podCache[view.pod.feed]&&podCache[view.pod.feed].eps)||[];const e=eps.find(x=>!isPlayed(x.id))||eps[0];if(e)playEp(e,false)}
+    if(a==='more-sum'){t.style.webkitLineClamp=t.style.webkitLineClamp==='unset'?'4':'unset'}
+  }
+});
+$('#mini').addEventListener('click',ev=>{if(ev.target.closest('[data-mini]'))return;openPlayer()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){const m=document.querySelector('.modal:not(.closing)');if(m)m.remove();else if($('#admin'))closeAdmin();else if($('#settings'))closeSettings();else if(playerOpen)closePlayer()}if(ev.key==='Enter'&&ev.target.matches('[data-ep]'))ev.target.click()});
+document.addEventListener('keydown',ev=>{if(ev.target.matches('input,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey||!S.cur)return;
+  if(ev.key===' '){ev.preventDefault();toggle()}else if(ev.key==='ArrowRight'){skip(S.set.fwd)}else if(ev.key==='ArrowLeft'){skip(-S.set.back)}});
+let lastRefresh=Date.now();
+setInterval(()=>{if(!document.hidden&&S.subs.length){lastRefresh=Date.now();refreshAll()}},30*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();else if(S.subs.length&&Date.now()-lastRefresh>15*60e3){lastRefresh=Date.now();refreshAll()}});
+addEventListener('pagehide',saveProgress);
+
+
+/* ---------- välkomstsida ---------- */
+function showOnboarding(){
+  const ill=(colors,icon,chips)=>`<div class="ill" aria-hidden="true">${colors.map((c,i)=>`<div class="t" style="background:${c};width:${[128,118,104][i]}px;height:${[128,118,104][i]}px;left:${[10,98,58][i]}px;top:${[30,14,104][i]}px;transform:rotate(${[-10,9,-3][i]}deg)"></div>`).join('')}<div class="c">${ic(icon)}</div>${chips.map(([t,ico,x,y])=>`<span class="chipx" style="left:${x}px;top:${y}px">${ic(ico)}${t}</span>`).join('')}</div>`;
+  const slides=[
+    [ill(['linear-gradient(135deg,#6B4BE8,#9B7BFF)','linear-gradient(135deg,#FF5C86,#FF9A7B)','linear-gradient(135deg,#1E9E8A,#5FD3B8)'],'headph',[['Följ','plus',-26,6],['Utforska','compass',150,178]]),'Utvalda poddar på ett ställe','Utforska poddarna i Wave och följ dem du gillar – nya avsnitt hamnar direkt på startsidan.'],
+    [ill(['linear-gradient(135deg,#FF5C86,#FF9A7B)','linear-gradient(135deg,#2D5BE3,#6B8CFF)','linear-gradient(135deg,#E0913B,#F5C26B)'],'play',[['35 min kvar','clock',-34,170],['Kö','list',176,8]]),'Fortsätt där du slutade','Wave kommer ihåg var du är i varje avsnitt, och kön spelar nästa automatiskt.'],
+    [ill(['linear-gradient(135deg,#1E9E8A,#5FD3B8)','linear-gradient(135deg,#6B4BE8,#9B7BFF)','linear-gradient(135deg,#FF5C86,#FF9A7B)'],'moon',[['1,5×','play',-20,14],['AirPlay','airplay',150,184]]),'Lyssna precis som du vill','Ändra hastighet, ställ en sovtimer, hoppa över intron och spela i högtalaren med AirPlay.'],
+    [`<div class="profile" style="width:96px;height:96px;font-size:40px;box-shadow:0 14px 40px rgba(255,92,134,.35)" id="onbav">${ic('user')}</div>`,'Vad heter du?','Namnet visas i din profil. Du kan ändra det när du vill.']
+  ];
+  const el=document.createElement('div');el.className='onb';el.setAttribute('role','dialog');el.setAttribute('aria-label','Välkommen till Wave');
+  el.innerHTML=`<div class="glow" style="background:#6B4BE8;left:-220px;top:-160px"></div><div class="glow" style="background:#FF5C86;right:-260px;bottom:-120px"></div>
+  <button class="skip" data-onb="skip">Hoppa över</button>
+  <div class="slides" id="slides">${slides.map(([pic,h,p],i)=>`<section class="slide">${pic}<h2>${h}</h2><p>${p}</p>${i===3?`<input class="onbname" id="onbname" placeholder="Ditt namn" maxlength="24" autocomplete="given-name" aria-label="Ditt namn">`:''}</section>`).join('')}</div>
+  <div class="onbfoot"><div class="onbdots" id="onbdots">${slides.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><button class="primary" data-onb="next" id="onbnext">Fortsätt</button></div>`;
+  document.body.appendChild(el);document.body.style.overflow='hidden';
+  const sl=el.querySelector('#slides'),dots=[...el.querySelectorAll('#onbdots i')],nb=el.querySelector('#onbnext'),nm=el.querySelector('#onbname');
+  const idx=()=>Math.round(sl.scrollLeft/sl.clientWidth);
+  const upd=()=>{const i=idx();dots.forEach((d,k)=>d.classList.toggle('on',k===i));nb.textContent=i===slides.length-1?'Kom igång':'Fortsätt';el.querySelector('.skip').style.visibility=i===slides.length-1?'hidden':'visible'};
+  sl.addEventListener('scroll',upd,{passive:true});
+  nm.oninput=()=>{const v=nm.value.trim();el.querySelector('#onbav').innerHTML=v?esc(v[0].toUpperCase()):ic('user')};
+  nm.onkeydown=e=>{if(e.key==='Enter')finish()};
+  const finish=()=>{S.set.name=nm.value.trim()||S.set.name;S.set.onboarded=true;save();el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>{el.remove();document.body.style.overflow='';if(!S.subs.length)setTab('search');else render()},280)};
+  el.addEventListener('click',ev=>{const b=ev.target.closest('[data-onb]');if(!b)return;
+    if(b.dataset.onb==='skip'){sl.scrollTo({left:(slides.length-1)*sl.clientWidth,behavior:'smooth'});return}
+    const i=idx();if(i<slides.length-1)sl.scrollTo({left:(i+1)*sl.clientWidth,behavior:'smooth'});else finish()});
+}
+
+/* ---------- start ---------- */
+if(S.cur){audio.src=srcOf(S.cur);audio.addEventListener('loadedmetadata',()=>{const s=S.pos[S.cur.id];if(s&&s<audio.duration-5)audio.currentTime=s},{once:true});setSession()}
+render();stagger();
+loadCatalog();if(AUTH)checkAdmin().then(()=>render());
+if(!S.set.onboarded)showOnboarding();
+if(S.subs.length)refreshAll();
+}
+</script>
+</body>
+</html>

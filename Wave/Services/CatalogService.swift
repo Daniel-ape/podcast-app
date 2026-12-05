@@ -1,0 +1,248 @@
+import Foundation
+import Security
+import SwiftUI
+
+/// Poddkatalogen som admin sköter, plus admin-inloggningen.
+@MainActor
+final class CatalogService: ObservableObject {
+    enum State { case noBackend, loading, ok, error }
+
+    @Published private(set) var podcasts: [Podcast] = []
+    @Published private(set) var state: State = .loading
+    @Published private(set) var isAdmin = false
+    @Published private(set) var adminEmail = ""
+
+    private struct Row: Codable {
+        let id: String?
+        let feed_url: String
+        let title: String
+        let author: String?
+        let artwork_url: String?
+        let category: String?
+        let summary: String?
+        let created_at: String?
+    }
+
+    private struct Session: Codable {
+        var accessToken: String
+        var refreshToken: String
+        var expiresAt: Double
+        var email: String
+    }
+
+    private var session: Session?
+    private let cacheURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("catalog.json")
+
+    var hasBackend: Bool { !Config.supabaseURL.isEmpty && !Config.supabaseKey.isEmpty }
+    private var base: String { Config.supabaseURL.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/")) }
+
+    init() {
+        if let data = try? Data(contentsOf: cacheURL), let cached = try? JSONDecoder().decode([Podcast].self, from: data) {
+            podcasts = cached
+        }
+        state = hasBackend ? (podcasts.isEmpty ? .loading : .ok) : .noBackend
+        session = Keychain.load()
+        adminEmail = session?.email ?? ""
+    }
+
+    func contains(_ feed: String) -> Bool { podcasts.contains { $0.feedURL == feed } }
+
+    // MARK: Nätverk
+
+    private struct APIError: LocalizedError {
+        let status: Int
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    private func request(_ path: String, method: String = "GET", body: Data? = nil,
+                         token: String? = nil, prefer: String? = nil) async throws -> Data {
+        guard let url = URL(string: base + path) else { throw URLError(.badURL) }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.timeoutInterval = 15
+        req.setValue(Config.supabaseKey, forHTTPHeaderField: "apikey")
+        // Nya nycklar (sb_publishable_) ska bara ligga i apikey; Authorization används för inloggad admin
+        if let bearer = token ?? (Config.supabaseKey.hasPrefix("eyJ") ? Config.supabaseKey : nil) {
+            req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        }
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        req.httpBody = body
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            var message = "HTTP \(status)"
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                message = (obj["error_description"] ?? obj["msg"] ?? obj["message"] ?? obj["error"]) as? String ?? message
+            }
+            throw APIError(status: status, message: message)
+        }
+        return data
+    }
+
+    private func toPodcast(_ r: Row) -> Podcast {
+        Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
+                summary: r.summary, category: r.category, catalogID: r.id)
+    }
+
+    // MARK: Katalog
+
+    func load(syncing library: Library) async {
+        guard hasBackend else { state = .noBackend; return }
+        do {
+            let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
+            let rows = try JSONDecoder().decode([Row].self, from: data)
+            podcasts = rows.map(toPodcast)
+            state = .ok
+            saveCache()
+            library.syncWithCatalog(podcasts)
+        } catch {
+            state = podcasts.isEmpty ? .error : .ok
+        }
+    }
+
+    private func saveCache() {
+        if let data = try? JSONEncoder().encode(podcasts) { try? data.write(to: cacheURL, options: .atomic) }
+    }
+
+    // MARK: Admin
+
+    private func validToken() async -> String? {
+        guard var s = session else { return nil }
+        if Date().timeIntervalSince1970 > s.expiresAt - 60 {
+            do {
+                let body = try JSONSerialization.data(withJSONObject: ["refresh_token": s.refreshToken])
+                let data = try await request("/auth/v1/token?grant_type=refresh_token", method: "POST", body: body)
+                s = try parseSession(data, email: s.email)
+                session = s
+                Keychain.save(s)
+            } catch {
+                logout()
+                return nil
+            }
+        }
+        return s.accessToken
+    }
+
+    private func parseSession(_ data: Data, email: String) throws -> Session {
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let access = obj["access_token"] as? String,
+              let refresh = obj["refresh_token"] as? String else { throw URLError(.cannotParseResponse) }
+        let expiresIn = obj["expires_in"] as? Double ?? 3600
+        let expiresAt = obj["expires_at"] as? Double ?? Date().timeIntervalSince1970 + expiresIn
+        let mail = ((obj["user"] as? [String: Any])?["email"] as? String) ?? email
+        return Session(accessToken: access, refreshToken: refresh, expiresAt: expiresAt, email: mail)
+    }
+
+    @discardableResult
+    func checkAdmin() async -> Bool {
+        guard hasBackend, let token = await validToken() else { isAdmin = false; return false }
+        do {
+            let data = try await request("/rest/v1/admins?select=user_id", token: token)
+            let rows = (try? JSONSerialization.jsonObject(with: data) as? [Any]) ?? []
+            isAdmin = !rows.isEmpty
+        } catch {
+            isAdmin = false
+        }
+        return isAdmin
+    }
+
+    enum LoginError: LocalizedError {
+        case wrongCredentials, notAdmin, network
+        var errorDescription: String? {
+            switch self {
+            case .wrongCredentials: return "Fel e-post eller lösenord."
+            case .notAdmin: return "Kontot har inte admin-behörighet."
+            case .network: return "Kunde inte logga in. Kontrollera internetanslutningen."
+            }
+        }
+    }
+
+    func login(email: String, password: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["email": email, "password": password])
+        do {
+            let data = try await request("/auth/v1/token?grant_type=password", method: "POST", body: body)
+            let s = try parseSession(data, email: email)
+            session = s
+            Keychain.save(s)
+            adminEmail = s.email
+        } catch let e as APIError where e.status == 400 || e.status == 401 {
+            throw LoginError.wrongCredentials
+        } catch {
+            throw LoginError.network
+        }
+        if !(await checkAdmin()) {
+            logout()
+            throw LoginError.notAdmin
+        }
+    }
+
+    func logout() {
+        if let token = session?.accessToken {
+            Task { _ = try? await request("/auth/v1/logout", method: "POST", token: token) }
+        }
+        session = nil
+        Keychain.delete()
+        isAdmin = false
+        adminEmail = ""
+    }
+
+    func add(_ p: Podcast) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let row: [String: Any?] = [
+            "feed_url": p.feedURL, "title": p.title, "author": p.author,
+            "artwork_url": p.artworkURL, "category": p.category,
+            "summary": String((p.summary ?? "").prefix(2000))
+        ]
+        let body = try JSONSerialization.data(withJSONObject: row.mapValues { $0 ?? NSNull() })
+        let data = try await request("/rest/v1/podcasts", method: "POST", body: body, token: token, prefer: "return=representation")
+        if let r = try JSONDecoder().decode([Row].self, from: data).first {
+            let np = toPodcast(r)
+            podcasts.removeAll { $0.feedURL == np.feedURL }
+            podcasts.insert(np, at: 0)
+            saveCache()
+        }
+    }
+
+    func remove(_ p: Podcast, library: Library) async throws {
+        guard let token = await validToken(), let id = p.catalogID else { throw LoginError.notAdmin }
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
+        _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "DELETE", token: token)
+        podcasts.removeAll { $0.feedURL == p.feedURL }
+        saveCache()
+        library.syncWithCatalog(podcasts)
+    }
+
+    // MARK: Nyckelring (inloggningen sparas säkert)
+
+    private enum Keychain {
+        static let account = "wave-admin-session"
+
+        static func save(_ s: Session) {
+            guard let data = try? JSONEncoder().encode(s) else { return }
+            delete()
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrAccount as String: account,
+                                    kSecValueData as String: data,
+                                    kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+            SecItemAdd(q as CFDictionary, nil)
+        }
+
+        static func load() -> Session? {
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrAccount as String: account,
+                                    kSecReturnData as String: true,
+                                    kSecMatchLimit as String: kSecMatchLimitOne]
+            var out: AnyObject?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+            return try? JSONDecoder().decode(Session.self, from: data)
+        }
+
+        static func delete() {
+            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account]
+            SecItemDelete(q as CFDictionary)
+        }
+    }
+}

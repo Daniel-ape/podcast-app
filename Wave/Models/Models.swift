@@ -1,0 +1,121 @@
+import Foundation
+import SwiftUI
+
+struct Podcast: Codable, Identifiable, Hashable {
+    var id: String { feedURL }
+    let feedURL: String
+    var title: String
+    var author: String
+    var artworkURL: String?
+    var summary: String?
+    var category: String?
+    /// Id i databasen (för poddar som admin lagt till)
+    var catalogID: String? = nil
+}
+
+struct Episode: Codable, Identifiable, Hashable {
+    let id: String
+    let podcastFeed: String
+    var podcastTitle: String
+    var title: String
+    var summary: String?
+    var audioURL: String
+    var pubDate: Date?
+    var duration: TimeInterval?
+    var artworkURL: String?
+}
+
+enum Theme {
+    static let accent = Color(red: 1.0, green: 0.36, blue: 0.525)
+    static let bg = Color(red: 0.043, green: 0.043, blue: 0.063)
+    static let card = Color(red: 0.090, green: 0.086, blue: 0.118)
+    static let card2 = Color(red: 0.122, green: 0.118, blue: 0.157)
+    static let secondary = Color(red: 0.61, green: 0.60, blue: 0.66)
+
+    static let categoryNames: [String: String] = [
+        "True Crime": "True crime", "Comedy": "Humor", "Sports": "Sport", "News": "Nyheter",
+        "Society & Culture": "Samhälle", "History": "Historia", "Technology": "Teknik",
+        "Business": "Ekonomi", "Health & Fitness": "Hälsa", "Education": "Lärande", "Arts": "Kultur",
+        "Music": "Musik", "Science": "Vetenskap", "Leisure": "Fritid", "Kids & Family": "Familj",
+        "TV & Film": "TV och film", "Religion & Spirituality": "Livsåskådning", "Fiction": "Fiktion",
+        "Government": "Politik"
+    ]
+
+    static func categoryName(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        return categoryNames[raw] ?? raw
+    }
+
+    static var greeting: String {
+        let h = Calendar.current.component(.hour, from: Date())
+        if h < 5 { return "God natt" }
+        if h < 10 { return "God morgon" }
+        if h < 17 { return "Hej" }
+        return "God kväll"
+    }
+}
+
+extension Double {
+    var clock: String {
+        guard isFinite, self >= 0 else { return "0:00" }
+        let t = Int(self)
+        let h = t / 3600, m = (t % 3600) / 60, s = t % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+
+    var shortDuration: String {
+        guard isFinite else { return "" }
+        let minutes = Int(self) / 60
+        if minutes >= 60 { return "\(minutes / 60) h \(minutes % 60) min" }
+        return "\(max(minutes, 1)) min"
+    }
+}
+
+extension Date {
+    private static let svDay: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "sv_SE")
+        f.dateFormat = "d MMM"
+        return f
+    }()
+
+    private static let svDayYear: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "sv_SE")
+        f.dateFormat = "d MMM yyyy"
+        return f
+    }()
+
+    /// Rubrik för att gruppera avsnitt per dag
+    var dayGroup: String {
+        let cal = Calendar.current
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: self), to: cal.startOfDay(for: Date())).day ?? 0
+        if days <= 0 { return "Idag" }
+        if days == 1 { return "Igår" }
+        if days < 7 { return "Den här veckan" }
+        if days < 31 { return "Tidigare den här månaden" }
+        return "Äldre"
+    }
+
+    var episodeLabel: String {
+        let cal = Calendar.current
+        if cal.isDateInToday(self) { return "Idag" }
+        if cal.isDateInYesterday(self) { return "Igår" }
+        if cal.component(.year, from: self) == cal.component(.year, from: Date()) {
+            return Date.svDay.string(from: self)
+        }
+        return Date.svDayYear.string(from: self)
+    }
+}
+
+extension String {
+    var strippedHTML: String {
+        var s = replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
+        s = s.replacingOccurrences(of: "</p>", with: "\n\n", options: .caseInsensitive)
+        s = s.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        let entities = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'", "&nbsp;": " ", "&#8217;": "’", "&#8211;": "–"]
+        for (k, v) in entities { s = s.replacingOccurrences(of: k, with: v) }
+        s = s.replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

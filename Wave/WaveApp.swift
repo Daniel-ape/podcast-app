@@ -1,0 +1,25 @@
+import SwiftUI
+
+@main
+struct WaveApp: App {
+    @StateObject private var library: Library
+    @StateObject private var player: Player
+    @StateObject private var catalog = CatalogService()
+
+    init() {
+        let lib = Library()
+        _library = StateObject(wrappedValue: lib)
+        _player = StateObject(wrappedValue: Player(library: lib))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(library)
+                .environmentObject(player)
+                .environmentObject(catalog)
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
+        }
+    }
+}

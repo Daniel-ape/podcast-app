@@ -1,0 +1,446 @@
+import SwiftUI
+
+extension View {
+    func podcastDestinations() -> some View {
+        self
+            .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0) }
+            .navigationDestination(for: Episode.self) { EpisodeView(episode: $0) }
+    }
+}
+
+struct Artwork: View {
+    let url: String?
+    var size: CGFloat? = nil
+    var radius: CGFloat = 10
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                AsyncImage(url: url.flatMap { URL(string: $0) }) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        ZStack {
+                            LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.91), Theme.accent],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                            Image(systemName: "waveform")
+                                .font(.system(size: 22, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                    }
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Suddig, mörkad bild av omslaget som bakgrund
+struct BlurredArtwork: View {
+    let url: String?
+    var blur: CGFloat = 60
+    var brightness: Double = -0.35
+
+    var body: some View {
+        GeometryReader { g in
+            AsyncImage(url: url.flatMap { URL(string: $0) }) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    Theme.card
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .clipped()
+            .blur(radius: blur)
+            .saturation(1.5)
+            .brightness(brightness)
+            .scaleEffect(1.3)
+        }
+        .clipped()
+    }
+}
+
+struct SectionHeader: View {
+    let title: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    init(_ title: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+        self.title = title
+        self.actionTitle = actionTitle
+        self.action = action
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.title3.weight(.bold))
+            Spacer()
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+    }
+}
+
+struct EmptyState: View {
+    let icon: String
+    let title: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 42, weight: .medium))
+                .foregroundStyle(Theme.accent)
+            Text(title).font(.title3.weight(.bold))
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 36)
+        .padding(.vertical, 48)
+    }
+}
+
+/// Rund play-knapp: visar paus när avsnittet spelas, en ring för hur mycket man lyssnat
+/// och en bock när avsnittet är spelat
+struct RoundPlayButton: View {
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var library: Library
+    let episode: Episode
+    var size: CGFloat = 44
+    var white = false
+
+    private var isCurrent: Bool { player.current?.id == episode.id }
+    private var playing: Bool { isCurrent && player.isPlaying }
+    private var played: Bool { library.isPlayed(episode) && !isCurrent }
+
+    private var fraction: Double {
+        let pos = isCurrent ? player.currentTime : library.position(for: episode)
+        let total = (isCurrent && player.duration > 0) ? player.duration : (episode.duration ?? 0)
+        guard total > 0, pos > 15 else { return 0 }
+        return min(1, pos / total)
+    }
+
+    var body: some View {
+        Button {
+            if isCurrent { player.toggle() } else { player.play(episode) }
+        } label: {
+            ZStack {
+                if white {
+                    Circle().fill(Color.white)
+                } else if playing {
+                    Circle().fill(Theme.accent)
+                } else if played {
+                    Circle().stroke(Color.white.opacity(0.18), lineWidth: 1.5)
+                } else {
+                    Circle().fill(Theme.card2)
+                }
+                if !white && !playing && fraction > 0 {
+                    Circle().stroke(Color.white.opacity(0.14), lineWidth: 3)
+                    Circle()
+                        .trim(from: 0, to: fraction)
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                Image(systemName: played ? "checkmark" : (playing ? "pause.fill" : "play.fill"))
+                    .contentTransition(.symbolEffect(.replace))
+                    .font(.system(size: size * 0.36, weight: .bold))
+                    .foregroundStyle(white ? Theme.bg : (played ? Theme.secondary : Color.white))
+            }
+            .frame(width: size, height: size)
+        }
+        .buttonStyle(PressableStyle())
+        .sensoryFeedback(.impact(weight: .light), trigger: playing)
+        .accessibilityLabel(playing ? "Pausa" : "Spela")
+    }
+}
+
+/// Tonar in och glider upp när något visas första gången
+struct AppearAnimation: ViewModifier {
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 14)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func appearAnimation() -> some View { modifier(AppearAnimation()) }
+}
+
+/// Knappstil som krymper lite när man trycker
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+struct EpisodeMenu: View {
+    @EnvironmentObject var library: Library
+    let episode: Episode
+    var color: Color = Theme.secondary
+
+    var body: some View {
+        Menu {
+            Button {
+                library.playNext(episode)
+            } label: {
+                Label("Spela härnäst", systemImage: "text.line.first.and.arrowtriangle.forward")
+            }
+            Button {
+                library.enqueue(episode)
+            } label: {
+                Label("Lägg sist i kön", systemImage: "text.line.last.and.arrowtriangle.forward")
+            }
+            Button {
+                library.toggleSaved(episode)
+            } label: {
+                Label(library.isSaved(episode) ? "Ta bort från sparade" : "Spara avsnitt",
+                      systemImage: library.isSaved(episode) ? "heart.slash" : "heart")
+            }
+            if library.isDownloaded(episode) {
+                Button(role: .destructive) {
+                    library.deleteDownload(episode)
+                } label: {
+                    Label("Ta bort nedladdning", systemImage: "trash")
+                }
+            } else if library.downloading.contains(episode.id) {
+                Label("Laddar ner…", systemImage: "arrow.down.circle")
+            } else {
+                Button {
+                    library.download(episode)
+                } label: {
+                    Label("Ladda ner", systemImage: "arrow.down.circle")
+                }
+            }
+            if library.isPlayed(episode) {
+                Button {
+                    library.setPlayed(episode, false)
+                } label: {
+                    Label("Markera som ospelad", systemImage: "circle")
+                }
+            } else {
+                Button {
+                    library.setPlayed(episode, true)
+                } label: {
+                    Label("Markera som spelad", systemImage: "checkmark.circle")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Fler val")
+    }
+}
+
+func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
+    let isCurrent = player.current?.id == episode.id
+    if library.isPlayed(episode) && !isCurrent { return "Spelad" }
+    let pos = isCurrent ? player.currentTime : library.position(for: episode)
+    let total = (isCurrent && player.duration > 0) ? player.duration : (episode.duration ?? 0)
+    guard total > 0 else { return "" }
+    return pos > 10 ? "\(max(0, total - pos).shortDuration) kvar" : total.shortDuration
+}
+
+struct EpisodeRow: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    let episode: Episode
+    var showArtwork = true
+
+    var body: some View {
+        HStack(spacing: 12) {
+            NavigationLink(value: episode) {
+                HStack(spacing: 12) {
+                    if showArtwork {
+                        Artwork(url: episode.artworkURL, size: 56, radius: 8)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 5) {
+                            Text(meta)
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondary)
+                                .lineLimit(1)
+                            if library.isNew(episode) {
+                                Circle().fill(Theme.accent).frame(width: 7, height: 7)
+                                    .accessibilityLabel("Nytt")
+                            }
+                        }
+                        Text(episode.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(library.isPlayed(episode) ? Theme.secondary : Color.primary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        if showArtwork {
+                            Text(episode.podcastTitle)
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondary)
+                                .lineLimit(1)
+                        }
+                        if !showArtwork, let s = episode.summary, !s.isEmpty {
+                            Text(s)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .padding(.top, 1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+
+            if library.isDownloaded(episode) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Nedladdad")
+            }
+            EpisodeMenu(episode: episode)
+            RoundPlayButton(episode: episode)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .appearAnimation()
+    }
+
+    private var meta: String {
+        var parts: [String] = []
+        if let d = episode.pubDate { parts.append(d.episodeLabel) }
+        let left = remainingLabel(episode, library: library, player: player)
+        if !left.isEmpty { parts.append(left) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct PodcastTile: View {
+    let podcast: Podcast
+    var size: CGFloat? = 140
+    var showAuthor = true
+    var badge: String? = nil
+    var rank: Int? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Artwork(url: podcast.artworkURL, size: size, radius: 12)
+                .overlay(alignment: .topLeading) {
+                    if let badge {
+                        Text(badge)
+                            .font(.caption2.weight(.heavy))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Theme.accent, in: Capsule())
+                            .padding(8)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if let rank {
+                        Text("\(rank)")
+                            .font(.footnote.weight(.heavy))
+                            .foregroundStyle(.white)
+                            .frame(minWidth: 26, minHeight: 26)
+                            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .padding(8)
+                    }
+                }
+            Text(podcast.title)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .padding(.top, 4)
+            if showAuthor && !podcast.author.isEmpty {
+                Text(podcast.author)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: size, alignment: .leading)
+        .appearAnimation()
+    }
+}
+
+/// Skimrande platshållare medan något laddas
+struct Skeleton: View {
+    var width: CGFloat? = nil
+    var height: CGFloat
+    var radius: CGFloat = 8
+    @State private var phase = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(Theme.card)
+            .overlay {
+                LinearGradient(colors: [.clear, Color.white.opacity(0.06), .clear],
+                               startPoint: .leading, endPoint: .trailing)
+                    .offset(x: phase ? 220 : -220)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .frame(width: width, height: height)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: false)) { phase = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+struct SkeletonRows: View {
+    var count = 4
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<count, id: \.self) { _ in
+                HStack(spacing: 12) {
+                    Skeleton(width: 56, height: 56)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Skeleton(width: 110, height: 10, radius: 5)
+                        Skeleton(height: 14, radius: 7)
+                    }
+                    Skeleton(width: 44, height: 44, radius: 22)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            }
+        }
+    }
+}
+
+struct ExpandableText: View {
+    let text: String
+    @State private var expanded = false
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(expanded ? nil : 3)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
+    }
+}
