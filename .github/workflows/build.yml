@@ -25,7 +25,7 @@ jobs:
             SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | grep -E "error:|warning: unre|BUILD" || true
-          test -d build/Release-iphoneos/Wave.app
+                    test -f build/Release-iphoneos/Wave.app/Wave
       - name: Package IPA
         run: |
           mkdir -p Payload
