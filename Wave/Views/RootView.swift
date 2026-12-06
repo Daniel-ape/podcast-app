@@ -61,7 +61,7 @@ struct RootView: View {
         )) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(isPresented: $showPlayer) {
+        .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingView(onOpenQueue: {
                 showPlayer = false
                 libSegment = .queue
