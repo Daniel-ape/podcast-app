@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -139,7 +140,8 @@ fun Artwork(url: String?, size: Dp, corner: Dp = 10.dp, modifier: Modifier = Mod
 /** Suddig och mörkad omslagsbild som bakgrund */
 @Composable
 fun BlurredArtwork(url: String?, modifier: Modifier = Modifier, dim: Float = 0.55f) {
-    Box(modifier.background(W.card)) {
+    // clipToBounds: suddigheten får inte rinna ut utanför rutan
+    Box(modifier.clipToBounds().background(W.card)) {
         if (url != null) {
             AsyncImage(
                 model = url, contentDescription = null, contentScale = ContentScale.Crop,

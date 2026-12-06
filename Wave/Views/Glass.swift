@@ -35,3 +35,63 @@ struct ScreenBackground: View {
         .ignoresSafeArea()
     }
 }
+
+// MARK: - Zoom-övergångar (iOS 18+): omslaget växer ut till nästa sida, som i Apple Podcasts
+
+private struct ZoomNamespaceKey: EnvironmentKey {
+    static let defaultValue: Namespace.ID? = nil
+}
+
+extension EnvironmentValues {
+    var zoomNS: Namespace.ID? {
+        get { self[ZoomNamespaceKey.self] }
+        set { self[ZoomNamespaceKey.self] = newValue }
+    }
+}
+
+/// Markerar en vy som startpunkt för zoom-övergången
+struct ZoomSource: ViewModifier {
+    @Environment(\.zoomNS) private var ns
+    let id: String
+
+    func body(content: Content) -> some View {
+        if let ns {
+            content.matchedTransitionSource(id: id, in: ns)
+        } else {
+            content
+        }
+    }
+}
+
+/// Sidan som zoomar fram från sin startpunkt
+struct ZoomDestination: ViewModifier {
+    @Environment(\.zoomNS) private var ns
+    let id: String
+
+    func body(content: Content) -> some View {
+        if let ns {
+            content.navigationTransition(.zoom(sourceID: id, in: ns))
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func zoomSource(_ id: String) -> some View { modifier(ZoomSource(id: id)) }
+    func zoomDestination(_ id: String) -> some View { modifier(ZoomDestination(id: id)) }
+    @ViewBuilder func zoomSource(_ id: String, when on: Bool) -> some View {
+        if on { zoomSource(id) } else { self }
+    }
+}
+
+/// NavigationStack som delar ut zoom-namnrymden till sina sidor
+struct ZoomStack<Content: View>: View {
+    let ns: Namespace.ID
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        NavigationStack { content() }
+            .environment(\.zoomNS, ns)
+    }
+}

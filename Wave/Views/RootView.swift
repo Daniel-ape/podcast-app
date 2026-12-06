@@ -26,6 +26,7 @@ struct RootView: View {
     @EnvironmentObject var catalog: CatalogService
     @State private var tab: AppTab = .home
     @State private var showPlayer = false
+    @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastRefresh = Date()
@@ -61,6 +62,7 @@ struct RootView: View {
                 onboarded = true
                 if library.subscriptions.isEmpty { tab = .search }
             }
+            .environmentObject(catalog)
             .preferredColorScheme(.dark)
         }
         .alert(player.errorMessage ?? "", isPresented: Binding(
@@ -81,6 +83,7 @@ struct RootView: View {
             .environmentObject(catalog)
             .scrollIndicators(.hidden)
             .tint(Theme.accent)
+            .navigationTransition(.zoom(sourceID: "player", in: playerNS))
             .preferredColorScheme(.dark)
         }
     }
@@ -137,6 +140,7 @@ extension RootView {
                 .tabViewBottomAccessory(isEnabled: player.current != nil) {
                     AccessoryMiniPlayer()
                         .contentShape(Rectangle())
+                        .matchedTransitionSource(id: "player", in: playerNS)
                         .onTapGesture { showPlayer = true }
                 }
         } else {
@@ -144,6 +148,7 @@ extension RootView {
                 .overlay(alignment: .bottom) {
                     if player.current != nil {
                         MiniPlayer()
+                            .matchedTransitionSource(id: "player", in: playerNS)
                             .padding(.horizontal, 8)
                             .padding(.bottom, 56)
                             .onTapGesture { showPlayer = true }

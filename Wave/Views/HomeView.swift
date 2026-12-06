@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Namespace private var zoomNS
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @EnvironmentObject var catalog: CatalogService
@@ -50,7 +51,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        ZoomStack(ns: zoomNS) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     header
@@ -278,6 +279,7 @@ struct HeroCard: View {
                 .frame(height: 200)
                 .background(Theme.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .zoomSource(episode.id)
             }
             .buttonStyle(PressableStyle())
 

@@ -2,6 +2,8 @@ name: iPhone-skärmbilder
 
 on:
   workflow_dispatch:
+  push:
+    branches: [preview]
   workflow_run:
     workflows: ["Bygg appar"]
     types: [completed]
@@ -19,7 +21,7 @@ jobs:
       - name: Lägg upp skärmbilderna
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: screenshots-ios
+          tag_name: ${{ github.ref == 'refs/heads/main' && 'screenshots-ios' || 'screenshots-ios-preview' }}
           name: iPhone-skärmbilder
           files: shots-ios/*
           make_latest: false

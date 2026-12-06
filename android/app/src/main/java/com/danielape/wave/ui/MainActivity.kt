@@ -12,6 +12,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -138,18 +141,31 @@ fun Root() {
                 AnimatedContent(
                     targetState = Nav.stack.toList(),
                     transitionSpec = {
+                        // Som på iPhone: nya sidan glider in från höger, den gamla glider lite åt vänster och mörknar
+                        val ease = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)
                         if (targetState.size >= initialState.size) {
-                            (slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(220)))
-                                .togetherWith(slideOutHorizontally(tween(280)) { -it / 6 } + fadeOut(tween(180)))
+                            (slideInHorizontally(tween(380, easing = ease)) { it } + fadeIn(tween(150)))
+                                .togetherWith(slideOutHorizontally(tween(380, easing = ease)) { -it / 4 } + fadeOut(tween(380), targetAlpha = 0.6f))
+                                .apply { targetContentZIndex = 1f }
                         } else {
-                            (slideInHorizontally(tween(280)) { -it / 6 } + fadeIn(tween(220)))
-                                .togetherWith(slideOutHorizontally(tween(280)) { it / 3 } + fadeOut(tween(180)))
+                            (slideInHorizontally(tween(340, easing = ease)) { -it / 4 } + fadeIn(tween(340), initialAlpha = 0.6f))
+                                .togetherWith(slideOutHorizontally(tween(340, easing = ease)) { it })
+                                .apply { targetContentZIndex = -1f }
                         }
                     },
                     label = "nav",
                 ) { stack ->
+                    // Ogenomskinlig bakgrund så att sidorna inte syns igenom varandra under övergången
+                    Box(Modifier.fillMaxSize().background(W.bg)) {
                     when (val r = stack.lastOrNull()) {
-                        null -> Crossfade(targetState = Nav.tab, animationSpec = tween(200), label = "tab") { t ->
+                        null -> AnimatedContent(
+                            targetState = Nav.tab,
+                            transitionSpec = {
+                                (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(260), initialScale = 0.985f))
+                                    .togetherWith(fadeOut(tween(120)))
+                            },
+                            label = "tab",
+                        ) { t ->
                             when (t) {
                                 0 -> HomeScreen()
                                 1 -> ExploreScreen()
@@ -163,6 +179,7 @@ fun Root() {
                         Route.Admin -> AdminScreen()
                         Route.AdminAdd -> AdminAddScreen()
                         Route.Downloads -> DownloadsScreen()
+                    }
                     }
                 }
             }
@@ -178,8 +195,8 @@ fun Root() {
 
         AnimatedVisibility(
             visible = Nav.nowPlaying && player.current != null,
-            enter = slideInVertically(tween(320)) { it },
-            exit = slideOutVertically(tween(260)) { it },
+            enter = slideInVertically(spring(dampingRatio = 0.9f, stiffness = 380f)) { it } + fadeIn(tween(120)),
+            exit = slideOutVertically(tween(280, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f))) { it },
         ) {
             NowPlayingScreen()
         }

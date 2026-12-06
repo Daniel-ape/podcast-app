@@ -7,7 +7,6 @@ struct NowPlayingView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var clock: PlaybackClock
     @Environment(\.dismiss) private var dismiss
-    @State private var dragY: CGFloat = 0
     var onOpenQueue: () -> Void = {}
     @State private var scrub: Double = 0
     @State private var backTaps = 0
@@ -25,23 +24,6 @@ struct NowPlayingView: View {
             }
         }
         .presentationDragIndicator(.hidden)
-        // Helskärm: dra nedåt för att stänga
-        .offset(y: dragY)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 20)
-                .onChanged { v in
-                    if v.translation.height > 0 && abs(v.translation.height) > abs(v.translation.width) {
-                        dragY = v.translation.height
-                    }
-                }
-                .onEnded { v in
-                    if v.translation.height > 140 || v.predictedEndTranslation.height > 400 {
-                        dismiss()
-                    } else {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { dragY = 0 }
-                    }
-                }
-        )
         .onDisappear { player.isScrubbing = false }
     }
 

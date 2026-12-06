@@ -4,8 +4,8 @@ import ImageIO
 extension View {
     func podcastDestinations() -> some View {
         self
-            .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0) }
-            .navigationDestination(for: Episode.self) { EpisodeView(episode: $0) }
+            .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0).zoomDestination($0.feedURL) }
+            .navigationDestination(for: Episode.self) { EpisodeView(episode: $0).zoomDestination($0.id) }
     }
 }
 
@@ -355,6 +355,7 @@ struct EpisodeRow: View {
                 HStack(spacing: 12) {
                     if showArtwork {
                         Artwork(url: episode.artworkURL, size: 56, radius: 8)
+                            .zoomSource(episode.id)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
@@ -390,6 +391,7 @@ struct EpisodeRow: View {
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
+                .zoomSource(episode.id, when: !showArtwork)
             }
             .buttonStyle(PressableStyle())
 
@@ -426,6 +428,7 @@ struct PodcastTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Artwork(url: podcast.artworkURL, size: size, radius: 12)
+                .zoomSource(podcast.feedURL)
                 .overlay(alignment: .topLeading) {
                     if let badge {
                         Text(badge)

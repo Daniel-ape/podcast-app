@@ -10,6 +10,7 @@ enum LibrarySegment: Hashable {
 }
 
 struct LibraryView: View {
+    @Namespace private var zoomNS
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @Binding var segment: LibrarySegment
@@ -17,7 +18,7 @@ struct LibraryView: View {
     @EnvironmentObject var catalog: CatalogService
 
     var body: some View {
-        NavigationStack {
+        ZoomStack(ns: zoomNS) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -156,6 +157,7 @@ struct PodcastListRow: View {
         let count = library.episodesByFeed[podcast.feedURL]?.count ?? 0
         HStack(spacing: 14) {
             Artwork(url: podcast.artworkURL, size: 68, radius: 10)
+                .zoomSource(podcast.feedURL)
             VStack(alignment: .leading, spacing: 2) {
                 Text(podcast.title).font(.body.weight(.bold)).lineLimit(2)
                 Text([podcast.author, count > 0 ? "\(count) avsnitt" : ""].filter { !$0.isEmpty }.joined(separator: " · "))

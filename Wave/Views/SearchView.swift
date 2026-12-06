@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Utforska: poddarna som admin har lagt till i Wave
 struct SearchView: View {
+    @Namespace private var zoomNS
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @EnvironmentObject var catalog: CatalogService
@@ -17,7 +18,7 @@ struct SearchView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        ZoomStack(ns: zoomNS) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -216,6 +217,7 @@ struct CatalogRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Artwork(url: podcast.artworkURL, size: 64, radius: 10)
+                .zoomSource(podcast.feedURL)
             VStack(alignment: .leading, spacing: 2) {
                 Text(podcast.title).font(.body.weight(.bold)).lineLimit(2)
                 Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
