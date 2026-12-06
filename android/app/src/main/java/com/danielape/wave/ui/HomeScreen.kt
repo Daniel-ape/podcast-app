@@ -1,14 +1,15 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,26 +20,33 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danielape.wave.Episode
+import com.danielape.wave.R
 import com.danielape.wave.WaveApp
+import com.danielape.wave.dayGroup
+import com.danielape.wave.shortDuration
 
 /** Stoppar tryck från att gå igenom till det som ligger under. */
 fun Modifier.blockTouches(): Modifier = this.pointerInput(Unit) {
@@ -49,102 +57,154 @@ fun Modifier.blockTouches(): Modifier = this.pointerInput(Unit) {
     }
 }
 
+/** Stor rubrik överst på en sida, som på iPhone */
 @Composable
 fun ScreenHeader(title: String, trailing: @Composable (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen() {
     val lib = WaveApp.library
-    val subs = lib.subscriptions
+    val subs = lib.subscriptions.toList()
     val latest = lib.latestEpisodes
-    val inProgress = lib.inProgress.take(10)
-    val newThisWeek = latest.count { lib.isNew(it) }
+    val newTotal = subs.sumOf { lib.newCount(it.feedUrl) }
+
+    // Upp till fem nya avsnitt, ett per podd
+    val heroes = buildList {
+        val seen = HashSet<String>()
+        for (e in latest) {
+            if (size >= 5) break
+            if (e.podcastFeed in seen || lib.isPlayed(e)) continue
+            seen += e.podcastFeed
+            add(e)
+        }
+        if (isEmpty()) latest.firstOrNull()?.let { add(it) }
+    }
 
     PullToRefreshBox(
         isRefreshing = lib.isRefreshing,
         onRefresh = { lib.refreshAllAsync(); WaveApp.catalog.loadAsync() },
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().screenBackground().statusBarsPadding(),
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                ScreenHeader("Hem") { ProfileAvatar { Nav.push(Route.Settings) } }
-            }
-            if (subs.isEmpty()) {
-                item { WelcomeCard() }
-                return@LazyColumn
-            }
-            item {
-                Text(
-                    if (newThisWeek == 0) "Inga nya avsnitt den här veckan"
-                    else "$newThisWeek ${if (newThisWeek == 1) "nytt avsnitt" else "nya avsnitt"} den här veckan",
-                    color = W.secondary, fontSize = 14.sp,
-                    modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
-                )
-            }
-            if (inProgress.isNotEmpty()) {
-                item { SectionTitle("Fortsätt lyssna") }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(inProgress, key = { it.id }) { e -> ContinueCard(e) }
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Hem", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        if (subs.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                                if (newTotal > 0) {
+                                    Box(Modifier.size(7.dp).clip(CircleShape).background(W.accent))
+                                    Spacer(Modifier.width(6.dp))
+                                }
+                                Text(
+                                    if (newTotal > 0) "$newTotal ${if (newTotal == 1) "nytt avsnitt" else "nya avsnitt"} den här veckan" else "Du är ikapp med allt",
+                                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                    color = if (newTotal > 0) Color(0xFFD9D9D9) else W.secondary,
+                                )
+                            }
+                        }
                     }
+                    ProfileAvatar(40.dp) { Nav.push(Route.Settings) }
                 }
             }
-            item { SectionTitle("Dina poddar") }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(subs, key = { it.feedUrl }) { p ->
-                        val n = lib.newCount(p.feedUrl)
-                        Column(Modifier.width(110.dp).pressable { Nav.push(Route.Pod(p)) }) {
-                            Box {
-                                Artwork(p.artworkUrl, 110.dp, 14.dp)
-                                if (n > 0) {
-                                    Text(
-                                        "$n ny${if (n > 1) "a" else ""}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.onAccent,
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
-                                            .clip(RoundedCornerShape(50)).background(W.accent)
-                                            .padding(horizontal = 7.dp, vertical = 2.dp),
+
+            if (subs.isEmpty()) {
+                item { WelcomeView() }
+                return@LazyColumn
+            }
+
+            if (heroes.isNotEmpty()) {
+                item {
+                    val pager = rememberPagerState { heroes.size }
+                    Column(Modifier.padding(top = 14.dp)) {
+                        HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 10.dp) { i ->
+                            HeroCard(heroes[i])
+                        }
+                        if (heroes.size > 1) {
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                                repeat(heroes.size) { i ->
+                                    Box(
+                                        Modifier.padding(horizontal = 3.dp).size(6.dp).clip(CircleShape)
+                                            .background(if (pager.currentPage == i) Color.White else Color.White.copy(alpha = 0.3f)),
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(p.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
             }
-            item {
-                SectionTitle("Senaste avsnitt")
-                Text(
-                    "Senaste avsnitten i poddarna du följer", color = W.secondary, fontSize = 13.sp,
-                    modifier = Modifier.padding(start = 20.dp, top = 2.dp, bottom = 4.dp),
-                )
+
+            val cont = lib.inProgress
+            if (cont.isNotEmpty()) {
+                item { SectionHeader("Fortsätt lyssna") }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(cont, key = { "c" + it.id }) { ContinueCard(it) }
+                    }
+                }
             }
+
+            item { SectionHeader("Dina poddar", "Visa alla") { Nav.selectTab(2) } }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(subs, key = { it.feedUrl }) { p ->
+                        val n = lib.newCount(p.feedUrl)
+                        PodcastTile(p, badge = if (n > 0) "$n ny${if (n > 1) "a" else ""}" else null) { Nav.push(Route.Pod(p)) }
+                    }
+                }
+            }
+
+            item { SectionHeader("Senaste avsnitt") }
             if (latest.isEmpty()) {
                 item {
                     Text(
-                        if (lib.isRefreshing) "Hämtar avsnitt…" else "Inga avsnitt hittades. Dra nedåt för att uppdatera.",
-                        color = W.secondary, modifier = Modifier.padding(20.dp),
+                        if (lib.isRefreshing) "Hämtar avsnitt…" else "Inga avsnitt än. Dra nedåt för att uppdatera.",
+                        color = W.secondary, modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
-            items(latest.take(40), key = { "l" + it.id }) { e ->
-                EpisodeRow(e) { Nav.push(Route.Ep(e)) }
+            val shown = latest.take(60)
+            shown.forEachIndexed { i, e ->
+                val group = dayGroup(e.pubDate)
+                if (i == 0 || dayGroup(shown[i - 1].pubDate) != group) {
+                    item(key = "g$i$group") {
+                        Text(group, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = W.secondary,
+                            modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 2.dp))
+                    }
+                }
+                item(key = "l" + e.id) { EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
             }
+        }
+    }
+}
+
+/** Stort kort med senaste avsnittet, som på iPhone */
+@Composable
+private fun HeroCard(e: Episode) {
+    val lib = WaveApp.library
+    Box(
+        Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))
+            .pressable { Nav.push(Route.Ep(e)) },
+    ) {
+        BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
+        Artwork(e.artworkUrl, 106.dp, 12.dp, Modifier.align(Alignment.TopEnd).padding(16.dp))
+        Column(Modifier.fillMaxHeight().padding(16.dp).padding(end = 112.dp), verticalArrangement = Arrangement.Bottom) {
+            Text(if (lib.isNew(e)) "NYTT AVSNITT" else "SENASTE AVSNITT", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.75f))
+            Text(e.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+            Text(e.podcastTitle + (e.duration?.let { " · " + shortDuration(it) } ?: ""), fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(10.dp))
+            RoundPlayButton(e, 44.dp, white = true)
         }
     }
 }
@@ -154,61 +214,33 @@ private fun ContinueCard(e: Episode) {
     val lib = WaveApp.library
     val d = e.duration ?: 0.0
     val pos = if (WaveApp.player.current?.id == e.id) WaveApp.player.position else lib.position(e)
-    val frac = if (d > 0) (pos / d).toFloat().coerceIn(0f, 1f) else 0f
-    Column(
-        Modifier
-            .width(260.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(W.card)
-            .pressable { Nav.push(Route.Ep(e)) }
-            .padding(12.dp),
+    val frac = if (d > 0) (pos / d).toFloat().coerceIn(0f, 1f) else 0.3f
+    Row(
+        Modifier.width(250.dp).clip(RoundedCornerShape(14.dp)).background(W.card)
+            .pressable { WaveApp.player.play(e) }.padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Artwork(e.artworkUrl, 56.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(e.podcastTitle, fontSize = 11.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(W.card2)) {
-                Box(Modifier.fillMaxWidth(frac).height(4.dp).background(W.accent))
-            }
-            Spacer(Modifier.width(10.dp))
-            RoundPlayButton(e, 34.dp)
+        Artwork(e.artworkUrl, 58.dp, 8.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.podcastTitle + " · " + remainingLabel(e), fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            LinearProgressIndicator(
+                progress = { frac }, color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape),
+            )
         }
     }
 }
 
 @Composable
-private fun WelcomeCard() {
-    Column(
-        Modifier
-            .padding(20.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(W.accent.copy(alpha = 0.28f), W.navy, W.card),
-                ),
-            )
-            .padding(24.dp),
-    ) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark),
-            contentDescription = "Athena",
-            modifier = Modifier.size(56.dp),
-        )
-        Spacer(Modifier.height(14.dp))
-        Text("Välkommen till Athena", fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Följ poddarna du gillar så fylls startsidan med nya avsnitt.",
-            color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp,
-        )
-        Spacer(Modifier.height(20.dp))
+private fun WelcomeView() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(R.drawable.mark), contentDescription = null, modifier = Modifier.padding(top = 32.dp, bottom = 12.dp).size(72.dp))
+        Text("Välkommen till Athena", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(10.dp))
+        Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.", fontSize = 15.sp, color = W.secondary, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
         AccentButton("Utforska poddar", icon = Icons.Rounded.Explore) { Nav.selectTab(1) }
     }
 }

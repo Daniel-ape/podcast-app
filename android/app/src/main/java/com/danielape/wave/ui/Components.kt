@@ -1,9 +1,11 @@
 package com.danielape.wave.ui
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -21,32 +23,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,18 +61,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.danielape.wave.Episode
+import com.danielape.wave.Podcast
 import com.danielape.wave.WaveApp
-import com.danielape.wave.dayLabel
+import com.danielape.wave.episodeLabel
 import com.danielape.wave.shortDuration
 
+/** Athenas färger – samma som i iPhone-appen */
 object W {
-    // Athena: guld på midnattsblått, från logon
     val accent = Color(0xFFC9B27C)
     val accent2 = Color(0xFFF1E3B8)
     val deep = Color(0xFF9E8650)
@@ -76,40 +84,35 @@ object W {
     val card = Color(0xFF0E152A)
     val card2 = Color(0xFF171F38)
     val secondary = Color(0xFF9EA8C2)
-    val gold = androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent2, accent, deep))
-    val line = Color(0x14FFFFFF)
+    val gold: Brush = Brush.linearGradient(listOf(accent2, accent, deep))
 }
 
 @Composable
 fun WaveTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = W.accent,
-            onPrimary = W.onAccent,
-            background = W.bg,
-            surface = W.card,
-            surfaceVariant = W.card2,
-            onSurface = Color.White,
-            onBackground = Color.White,
-            secondary = W.accent,
-            surfaceContainer = W.card,
-            surfaceContainerHigh = W.card2,
+            primary = W.accent, onPrimary = W.onAccent, secondary = W.accent,
+            background = W.bg, surface = W.card, surfaceVariant = W.card2,
+            onSurface = Color.White, onBackground = Color.White,
+            surfaceContainer = W.card, surfaceContainerHigh = W.card2,
         ),
     ) {
-        // Text utan egen färg blir vit (annars blir den svart och syns inte på mörk bakgrund)
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides Color.White,
-            content = content,
-        )
+        // Text utan egen färg blir vit
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
     }
 }
 
-/** Knapp som krymper lite när man trycker, med en liten vibration. */
+/** Huvudsidornas bakgrund: midnattsblått med ett svagt sken uppifrån, som på iPhone */
+fun Modifier.screenBackground(): Modifier = this
+    .background(W.bg)
+    .background(Brush.radialGradient(listOf(Color(0xFF1A3375).copy(alpha = 0.5f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(0f, 0f)))
+
+/** Krymper lite vid tryck, som knapparna på iPhone */
 @Composable
 fun Modifier.pressable(enabled: Boolean = true, haptic: Boolean = false, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "press")
+    val s by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.7f, stiffness = 700f), label = "press")
     val h = LocalHapticFeedback.current
     return this
         .scale(s)
@@ -122,54 +125,98 @@ fun Modifier.pressable(enabled: Boolean = true, haptic: Boolean = false, onClick
 @Composable
 fun Artwork(url: String?, size: Dp, corner: Dp = 10.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier
-            .size(size)
-            .clip(RoundedCornerShape(corner))
-            .background(W.card2),
+        modifier.size(size).clip(RoundedCornerShape(corner))
+            .background(Brush.linearGradient(listOf(W.deep, W.accent2))),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Podcasts, null, tint = W.secondary.copy(alpha = 0.5f), modifier = Modifier.size(size * 0.4f))
+        Icon(Icons.Rounded.GraphicEq, null, tint = W.onAccent.copy(alpha = 0.6f), modifier = Modifier.size(size * 0.3f))
+        if (url != null) {
+            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** Suddig och mörkad omslagsbild som bakgrund */
+@Composable
+fun BlurredArtwork(url: String?, modifier: Modifier = Modifier, dim: Float = 0.55f) {
+    Box(modifier.background(W.card)) {
         if (url != null) {
             AsyncImage(
                 model = url, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().scale(1.3f)
+                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier),
             )
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (Build.VERSION.SDK_INT >= 31) dim else 0.75f)))
+    }
+}
+
+@Composable
+fun SectionHeader(title: String, actionTitle: String? = null, action: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (actionTitle != null && action != null) {
+            Text(actionTitle, color = W.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.pressable(onClick = action))
         }
     }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
 
+/** Filterknapp: vit när den är vald, som på iPhone */
 @Composable
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier
-            .clip(CircleShape)
+        Modifier.height(36.dp).clip(CircleShape)
             .background(if (selected) Color.White else W.card2)
             .pressable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 15.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            color = if (selected) Color.Black else Color.White,
-        )
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            color = if (selected) W.bg else Color.White.copy(alpha = 0.85f))
+    }
+}
+
+/** Segmentväljare som iPhones */
+@Composable
+fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp)).background(W.card2).padding(2.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            Box(
+                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(8.dp))
+                    .background(if (i == selected) Color(0xFF3A4566) else Color.Transparent)
+                    .clickable { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontSize = 13.sp, fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+            }
+        }
     }
 }
 
 @Composable
-fun AccentButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, loading: Boolean = false, onClick: () -> Unit) {
+fun AccentButton(
+    text: String, modifier: Modifier = Modifier, icon: ImageVector? = null,
+    enabled: Boolean = true, loading: Boolean = false, onClick: () -> Unit,
+) {
     Row(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) W.gold else androidx.compose.ui.graphics.SolidColor(W.card2))
+        modifier.height(50.dp).clip(CircleShape)
+            .background(if (enabled) SolidColor(W.accent) else SolidColor(W.card2))
             .pressable(enabled = enabled && !loading, haptic = true, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -180,7 +227,7 @@ fun AccentButton(text: String, modifier: Modifier = Modifier, icon: ImageVector?
                 Icon(icon, null, tint = if (enabled) W.onAccent else W.secondary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, fontWeight = FontWeight.Bold, color = if (enabled) W.onAccent else W.secondary)
+            Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (enabled) W.onAccent else W.secondary)
         }
     }
 }
@@ -188,11 +235,7 @@ fun AccentButton(text: String, modifier: Modifier = Modifier, icon: ImageVector?
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = Color.White, onClick: () -> Unit) {
     Row(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(W.card2)
-            .pressable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.height(36.dp).clip(CircleShape).background(W.card2).pressable(onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,127 +243,156 @@ fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
             Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, fontWeight = FontWeight.Bold, color = color, fontSize = 14.sp)
+        Text(text, fontWeight = FontWeight.SemiBold, color = color, fontSize = 15.sp)
     }
 }
 
-/** Rund spelknapp med en ring som visar hur långt man har lyssnat. */
+/** Tid kvar eller längd, som i iPhone-appen */
+fun remainingLabel(e: Episode): String {
+    val lib = WaveApp.library
+    val p = WaveApp.player
+    val isCurrent = p.current?.id == e.id
+    if (lib.isPlayed(e) && !isCurrent) return "Spelad"
+    val pos = if (isCurrent) p.position else lib.position(e)
+    val total = if (isCurrent && p.duration > 0) p.duration else e.duration ?: 0.0
+    if (total <= 0) return ""
+    return if (pos > 10) "${shortDuration(maxOf(0.0, total - pos))} kvar" else shortDuration(total)
+}
+
+/** Rund spelknapp med förloppsring */
 @Composable
-fun RoundPlayButton(e: Episode, size: Dp = 40.dp) {
+fun RoundPlayButton(e: Episode, size: Dp = 40.dp, white: Boolean = false) {
     val player = WaveApp.player
     val lib = WaveApp.library
     val isCurrent = player.current?.id == e.id
     val playing = isCurrent && player.isPlaying
-    val dur = if (isCurrent && player.duration > 0) player.duration else e.duration ?: 0.0
-    val pos = if (isCurrent) player.position else lib.position(e)
-    val fraction = if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f
     val played = lib.isPlayed(e)
+    val total = if (isCurrent && player.duration > 0) player.duration else e.duration ?: 0.0
+    val pos = if (isCurrent) player.position else lib.position(e)
+    val fraction = if (total > 0 && pos > 15) (pos / total).toFloat().coerceIn(0f, 1f) else 0f
     Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(if (playing) W.accent else W.card2)
-            .pressable(haptic = true) { player.togglePlay(e) },
+        Modifier.size(size).clip(CircleShape)
+            .then(
+                when {
+                    white -> Modifier.background(Color.White)
+                    playing -> Modifier.background(W.accent)
+                    played -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                    else -> Modifier.background(W.card2)
+                },
+            )
+            .pressable(haptic = true) { if (isCurrent) player.toggle() else player.play(e) },
         contentAlignment = Alignment.Center,
     ) {
-        if (fraction > 0f && !played) {
-            Canvas(Modifier.fillMaxSize().padding(2.dp)) {
-                drawArc(
-                    color = if (playing) W.onAccent else W.accent,
-                    startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
-                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
-                )
+        if (!white && !playing && fraction > 0f) {
+            Canvas(Modifier.fillMaxSize().padding(1.5.dp)) {
+                drawArc(Color.White.copy(alpha = 0.14f), 0f, 360f, false, style = Stroke(3.dp.toPx()))
+                drawArc(W.accent, -90f, 360f * fraction, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             }
         }
         Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Spela",
-            tint = if (playing) W.onAccent else Color.White, modifier = Modifier.size(size * 0.5f),
+            when { played && !isCurrent -> Icons.Rounded.Check; playing -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow },
+            if (playing) "Pausa" else "Spela",
+            tint = when { white -> W.bg; played -> W.secondary; playing -> W.onAccent; else -> Color.White },
+            modifier = Modifier.size(size * 0.5f),
         )
     }
 }
 
-fun episodeMeta(e: Episode): String {
-    val lib = WaveApp.library
-    val parts = mutableListOf<String>()
-    dayLabel(e.pubDate).takeIf { it.isNotEmpty() }?.let { parts += it }
-    val d = e.duration
-    when {
-        lib.isPlayed(e) -> parts += "Spelat"
-        d != null && lib.position(e) > 15 -> parts += "${shortDuration(maxOf(0.0, d - lib.position(e)))} kvar"
-        d != null -> parts += shortDuration(d)
-    }
-    return parts.joinToString(" · ")
-}
-
+/** Avsnittsrad som i iPhone-appen: datum · tid, titel, podd */
 @Composable
-fun EpisodeRow(e: Episode, showPodcast: Boolean = true, onOpen: () -> Unit) {
+fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
     val lib = WaveApp.library
     val played = lib.isPlayed(e)
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(e.artworkUrl, 56.dp)
-        Spacer(Modifier.width(12.dp))
+        if (showArtwork) {
+            Artwork(e.artworkUrl, 56.dp, 8.dp)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
-            if (showPodcast) {
-                Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val meta = listOf(episodeLabel(e.pubDate), remainingLabel(e)).filter { it.isNotEmpty() }.joinToString(" · ")
+                Text(meta, fontSize = 12.sp, color = W.secondary, maxLines = 1)
                 if (lib.isNew(e)) {
+                    Spacer(Modifier.width(5.dp))
                     Box(Modifier.size(7.dp).clip(CircleShape).background(W.accent))
-                    Spacer(Modifier.width(6.dp))
                 }
-                Text(
-                    e.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else Color.White,
-                )
             }
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (lib.isDownloaded(e)) {
-                    Icon(Icons.Rounded.DownloadDone, null, tint = W.accent, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-                if (played) {
-                    Icon(Icons.Rounded.CheckCircle, null, tint = W.secondary, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text(episodeMeta(e), fontSize = 12.sp, color = W.secondary, maxLines = 1)
+            Text(
+                e.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (played) W.secondary else Color.White, lineHeight = 19.sp,
+            )
+            if (showArtwork) {
+                Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (!e.summary.isNullOrBlank()) {
+                Text(e.summary, fontSize = 13.sp, color = W.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 1.dp))
             }
         }
-        Spacer(Modifier.width(4.dp))
+        if (lib.isDownloaded(e)) {
+            Icon(Icons.Rounded.DownloadDone, "Nedladdad", tint = W.accent, modifier = Modifier.size(16.dp))
+        }
         EpisodeMenu(e)
         RoundPlayButton(e)
     }
 }
 
 @Composable
-fun EpisodeMenu(e: Episode, extra: List<Pair<String, () -> Unit>> = emptyList()) {
+fun CompactEpisodeRow(e: Episode, modifier: Modifier = Modifier) {
+    Row(modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Artwork(e.artworkUrl, 48.dp, 9.dp)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(e.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Poddruta med omslag, titel och upphovsman */
+@Composable
+fun PodcastTile(p: Podcast, size: Dp = 140.dp, badge: String? = null, onClick: () -> Unit) {
+    Column(Modifier.width(size).pressable(onClick = onClick)) {
+        Box {
+            Artwork(p.artworkUrl, size, 12.dp)
+            if (badge != null) {
+                Text(
+                    badge, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = W.onAccent,
+                    modifier = Modifier.padding(8.dp).clip(CircleShape).background(W.accent).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+        }
+        Text(p.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 7.dp))
+        if (p.author.isNotBlank()) {
+            Text(p.author, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun EpisodeMenu(e: Episode, color: Color = W.secondary, extra: List<Pair<String, () -> Unit>> = emptyList()) {
     var open by remember { mutableStateOf(false) }
     val lib = WaveApp.library
     val context = LocalContext.current
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.MoreHoriz, "Mer", tint = W.secondary)
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { open = true }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MoreHoriz, "Fler val", tint = color)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = W.card2) {
-            fun item(label: String, action: () -> Unit) = Pair(label, action)
-            val items = buildList {
-                add(item("Spela nästa") { lib.playNext(e); WaveApp.toast("Spelas härnäst") })
-                if (lib.inQueue(e)) add(item("Ta bort från kön") { lib.dequeue(e) })
-                else add(item("Lägg sist i kön") { lib.enqueue(e); WaveApp.toast("Tillagd i kön") })
-                add(item(if (lib.isSaved(e)) "Ta bort från sparade" else "Spara avsnitt") { lib.toggleSaved(e) })
+            val items = buildList<Pair<String, () -> Unit>> {
+                add("Spela härnäst" to { lib.playNext(e); WaveApp.toast("Spelas härnäst") })
+                add("Lägg sist i kön" to { lib.enqueue(e); WaveApp.toast("Tillagd i kön") })
+                add((if (lib.isSaved(e)) "Ta bort från sparade" else "Spara avsnitt") to { lib.toggleSaved(e) })
                 when {
-                    lib.isDownloaded(e) -> add(item("Ta bort nedladdning") { lib.deleteDownload(e) })
-                    lib.downloading[e.id] == true -> {}
-                    else -> add(item("Ladda ner") { lib.download(e); WaveApp.toast("Laddar ner…") })
+                    lib.isDownloaded(e) -> add("Ta bort nedladdning" to { lib.deleteDownload(e) })
+                    lib.downloading[e.id] == true -> Unit
+                    else -> add("Ladda ner" to { lib.download(e); WaveApp.toast("Laddar ner…") })
                 }
-                add(item(if (lib.isPlayed(e)) "Markera som ospelat" else "Markera som spelat") { lib.setPlayed(e, !lib.isPlayed(e)) })
-                add(item("Dela") { share(context, e) })
+                add((if (lib.isPlayed(e)) "Markera som ospelad" else "Markera som spelad") to { lib.setPlayed(e, !lib.isPlayed(e)) })
+                add("Dela" to { share(context, e) })
                 addAll(extra)
             }
             items.forEach { (label, action) ->
@@ -350,17 +422,12 @@ fun DownloadIcon(e: Episode, tint: Color = W.secondary) {
 
 @Composable
 fun EmptyState(icon: ImageVector, title: String, text: String, action: (@Composable () -> Unit)? = null) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(72.dp).clip(CircleShape).background(W.card2), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = W.accent, modifier = Modifier.size(34.dp))
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = W.accent, modifier = Modifier.size(42.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Spacer(Modifier.height(6.dp))
-        Text(text, color = W.secondary, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(text, color = W.secondary, fontSize = 15.sp, textAlign = TextAlign.Center)
         if (action != null) {
             Spacer(Modifier.height(18.dp))
             action()
@@ -368,22 +435,21 @@ fun EmptyState(icon: ImageVector, title: String, text: String, action: (@Composa
     }
 }
 
+/** Rund profilbild med första bokstaven i guld */
 @Composable
-fun ProfileAvatar(size: Dp = 36.dp, onClick: (() -> Unit)? = null) {
+fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
     val name = WaveApp.prefs.name
     val letter = name.trim().firstOrNull()?.uppercase() ?: ""
     Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(W.accent2, W.deep)))
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(W.accent2, W.deep)))
             .then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (letter.isNotEmpty()) {
             Text(letter, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.42f).sp, color = W.onAccent)
         } else {
-            Icon(Icons.Rounded.Person, null, tint = W.onAccent, modifier = Modifier.size(size * 0.55f))
+            Icon(Icons.Rounded.Person, null, tint = W.onAccent, modifier = Modifier.size(size * 0.5f))
         }
     }
 }

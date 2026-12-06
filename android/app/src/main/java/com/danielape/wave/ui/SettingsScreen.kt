@@ -1,6 +1,12 @@
 package com.danielape.wave.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,30 +72,31 @@ fun waveFieldColors() = TextFieldDefaults.colors(
 
 @Composable
 private fun Group(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (title != null) {
-            Text(title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = W.secondary, letterSpacing = 1.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = W.secondary, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(W.card), content = content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card), content = content)
     }
 }
 
 @Composable
-private fun SettingRow(label: String, value: String? = null, sub: String? = null, color: Color = Color.White, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
+private fun SettingRow(label: String, value: String? = null, sub: String? = null, color: Color = Color.White, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            if (sub != null) Text(sub, color = W.secondary, fontSize = 12.sp)
+        if (icon != null) {
+            Icon(icon, null, tint = if (color == Color.White) W.accent else color, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
         }
-        if (value != null) Text(value, color = W.secondary, fontSize = 14.sp)
+        Column(Modifier.weight(1f)) {
+            Text(label, color = if (icon != null && color == Color.White) W.accent else color, fontSize = 16.sp)
+            if (sub != null) Text(sub, color = W.secondary, fontSize = 13.sp)
+        }
+        if (value != null) Text(value, color = W.secondary, fontSize = 15.sp)
         trailing?.invoke()
-        if (onClick != null && trailing == null) Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
     }
 }
 
@@ -98,115 +105,126 @@ private fun ToggleRow(label: String, sub: String? = null, checked: Boolean, onCh
     SettingRow(label, sub = sub, onClick = { onChange(!checked) }) {
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White, uncheckedTrackColor = W.card2),
+            colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White, uncheckedTrackColor = W.card2, uncheckedBorderColor = W.card2),
         )
     }
 }
 
+/** Litet segment för hopp-sekunder, som på iPhone */
+@Composable
+private fun SmallSegmented(options: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(9.dp)).background(W.card2).padding(2.dp)) {
+        options.forEach { v ->
+            Box(
+                Modifier.width(44.dp).height(30.dp).clip(RoundedCornerShape(7.dp))
+                    .background(if (v == selected) Color(0xFF3A4566) else Color.Transparent)
+                    .clickable { onSelect(v) },
+                contentAlignment = Alignment.Center,
+            ) { Text("$v s", fontSize = 12.sp, fontWeight = if (v == selected) FontWeight.SemiBold else FontWeight.Normal) }
+        }
+    }
+}
+
+/** Profil och inställningar – samma upplägg som på iPhone */
 @Composable
 fun SettingsScreen() {
     val prefs = WaveApp.prefs
     val lib = WaveApp.library
     val catalog = WaveApp.catalog
-    var editName by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
+    var pickRate by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(prefs.name) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
-        item { BackBar("Inställningar") }
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(18.dp)).background(W.card).clickable { editName = true }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ProfileAvatar(56.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(prefs.name.ifBlank { "Lägg till ditt namn" }, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Tryck för att ändra", color = W.secondary, fontSize = 13.sp)
-                }
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Stat(lib.listenedLabel, "Lyssnat", Modifier.weight(1f))
-                Stat("${lib.finishedCount}", "Avsnitt klara", Modifier.weight(1f))
-                Stat("${lib.subscriptions.size}", "Följer", Modifier.weight(1f))
-            }
-        }
-        item {
-            Group("Uppspelning") {
-                SettingRow("Hoppa bakåt", value = "${prefs.skipBack} s", onClick = { pick = "back" })
-                SettingRow("Hoppa framåt", value = "${prefs.skipForward} s", onClick = { pick = "fwd" })
-                ToggleRow("Spela nästa i kön automatiskt", "När ett avsnitt tar slut", prefs.autoNext) { prefs.updateAutoNext(it) }
-            }
-        }
-        item {
-            Group("Nedladdningar") {
-                ToggleRow("Ladda ner nya avsnitt automatiskt", "Senaste avsnittet i poddarna du följer", prefs.autoDownload) { prefs.updateAutoDownload(it) }
-                ToggleRow("Ta bort när avsnittet är spelat", "Sparar utrymme på telefonen", prefs.deleteAfterPlay) { prefs.updateDeleteAfterPlay(it) }
-                val mb = lib.downloadedBytes / (1024 * 1024)
-                SettingRow("Nedladdat", value = "${lib.downloads.size} st · $mb MB")
-            }
-        }
-        item {
-            Group("Data") {
-                SettingRow("Rensa historik", onClick = { confirm = "history" })
-                SettingRow("Nollställ allt", color = W.accent, onClick = { confirm = "reset" })
-            }
-        }
-        item {
-            Group("Admin") {
-                if (catalog.isAdmin) {
-                    SettingRow("Hantera poddar", sub = catalog.adminEmail, onClick = { Nav.push(Route.Admin) })
-                    SettingRow("Logga ut", color = W.accent, onClick = { catalog.logout(); WaveApp.toast("Utloggad") })
-                } else {
-                    SettingRow("Logga in som admin", sub = "Bara för den som sköter poddarna i Athena", onClick = { Nav.push(Route.Login) })
-                }
-            }
-        }
-        item {
+    Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text("Profil", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
             Text(
-                "Athena för Android\nDet du följer och lyssnar på sparas bara på den här telefonen.",
-                color = W.secondary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(24.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                "Klar", fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.CenterEnd).clip(CircleShape).background(W.card2)
+                    .clickable { prefs.updateName(name.trim()); Nav.pop() }.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ProfileAvatar(84.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.width(280.dp).height(44.dp).clip(RoundedCornerShape(12.dp)).background(W.card2), contentAlignment = Alignment.Center) {
+                        if (name.isEmpty()) Text("Ditt namn", color = W.secondary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = name, onValueChange = { name = it.take(30); prefs.updateName(name.trim()) }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Stat(lib.listenedLabel, "lyssnat", Modifier.weight(1f))
+                        Stat("${lib.finishedCount}", "avsnitt klara", Modifier.weight(1f))
+                        Stat("${lib.subscriptions.size}", "poddar", Modifier.weight(1f))
+                    }
+                }
+            }
+            item {
+                Group("Uppspelning") {
+                    SettingRow("Hoppa bakåt") { SmallSegmented(listOf(10, 15, 30), prefs.skipBack) { prefs.updateSkipBack(it) } }
+                    SettingRow("Hoppa framåt") { SmallSegmented(listOf(15, 30, 45, 60), prefs.skipForward) { prefs.updateSkipForward(it) } }
+                    SettingRow("Hastighet", value = (if (prefs.rate % 1f == 0f) prefs.rate.toInt().toString() else prefs.rate.toString()).replace('.', ',') + "×", onClick = { pickRate = true })
+                    ToggleRow("Spela nästa i kön automatiskt", "När ett avsnitt tar slut", prefs.autoNext) { prefs.updateAutoNext(it) }
+                }
+            }
+            item {
+                Group("Nedladdningar") {
+                    ToggleRow("Ladda ner nya avsnitt automatiskt", "Senaste avsnittet i poddarna du följer", prefs.autoDownload) { prefs.updateAutoDownload(it) }
+                    ToggleRow("Ta bort när avsnittet är spelat", "Sparar utrymme på telefonen", prefs.deleteAfterPlay) { prefs.updateDeleteAfterPlay(it) }
+                }
+            }
+            item {
+                Group("Bibliotek") {
+                    SettingRow("Uppdatera alla poddar", icon = Icons.Rounded.Refresh, onClick = { lib.refreshAllAsync(); WaveApp.toast("Uppdaterar…") })
+                }
+            }
+            item {
+                Group("Admin") {
+                    if (catalog.isAdmin) {
+                        SettingRow("Hantera poddar", value = "${catalog.podcasts.size} poddar", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(Route.Admin) })
+                        SettingRow("Logga ut", sub = catalog.adminEmail, icon = Icons.AutoMirrored.Rounded.Logout, onClick = { catalog.logout(); WaveApp.toast("Utloggad") })
+                    } else {
+                        SettingRow("Logga in som admin", sub = "Bara för den som sköter poddarna i Athena", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(Route.Login) })
+                    }
+                }
+            }
+            item {
+                Group("Data") {
+                    SettingRow("Rensa lyssningshistorik", icon = Icons.Rounded.History, onClick = { confirm = "history" })
+                    SettingRow("Återställ appen", color = Color(0xFFFF6B6B), icon = Icons.Rounded.Delete, onClick = { confirm = "reset" })
+                }
+            }
+            item {
+                Text(
+                    "Athena 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.",
+                    color = W.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                )
+            }
+        }
     }
 
-    if (editName) {
-        var value by remember { mutableStateOf(prefs.name) }
-        AlertDialog(
-            onDismissRequest = { editName = false },
-            containerColor = W.card2,
-            title = { Text("Vad heter du?") },
-            text = {
-                TextField(value = value, onValueChange = { value = it.take(30) }, singleLine = true, colors = waveFieldColors(), placeholder = { Text("Ditt namn") })
-            },
-            confirmButton = { TextButton(onClick = { prefs.updateName(value.trim()); editName = false }) { Text("Spara", color = W.accent) } },
-            dismissButton = { TextButton(onClick = { editName = false }) { Text("Avbryt", color = Color.White) } },
-        )
-    }
-
-    pick?.let { which ->
-        val opts = listOf(5, 10, 15, 30, 45, 60)
-        OptionDialog(
-            title = if (which == "back") "Hoppa bakåt" else "Hoppa framåt",
-            options = opts.map { "$it sekunder" },
-            selected = opts.indexOf(if (which == "back") prefs.skipBack else prefs.skipForward),
-            onPick = { i -> if (which == "back") prefs.updateSkipBack(opts[i]) else prefs.updateSkipForward(opts[i]); pick = null },
-            onDismiss = { pick = null },
-        )
+    if (pickRate) {
+        val rates = listOf(0.8f, 1f, 1.2f, 1.5f, 2f)
+        OptionDialog("Hastighet", rates.map { (if (it % 1f == 0f) it.toInt().toString() else it.toString()).replace('.', ',') + "×" },
+            rates.indexOf(prefs.rate), onPick = { WaveApp.player.setRate(rates[it]); pickRate = false }, onDismiss = { pickRate = false })
     }
 
     confirm?.let { what ->
         AlertDialog(
             onDismissRequest = { confirm = null },
             containerColor = W.card2,
-            title = { Text(if (what == "reset") "Nollställ allt?" else "Rensa historik?") },
+            title = { Text(if (what == "reset") "Återställa appen?" else "Rensa lyssningshistoriken?") },
             text = {
                 Text(
-                    if (what == "reset") "Alla poddar du följer, nedladdningar och statistik tas bort. Det går inte att ångra."
+                    if (what == "reset") "Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra."
                     else "Var du slutade och vad du har spelat tas bort. Det går inte att ångra.",
                 )
             },
@@ -215,13 +233,16 @@ fun SettingsScreen() {
                     if (what == "reset") {
                         WaveApp.player.stopAndClear()
                         lib.resetAll()
+                        catalog.logout()
+                        prefs.updateOnboarded(false)
+                        Nav.pop()
                     } else {
                         lib.clearProgress()
                         lib.clearHistoryList()
+                        WaveApp.toast("Historiken rensad")
                     }
                     confirm = null
-                    WaveApp.toast("Klart")
-                }) { Text(if (what == "reset") "Nollställ" else "Rensa", color = W.accent) }
+                }) { Text(if (what == "reset") "Återställ" else "Rensa", color = Color(0xFFFF6B6B)) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Avbryt", color = Color.White) } },
         )
@@ -231,10 +252,10 @@ fun SettingsScreen() {
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(W.card).padding(vertical = 14.dp, horizontal = 8.dp),
+        modifier.clip(RoundedCornerShape(12.dp)).background(W.card).padding(vertical = 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, fontWeight = FontWeight.Black, fontSize = 18.sp, maxLines = 1)
+        Text(value, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
         Text(label, color = W.secondary, fontSize = 12.sp, maxLines = 1)
     }
 }

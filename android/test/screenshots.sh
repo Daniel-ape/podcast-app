@@ -67,62 +67,22 @@ adb shell am start -n $PKG/.ui.MainActivity
 shot 01-valkommen 10
 tap "Kom igång"
 shot 02-namn
-tap "Hoppa över"
+tap "Börja lyssna"
 shot 03-hem-tom 3
 tap "Utforska" last
 shot 04-utforska 8
-tap "Följ"
-shot 05-foljer 2
-tap "Hem" last
-shot 06-hem 12
-tap "Spela"
-shot 07-spelar 8
-tap "Bibliotek" last
-shot 08-bibliotek 3
-# Öppna spelaren genom att trycka på miniaspelaren (raden med paus-knappen längst ner)
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
-pos=$(python3 - <<'PY'
-import re, xml.etree.ElementTree as ET
-best = None
-for n in ET.parse('ui.xml').iter('node'):
-    if (n.get('content-desc') or '') in ('Pausa', 'Spela'):
-        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-        if best is None or y1 > best[1]:
-            best = ((x1 + x2) // 2, y1, (y1 + y2) // 2)
-if best:
-    print(300, best[2])
-PY
-)
-[ -n "$pos" ] && adb shell input tap $pos
-shot 09-spelaren 4
-adb shell input keyevent KEYCODE_BACK
-sleep 2
-tap "Hem" last
-adb shell input tap 990 150
-shot 10-installningar 3
-
-# --- Podd- och avsnittssidor ---
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "Bibliotek" last
 tap "Hänt På Restaurang"
-shot 11-podd 6
-tap "Ospelade"
-shot 12-podd-ospelade 2
-tap "Alla"
-adb shell input swipe 540 1900 540 900 300; sleep 2
-tap "HPR"
-shot 13-avsnitt 3
-tap "Kö"
-shot 14-lagt-i-ko 2
-tap "Ladda ner"
-shot 15-laddar-ner 8
+shot 05-podd 8
+tap "Följ"
+shot 06-foljer 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "Kö" 
-shot 16-ko 2
-
-# --- Spelarens menyer ---
+tap "Hem" last
+shot 07-hem 12
+tap "Spela"
+shot 08-spelar 8
+tap "Bibliotek" last
+shot 09-bibliotek 3
+# Öppna spelaren via miniaspelaren
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
 pos=$(python3 - <<'PY'
@@ -138,28 +98,47 @@ if best:
 PY
 )
 [ -n "$pos" ] && adb shell input tap $pos
-sleep 3
+shot 10-spelaren 4
 tap "Hastighet"
-shot 17-hastighet 2
+shot 11-hastighet 2
 tap "1,5×"
 tap "Sovtimer"
-shot 18-sovtimer 2
-tap "15 minuter"
-shot 19-spelare-timer 2
+shot 12-sovtimer 2
+tap "15 min"
+shot 13-spelare-timer 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Kö"
+shot 14-ko 2
+tap "Poddar"
+tap "Hänt På Restaurang" last
+shot 15-podd 6
+tap "Ospelade"
+shot 16-podd-ospelade 2
+tap "Nyast först"
+adb shell input swipe 540 1900 540 900 300; sleep 2
+tap "HPR"
+shot 17-avsnitt 3
+tap "Fler val" last
+shot 18-meny 2
+tap "Lägg sist i kön"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
-# --- Admin-inloggning ---
+# --- Profil och admin-inloggning ---
 tap "Hem" last
-adb shell input tap 990 150; sleep 3
+adb shell input tap 985 150; sleep 3
+shot 19-profil 2
+adb shell input swipe 540 1900 540 700 300; sleep 2
+shot 20-profil-ner 1
 tap "Logga in som admin"
-shot 20-admin-login 2
+shot 21-admin-login 2
 tap "E-post"
 type_text "fel@exempel.se"
 tap "Lösenord"
 type_text "fellosenord123"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Logga in" last
-shot 21-admin-fel-losenord 6
+shot 22-admin-fel-losenord 6
 if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap "Logga in som admin"
@@ -169,12 +148,12 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
   type_text "$ADMIN_PASSWORD"
   adb shell input keyevent KEYCODE_BACK; sleep 1
   tap "Logga in" last
-  shot 22-admin-panel 8
+  shot 23-admin-panel 8
   tap "Lägg till podd"
-  shot 23-admin-lagg-till 2
+  shot 24-admin-lagg-till 2
   tap "Sök efter en podd"
   type_text "Sommar"
-  shot 24-admin-sok 8
+  shot 25-admin-sok 8
   echo "Admin-inloggning testad" >> shots/krasch-logg.txt
 fi
 

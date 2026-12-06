@@ -20,6 +20,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Forward30
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +74,7 @@ sealed interface Route {
     data object Login : Route
     data object Admin : Route
     data object AdminAdd : Route
+    data object Downloads : Route
 }
 
 object Nav {
@@ -157,6 +161,7 @@ fun Root() {
                         Route.Login -> LoginScreen()
                         Route.Admin -> AdminScreen()
                         Route.AdminAdd -> AdminAddScreen()
+                        Route.Downloads -> DownloadsScreen()
                     }
                 }
             }
@@ -186,77 +191,70 @@ fun Root() {
     }
 }
 
+/** Flytande flikrad som på iPhone (utan glas) */
 @Composable
 private fun BottomBar() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(W.bg)
-            .navigationBarsPadding()
-            .padding(top = 6.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+    Box(
+        Modifier.fillMaxWidth().background(W.bg).navigationBarsPadding().padding(top = 6.dp, bottom = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        TabItem(Icons.Rounded.Home, "Hem", 0)
-        TabItem(Icons.Rounded.Explore, "Utforska", 1)
-        TabItem(Icons.Rounded.LibraryMusic, "Bibliotek", 2)
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
+                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(50)).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            TabItem(Icons.Rounded.Home, "Hem", 0)
+            TabItem(Icons.Rounded.Explore, "Utforska", 1)
+            TabItem(Icons.Rounded.LibraryBooks, "Bibliotek", 2)
+        }
     }
 }
 
 @Composable
 private fun TabItem(icon: ImageVector, label: String, index: Int) {
-    val selected = Nav.tab == index && Nav.stack.isEmpty()
-    val color = if (Nav.tab == index) Color.White else W.secondary
+    val selected = Nav.tab == index
+    val color = if (selected) W.accent else Color.White
     Column(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
+        Modifier.width(92.dp).clip(RoundedCornerShape(50))
+            .background(if (selected) Color.White.copy(alpha = 0.1f) else Color.Transparent)
             .pressable(haptic = true) { Nav.selectTab(index) }
-            .padding(horizontal = 22.dp, vertical = 6.dp),
+            .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, label, tint = color, modifier = Modifier.size(26.dp))
+        Icon(icon, label, tint = color, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(2.dp))
-        Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = color)
+        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 
+/** Miniaspelaren ovanför flikraden, som på iPhone */
 @Composable
 private fun MiniPlayer() {
     val player = WaveApp.player
     val e = player.current ?: return
     val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
     Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(W.card2)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
+            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(50))
             .clickable { Nav.nowPlaying = true },
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(e.artworkUrl, 44.dp, 8.dp)
+        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(e.artworkUrl, 34.dp, 7.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(e.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.podcastTitle, fontSize = 11.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(
-                Modifier.size(44.dp).pressable(haptic = true) { player.toggle() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (player.isPlaying) "Pausa" else "Spela",
-                    tint = Color.White, modifier = Modifier.size(30.dp),
-                )
+            Box(Modifier.size(38.dp).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
+                Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
+                    tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+            Box(Modifier.size(38.dp).pressable(haptic = true) { player.skip(WaveApp.prefs.skipForward) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Forward30, "Framåt", tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(fraction)
-                .height(2.dp)
-                .background(W.accent),
-        )
+        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).fillMaxWidth(fraction).height(2.dp).background(W.accent))
     }
 }
 

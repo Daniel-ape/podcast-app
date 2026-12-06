@@ -137,3 +137,36 @@ fun stripHtml(s: String?): String? {
         .trim()
     return text.ifEmpty { null }
 }
+
+/** Samma datumtext som i iPhone-appen: Idag, Igår, "1 dec", "1 dec 2025" */
+fun episodeLabel(millis: Long?): String {
+    if (millis == null) return ""
+    val now = Calendar.getInstance()
+    val d = Calendar.getInstance().apply { timeInMillis = millis }
+    val sameYear = now.get(Calendar.YEAR) == d.get(Calendar.YEAR)
+    val diff = if (sameYear) now.get(Calendar.DAY_OF_YEAR) - d.get(Calendar.DAY_OF_YEAR) else 99
+    return when {
+        diff == 0 -> "Idag"
+        diff == 1 -> "Igår"
+        sameYear -> SimpleDateFormat("d MMM", Locale("sv", "SE")).format(Date(millis))
+        else -> SimpleDateFormat("d MMM yyyy", Locale("sv", "SE")).format(Date(millis))
+    }
+}
+
+/** Grupper i listan med senaste avsnitt, som i iPhone-appen */
+fun dayGroup(millis: Long?): String {
+    if (millis == null) return "Äldre"
+    val days = ((startOfDay(System.currentTimeMillis()) - startOfDay(millis)) / 86_400_000L).toInt()
+    return when {
+        days <= 0 -> "Idag"
+        days == 1 -> "Igår"
+        days < 7 -> "Den här veckan"
+        days < 31 -> "Tidigare den här månaden"
+        else -> "Äldre"
+    }
+}
+
+private fun startOfDay(millis: Long): Long = Calendar.getInstance().apply {
+    timeInMillis = millis
+    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}.timeInMillis

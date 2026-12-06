@@ -101,23 +101,34 @@ fun OnboardingScreen() {
                         Feature(Icons.Rounded.Download, "Lyssna\nutan nät")
                     }
                     Spacer(Modifier.height(36.dp))
+                    Dots(0)
+                    Spacer(Modifier.height(22.dp))
                     AccentButton("Kom igång", Modifier.fillMaxWidth()) { step = 1 }
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Text("Vad heter du?", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = W.accent2)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Namnet visas i din profil. Du kan ändra det när du vill.", fontSize = 15.sp, color = W.secondary)
-                    Spacer(Modifier.height(24.dp))
-                    TextField(
-                        value = name, onValueChange = { name = it.take(30) }, singleLine = true,
-                        colors = waveFieldColors(), shape = RoundedCornerShape(14.dp),
-                        placeholder = { Text("Ditt namn") },
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { finish() }),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    AccentButton(if (name.isBlank()) "Hoppa över" else "Fortsätt", Modifier.fillMaxWidth()) { finish() }
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Vad heter du?", fontSize = 30.sp, fontWeight = FontWeight.SemiBold,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = W.accent2)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Visas i din profil. Du kan hoppa över.", fontSize = 16.sp, color = W.secondary)
+                        Spacer(Modifier.height(36.dp))
+                        Box(Modifier.width(280.dp), contentAlignment = Alignment.Center) {
+                            if (name.isEmpty()) Text("Ditt namn", fontSize = 20.sp, color = W.secondary.copy(alpha = 0.6f))
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = name, onValueChange = { name = it.take(30) }, singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { finish() }),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                            )
+                        }
+                        Box(Modifier.width(280.dp).height(1.dp).background(Color.White.copy(alpha = 0.15f)))
+                    }
+                    Spacer(Modifier.weight(2f))
+                    Dots(1)
+                    Spacer(Modifier.height(22.dp))
+                    AccentButton("Börja lyssna", Modifier.fillMaxWidth()) { finish() }
                 }
             }
         }
@@ -130,5 +141,17 @@ private fun Feature(icon: ImageVector, text: String) {
         Icon(icon, null, tint = W.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(8.dp))
         Text(text, color = W.secondary, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun Dots(page: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+        repeat(2) { i ->
+            Box(
+                Modifier.padding(horizontal = 3.dp).width(if (i == page) 18.dp else 6.dp).height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)).background(if (i == page) W.accent else Color.White.copy(alpha = 0.18f)),
+            )
+        }
     }
 }

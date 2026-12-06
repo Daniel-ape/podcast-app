@@ -1,6 +1,7 @@
 package com.danielape.wave.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -19,19 +21,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,102 +56,124 @@ import com.danielape.wave.Categories
 import com.danielape.wave.Podcast
 import com.danielape.wave.WaveApp
 
+/** Sökfält som på iPhone: grå ruta med förstoringsglas */
 @Composable
-fun SearchField(value: String, placeholder: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    TextField(
-        value = value,
-        onValueChange = onChange,
-        placeholder = { Text(placeholder, color = W.secondary) },
-        leadingIcon = { Icon(Icons.Rounded.Search, null, tint = W.secondary) },
-        trailingIcon = if (value.isNotEmpty()) {
-            { Icon(Icons.Rounded.Close, "Rensa", tint = W.secondary, modifier = Modifier.clickable { onChange("") }) }
-        } else null,
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = W.card2, unfocusedContainerColor = W.card2,
-            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = W.accent,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    )
+fun SearchField(value: String, placeholder: String, modifier: Modifier = Modifier, height: Int = 46, onChange: (String) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(12.dp)).background(W.card2).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = W.secondary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text(placeholder, color = W.secondary, fontSize = 16.sp)
+            BasicTextField(
+                value = value, onValueChange = onChange, singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                cursorBrush = SolidColor(W.accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (value.isNotEmpty()) {
+            Icon(Icons.Rounded.Cancel, "Rensa", tint = W.secondary, modifier = Modifier.size(20.dp).clickable { onChange("") })
+        }
+    }
 }
 
+/** Följ-knapp som på poddsidan i iPhone-appen: kontur när man inte följer, vit när man följer */
 @Composable
-fun FollowButton(p: Podcast, compact: Boolean = false) {
+fun FollowButton(p: Podcast) {
     val lib = WaveApp.library
     val following = lib.isSubscribed(p.feedUrl)
     Row(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (following) W.card2 else W.accent)
+        Modifier.height(44.dp).clip(CircleShape)
+            .then(
+                if (following) Modifier.background(Color.White)
+                else Modifier.border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+            )
             .pressable(haptic = true) {
                 lib.toggleSubscription(p)
                 if (!following) WaveApp.toast("Du följer ${p.title}")
             }
-            .padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 10.dp),
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, null, tint = if (following) Color.White else W.onAccent, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(if (following) "Följer" else "Följ", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (following) Color.White else W.onAccent)
+        Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, null,
+            tint = if (following) W.bg else Color.White, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(if (following) "Följer" else "Följ", fontWeight = FontWeight.Bold, fontSize = 15.sp,
+            color = if (following) W.bg else Color.White)
     }
 }
 
 @Composable
 fun ExploreScreen() {
     val catalog = WaveApp.catalog
+    val lib = WaveApp.library
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
 
     val all = catalog.podcasts.toList()
-    val categories = all.mapNotNull { Categories.name(it.category) }.distinct().sorted()
-    val list = all.filter { p ->
-        (category == null || Categories.name(p.category) == category) &&
-            (query.isBlank() || p.title.contains(query.trim(), true) || p.author.contains(query.trim(), true))
-    }
+    val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
+    val q = query.trim().lowercase()
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { ScreenHeader("Utforska") { ProfileAvatar { Nav.push(Route.Settings) } } }
+    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            SearchField(query, "Sök bland poddarna", Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { query = it }
-        }
-        if (categories.size > 1) {
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item { Pill("Alla", category == null) { category = null } }
-                    items(categories) { c -> Pill(c, category == c) { category = if (category == c) null else c } }
-                }
+            ScreenHeader("Utforska") {
+                if (catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
             }
         }
+        item { SearchField(query, "Sök bland poddarna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }
+
         when {
             all.isEmpty() && catalog.state == Catalog.State.LOADING -> item {
-                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = W.accent)
-                }
+                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = W.accent) }
             }
             all.isEmpty() && catalog.state == Catalog.State.ERROR -> item {
-                EmptyState(Icons.Rounded.CloudOff, "Kunde inte hämta poddarna", "Kontrollera internetanslutningen och försök igen.") {
+                EmptyState(Icons.Rounded.WifiOff, "Kunde inte hämta poddarna", "Kontrollera internetanslutningen och försök igen.") {
                     AccentButton("Försök igen") { catalog.loadAsync() }
                 }
             }
             all.isEmpty() -> item {
-                EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Poddarna dyker upp här när de har lagts till.")
+                EmptyState(Icons.Rounded.Explore, "Inga poddar än",
+                    if (catalog.isAdmin) "Lägg till den första i adminpanelen." else "Nya poddar dyker upp här snart.")
             }
-            list.isEmpty() -> item {
-                Text("Inga träffar.", color = W.secondary, modifier = Modifier.padding(20.dp))
+            q.isNotEmpty() -> {
+                val hits = all.filter {
+                    it.title.lowercase().contains(q) || it.author.lowercase().contains(q) ||
+                        (Categories.name(it.category) ?: "").lowercase().contains(q)
+                }
+                if (hits.isEmpty()) item { EmptyState(Icons.Rounded.Search, "Inga träffar", "Inga poddar matchar sökningen.") }
+                item { Spacer(Modifier.height(8.dp)) }
+                items(hits, key = { "s" + it.feedUrl }) { CatalogRow(it) }
             }
             else -> {
-                item {
-                    Text(
-                        "${list.size} ${if (list.size == 1) "podd" else "poddar"}", color = W.secondary, fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp),
-                    )
+                if (categories.size > 1) {
+                    item {
+                        LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item { Pill("Alla", category == null) { category = null } }
+                            items(categories) { c -> Pill(c, category == c) { category = c } }
+                        }
+                    }
                 }
-                items(list, key = { it.feedUrl }) { p -> CatalogRow(p) }
+                if (category == null) {
+                    item { SectionHeader("Nytt i Athena") }
+                    item {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(all.take(10), key = { "n" + it.feedUrl }) { p ->
+                                PodcastTile(p, badge = if (lib.isSubscribed(p.feedUrl)) "Följer" else null) { Nav.push(Route.Pod(p)) }
+                            }
+                        }
+                    }
+                }
+                val list = category?.let { c -> all.filter { Categories.name(it.category) == c } } ?: all
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(category ?: "Alla poddar", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text("${list.size} st", fontSize = 13.sp, color = W.secondary)
+                    }
+                }
+                items(list, key = { it.feedUrl }) { CatalogRow(it) }
             }
         }
     }
@@ -153,34 +181,35 @@ fun ExploreScreen() {
 
 @Composable
 fun CatalogRow(p: Podcast) {
+    val lib = WaveApp.library
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { Nav.push(Route.Pod(p)) }
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(p.artworkUrl, 64.dp, 12.dp)
+        Artwork(p.artworkUrl, 64.dp, 10.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(p.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
-            if (sub.isNotEmpty()) {
-                Text(sub, color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            if (sub.isNotEmpty()) Text(sub, color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(8.dp))
-        FollowButton(p, compact = true)
+        if (lib.isSubscribed(p.feedUrl)) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(W.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Check, "Följer", tint = W.accent, modifier = Modifier.size(16.dp))
+            }
+        } else {
+            Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.3f))
+        }
     }
 }
 
 @Composable
-fun SmallCircleIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color = Color.White, onClick: () -> Unit) {
+fun SmallCircleIcon(icon: ImageVector, desc: String, tint: Color = Color.White, size: Int = 40, background: Color = W.card2, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(W.card2).pressable(onClick = onClick),
+        Modifier.size(size.dp).clip(CircleShape).background(background).pressable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, desc, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, desc, tint = tint, modifier = Modifier.size((size * 0.52f).dp))
     }
 }
 
@@ -190,9 +219,9 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka") { Nav.pop() }
+        SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", background = Color.Black.copy(alpha = 0.35f)) { Nav.pop() }
         Spacer(Modifier.width(12.dp))
-        Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
 }
