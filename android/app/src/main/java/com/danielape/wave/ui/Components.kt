@@ -85,7 +85,7 @@ fun WaveTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = W.accent,
-            onPrimary = onAccent,
+            onPrimary = W.onAccent,
             background = W.bg,
             surface = W.card,
             surfaceVariant = W.card2,
