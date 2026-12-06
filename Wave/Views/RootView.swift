@@ -71,6 +71,7 @@ struct RootView: View {
             .environmentObject(player)
             .environmentObject(player.clock)
             .environmentObject(catalog)
+            .scrollIndicators(.hidden)
             .tint(Theme.accent)
             .preferredColorScheme(.dark)
         }
