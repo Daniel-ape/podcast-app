@@ -81,6 +81,7 @@ sealed interface Route {
     data object Admin : Route
     data object AdminAdd : Route
     data object Downloads : Route
+    data class Category(val name: String) : Route
 }
 
 object Nav {
@@ -209,6 +210,7 @@ fun Root() {
                         Route.Admin -> AdminScreen()
                         Route.AdminAdd -> AdminAddScreen()
                         Route.Downloads -> DownloadsScreen()
+                        is Route.Category -> CategoryScreen(r.name)
                     }
                     }
                 }

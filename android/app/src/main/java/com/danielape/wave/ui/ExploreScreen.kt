@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,7 +129,6 @@ fun ExploreScreen() {
     val catalog = WaveApp.catalog
     val lib = WaveApp.library
     var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Hämta katalogen på nytt varje gång Utforska öppnas
     androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
@@ -167,26 +167,35 @@ fun ExploreScreen() {
                 items(hits, key = { "s" + it.feedUrl }) { CatalogRow(it) }
             }
             else -> {
-                if (categories.size > 1) {
+                // Som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
+                item { SectionHeader("Poddar i Athena") }
+                item { ChartPager(all) }
+                if (all.size > 6) {
+                    item { SectionHeader("Nytt i Athena") }
                     item {
-                        LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item { Pill("Alla", category == null) { category = null } }
-                            items(categories) { c -> Pill(c, category == c) { category = c } }
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(all.take(10), key = { "n" + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
                         }
                     }
                 }
-                val list = category?.let { c -> all.filter { Categories.name(it.category) == c } } ?: all
-                item {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(category ?: "Alla poddar", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text("${list.size} st", fontSize = 13.sp, color = W.secondary)
-                    }
-                }
-                // Rutnät med omslag – lugnare än en lång lista
-                items(list.chunked(3), key = { "g" + it.first().feedUrl }) { row ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { p -> GridTile(p, Modifier.weight(1f)) }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                if (categories.isNotEmpty()) {
+                    item { SectionHeader("Kategorier") }
+                    items(categories.size, key = { "c" + categories[it] }) { i ->
+                        val c = categories[i]
+                        Row(
+                            Modifier.fillMaxWidth().clickable { Nav.push(Route.Category(c)) }.padding(horizontal = 16.dp).height(50.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(categoryIcon(c), null, tint = W.accent, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                                Text(c, fontSize = 17.sp)
+                            }
+                            Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.3f))
+                        }
+                        if (i < categories.size - 1) {
+                            Box(Modifier.padding(start = 56.dp, end = 16.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+                        }
                     }
                 }
             }
@@ -241,21 +250,77 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
     }
 }
 
-/** En podd i Utforskas rutnät: omslag och titel, guldbock om man följer den */
+/** Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes */
 @Composable
-fun GridTile(p: Podcast, modifier: Modifier = Modifier) {
-    val followed = WaveApp.library.isSubscribed(p.feedUrl)
-    Column(modifier.pressable { Nav.push(Route.Pod(p)) }) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            Artwork(p.artworkUrl, maxWidth, 12.dp)
-            if (followed) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).clip(CircleShape).background(W.accent),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Check, "Följer", tint = W.onAccent, modifier = Modifier.size(13.dp)) }
+fun ChartPager(pods: List<Podcast>) {
+    val cols = pods.chunked(3)
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - (if (cols.size > 1) 48.dp else 32.dp)
+    LazyRow(
+        state = state,
+        flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(cols.size) { ci ->
+            val col = cols[ci]
+            Column(Modifier.width(width)) {
+                col.forEachIndexed { ri, p -> ChartRow(p, last = ri == col.size - 1) }
             }
         }
-        Text(p.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 7.dp))
     }
+}
+
+@Composable
+private fun ChartRow(p: Podcast, last: Boolean) {
+    val followed = WaveApp.library.isSubscribed(p.feedUrl)
+    Column(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(p.artworkUrl, 60.dp, 8.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
+                if (sub.isNotEmpty()) Text(sub, color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (followed) Icon(Icons.Rounded.Check, "Följer", tint = W.accent, modifier = Modifier.size(16.dp))
+        }
+        if (!last) Box(Modifier.padding(start = 72.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+    }
+}
+
+/** En kategori: alla poddar i den, som en lista */
+@Composable
+fun CategoryScreen(name: String) {
+    val pods = WaveApp.catalog.podcasts.toList().filter { Categories.name(it.category) == name }
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item { BackBar() }
+        item {
+            Text(name, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 15.sp,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
+        }
+        items(pods, key = { it.feedUrl }) { CatalogRow(it) }
+    }
+}
+
+private fun categoryIcon(name: String): ImageVector = when (name) {
+    "True crime" -> Icons.Rounded.Search
+    "Humor" -> Icons.Rounded.SentimentSatisfied
+    "Nyheter" -> Icons.Rounded.Newspaper
+    "Sport" -> Icons.Rounded.SportsSoccer
+    "Historia", "Politik" -> Icons.Rounded.AccountBalance
+    "Samhälle" -> Icons.Rounded.Group
+    "Hälsa" -> Icons.Rounded.FavoriteBorder
+    "Teknik" -> Icons.Rounded.Memory
+    "Ekonomi" -> Icons.Rounded.AttachMoney
+    "Kultur" -> Icons.Rounded.TheaterComedy
+    "Lärande" -> Icons.Rounded.School
+    "Musik" -> Icons.Rounded.MusicNote
+    "Vetenskap" -> Icons.Rounded.Science
+    "Fritid" -> Icons.Rounded.WbSunny
+    "Familj" -> Icons.Rounded.FamilyRestroom
+    "TV och film" -> Icons.Rounded.Movie
+    "Fiktion" -> Icons.Rounded.MenuBook
+    else -> Icons.Rounded.GraphicEq
 }

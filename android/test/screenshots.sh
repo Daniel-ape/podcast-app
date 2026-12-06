@@ -76,6 +76,10 @@ adb shell input swipe 540 1900 540 700 400; sleep 2
 shot 04b-kategorier 2
 adb shell input swipe 540 700 540 1900 400; sleep 1
 adb shell input swipe 540 700 540 1900 400; sleep 2
+# Topplistan visar bara första kolumnen – sök fram podden
+tap "Sök bland poddarna"
+adb shell input text Restaurang; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Hänt På Restaurang"
 shot 05-podd 8
 tap "Följ"

@@ -7,7 +7,6 @@ struct SearchView: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var catalog: CatalogService
     @State private var query = ""
-    @State private var category: String?
     @State private var showAdmin = false
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
@@ -67,6 +66,7 @@ struct SearchView: View {
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
+            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name) }
             .task { await catalog.load(syncing: library) }
             .sheet(isPresented: $showAdmin) {
                 AdminView()
@@ -113,55 +113,57 @@ struct SearchView: View {
         }
     }
 
+    /// Bläddra som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
     @ViewBuilder
     private var browse: some View {
+        let pods = catalog.podcasts
         let cats = categories
-        let list = category.map { c in catalog.podcasts.filter { Theme.categoryName($0.category) == c } } ?? catalog.podcasts
 
-        if cats.count > 1 {
+        SectionHeader("Poddar i Athena")
+        ChartPager(podcasts: pods)
+
+        if pods.count > 6 {
+            SectionHeader("Nytt i Athena")
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    FilterChip(title: "Alla", on: category == nil) { category = nil }
-                    ForEach(cats, id: \.self) { c in
-                        FilterChip(title: c, on: category == c) { category = c }
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(pods.prefix(10))) { p in
+                        NavigationLink(value: p) { PodcastTile(podcast: p) }
+                            .buttonStyle(PressableStyle())
                     }
                 }
                 .padding(.horizontal, 16)
             }
-            .padding(.top, 12)
         }
 
-        HStack(alignment: .firstTextBaseline) {
-            Text(category ?? "Alla poddar").font(.title3.weight(.bold))
-            Spacer()
-            Text("\(list.count) st").font(.footnote).foregroundStyle(Theme.secondary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 24)
-        .padding(.bottom, 8)
-
-        // Rutnät med omslag – lugnare än en lång lista
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 18) {
-            ForEach(list) { p in
-                NavigationLink(value: p) {
-                    PodcastTile(podcast: p, size: nil, showAuthor: false)
-                        .overlay(alignment: .topTrailing) {
-                            if library.isSubscribed(p) {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .heavy))
-                                    .foregroundStyle(Theme.onAccent)
-                                    .frame(width: 20, height: 20)
-                                    .background(Theme.accent, in: Circle())
-                                    .padding(6)
-                                    .accessibilityLabel("Följer")
+        if !cats.isEmpty {
+            SectionHeader("Kategorier")
+            VStack(spacing: 0) {
+                ForEach(Array(cats.enumerated()), id: \.element) { i, c in
+                    NavigationLink(value: CategoryRoute(name: c)) {
+                        HStack(spacing: 14) {
+                            Image(systemName: Self.style(for: c).2)
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 26)
+                            Text(c).font(.body).foregroundStyle(.white)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.white.opacity(0.3))
+                        }
+                        .frame(height: 50)
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .bottom) {
+                            if i < cats.count - 1 {
+                                Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 40)
                             }
                         }
+                    }
+                    .buttonStyle(PressableStyle())
                 }
-                .buttonStyle(PressableStyle())
             }
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
-        .animation(.easeInOut(duration: 0.2), value: category)
     }
 
     static let browseCategories: [(String, Color, Color, String)] = [
@@ -189,6 +191,98 @@ struct SearchView: View {
     static func style(for category: String) -> (Color, Color, String) {
         if let s = browseCategories.first(where: { $0.0 == category }) { return (s.1, s.2, s.3) }
         return (Color(red: 0.23, green: 0.21, blue: 0.33), Color(red: 0.35, green: 0.33, blue: 0.50), "waveform")
+    }
+}
+
+struct CategoryRoute: Hashable { let name: String }
+
+/// Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes
+struct ChartPager: View {
+    let podcasts: [Podcast]
+
+    var body: some View {
+        let columns = stride(from: 0, to: podcasts.count, by: 3).map { Array(podcasts[$0..<min($0 + 3, podcasts.count)]) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(Array(columns.enumerated()), id: \.offset) { ci, col in
+                    VStack(spacing: 0) {
+                        ForEach(Array(col.enumerated()), id: \.element.id) { ri, p in
+                            NavigationLink(value: p) {
+                                ChartRow(podcast: p, last: ri == col.count - 1)
+                            }
+                            .buttonStyle(PressableStyle())
+                        }
+                    }
+                    .containerRelativeFrame(.horizontal) { w, _ in columns.count > 1 ? w - 48 : w - 32 }
+                }
+            }
+            .scrollTargetLayout()
+            .padding(.horizontal, 16)
+        }
+        .scrollTargetBehavior(.viewAligned)
+    }
+}
+
+private struct ChartRow: View {
+    @EnvironmentObject var library: Library
+    let podcast: Podcast
+    let last: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Artwork(url: podcast.artworkURL, size: 60, radius: 8)
+                .zoomSource(podcast.feedURL)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(podcast.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if library.isSubscribed(podcast) {
+                Image(systemName: "checkmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Följer")
+            }
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) {
+            if !last { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 72) }
+        }
+    }
+}
+
+/// En kategori: alla poddar i den, som en lista
+struct CategoryView: View {
+    @EnvironmentObject var catalog: CatalogService
+    let name: String
+
+    var body: some View {
+        let pods = catalog.podcasts.filter { Theme.categoryName($0.category) == name }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name)
+                    .font(.system(size: 28, weight: .heavy))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                Text(pods.count == 1 ? "1 podd" : "\(pods.count) poddar")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+                LazyVStack(spacing: 0) {
+                    ForEach(pods) { p in
+                        NavigationLink(value: p) { CatalogRow(podcast: p) }.buttonStyle(PressableStyle())
+                    }
+                }
+            }
+            .padding(.bottom, 20)
+        }
+        .background(ScreenBackground())
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
