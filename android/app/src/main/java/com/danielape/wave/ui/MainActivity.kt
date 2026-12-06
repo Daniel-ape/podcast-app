@@ -3,6 +3,8 @@ package com.danielape.wave.ui
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -108,6 +110,24 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         setContent { WaveTheme { Root() } }
+        runFeedTest(intent?.getStringExtra("feedtest"))
+    }
+
+    /** Används av testet på GitHub: hämtar flera flöden och skriver resultatet i loggen */
+    private fun runFeedTest(list: String?) {
+        if (list.isNullOrBlank()) return
+        lifecycleScope.launch {
+            for (url in list.split("|")) {
+                val t0 = System.currentTimeMillis()
+                try {
+                    val r = com.danielape.wave.FeedParser.fetch(url)
+                    android.util.Log.i("FeedTest", "OK ${System.currentTimeMillis() - t0}ms | ${r.podcast.title} | ${r.episodes.size} avsnitt | bild=${r.podcast.artworkUrl != null} | $url")
+                } catch (e: Exception) {
+                    android.util.Log.i("FeedTest", "FEL ${System.currentTimeMillis() - t0}ms | ${e.message} | $url")
+                }
+            }
+            android.util.Log.i("FeedTest", "KLART")
+        }
     }
 
     override fun onStart() {

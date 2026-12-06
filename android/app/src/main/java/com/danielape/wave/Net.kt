@@ -2,6 +2,7 @@ package com.danielape.wave
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -101,25 +102,92 @@ object Net {
 object FeedParser {
     data class Result(val podcast: Podcast, val episodes: List<Episode>)
 
+    class FeedException(message: String) : Exception(message)
+
     fun normalize(input: String): String {
-        var s = input.trim()
+        var s = input.trim().trim('"', '\'', '<', '>')
         val lower = s.lowercase()
         if (lower.startsWith("feed://")) s = "https://" + s.drop(7)
-        else if (lower.startsWith("itpc://") || lower.startsWith("pcast://")) s = "https://" + s.substringAfter("://")
+        else if (lower.startsWith("itpc://") || lower.startsWith("pcast://") || lower.startsWith("podcast://")) s = "https://" + s.substringAfter("://")
         if (!s.lowercase().startsWith("http")) s = "https://$s"
         return s
     }
 
-    suspend fun fetch(feedUrl: String): Result {
-        val data = Net.request(feedUrl, timeoutMs = 30000)
-        return withContext(Dispatchers.Default) { parse(feedUrl, data) }
+    /**
+     * Hämtar ett flöde. Klarar vanliga RSS- och Atom-flöden, Apple Podcasts-länkar
+     * och webbsidor som länkar till sitt flöde. Ger alltid ett svar inom 40 sekunder.
+     */
+    suspend fun fetch(input: String): Result {
+        return try {
+            withTimeout(40_000) { fetchInner(normalize(input), 0) }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            throw FeedException("Det tog för lång tid att hämta flödet. Försök igen.")
+        }
+    }
+
+    private suspend fun fetchInner(url: String, depth: Int): Result {
+        if (depth > 2) throw FeedException("Hittade inget podcastflöde på länken.")
+
+        // Apple Podcasts-länk → slå upp det riktiga RSS-flödet
+        if (url.contains("podcasts.apple.com") || url.contains("itunes.apple.com/") && !url.contains("/lookup")) {
+            val id = Regex("id(\\d{5,})").find(url)?.groupValues?.get(1)
+            if (id != null) {
+                val json = JSONObject(String(Net.request("https://itunes.apple.com/lookup?id=$id&entity=podcast")))
+                val feed = json.optJSONArray("results")?.objects()?.firstNotNullOfOrNull { it.optStr("feedUrl") }
+                    ?: throw FeedException("Podden har inget öppet RSS-flöde hos Apple.")
+                return fetchInner(feed, depth + 1)
+            }
+        }
+        if (url.contains("open.spotify.com")) {
+            throw FeedException("Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk.")
+        }
+
+        val data = try {
+            Net.request(url, headers = mapOf("Accept" to "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5"), timeoutMs = 25000)
+        } catch (e: HttpException) {
+            throw FeedException(if (e.status == 404) "Flödet finns inte (404). Kontrollera länken." else "Servern svarade med fel (${e.status}).")
+        } catch (e: java.net.UnknownHostException) {
+            throw FeedException("Hittar inte adressen. Kontrollera länken och internetanslutningen.")
+        } catch (e: java.io.IOException) {
+            throw FeedException("Kunde inte nå länken. Kontrollera internetanslutningen.")
+        }
+
+        // En webbsida i stället för ett flöde → leta efter länken till flödet
+        val head = String(data, 0, minOf(data.size, 4000), Charsets.UTF_8).trimStart('﻿', ' ', '\n', '\r', '\t').lowercase()
+        if (head.startsWith("<!doctype html") || head.startsWith("<html") || (head.contains("<html") && !head.contains("<rss") && !head.contains("<feed"))) {
+            val html = String(data, Charsets.UTF_8)
+            val link = Regex("""<link[^>]+type=["']application/(?:rss|atom)\+xml["'][^>]*>""", RegexOption.IGNORE_CASE).find(html)?.value
+            val href = link?.let { Regex("""href=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) }
+                ?: throw FeedException("Länken går till en webbsida, inte ett RSS-flöde.")
+            val abs = java.net.URL(java.net.URL(url), href.replace("&amp;", "&")).toString()
+            return fetchInner(abs, depth + 1)
+        }
+
+        val result = withContext(Dispatchers.Default) { parse(url, data) }
+        if (result.episodes.isEmpty() && result.podcast.title == "Podcast") {
+            throw FeedException("Hittade inget podcastflöde på länken.")
+        }
+        return result
     }
 
     fun parse(feedUrl: String, data: ByteArray): Result {
+        // Först strikt läsning; om flödet har fel i sig, försök igen i tolerant läge
+        return try {
+            parseWith(feedUrl, data, relaxed = false)
+        } catch (e: Exception) {
+            try {
+                parseWith(feedUrl, data, relaxed = true)
+            } catch (e2: Exception) {
+                throw FeedException("Flödet gick inte att läsa. Är det en RSS-länk?")
+            }
+        }
+    }
+
+    private fun parseWith(feedUrl: String, data: ByteArray, relaxed: Boolean): Result {
         val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = false
         val p = factory.newPullParser()
-        runCatching { p.setFeature("http://xmlpull.org/v1/doc/features.html#relaxed", true) }
+        if (relaxed) runCatching { p.setFeature("http://xmlpull.org/v1/doc/features.html#relaxed", true) }
         p.setInput(ByteArrayInputStream(data), null)
 
         var channelTitle = ""
@@ -130,56 +198,66 @@ object FeedParser {
         val episodes = mutableListOf<Episode>()
 
         var inItem = false
-        var inImage = false
+        var depthInImage = false
         var item = mutableMapOf<String, String>()
         var itemImage: String? = null
-        var itemEnclosure: String? = null
+        var itemAudio: String? = null
+        var itemAudioIsAudio = false
         val text = StringBuilder()
+        var guard = 0
+
+        fun offerAudio(u: String?, type: String?) {
+            if (u.isNullOrBlank()) return
+            val isAudio = (type ?: "").startsWith("audio") ||
+                Regex("""\.(mp3|m4a|aac|ogg|opus|wav)(\?|$)""", RegexOption.IGNORE_CASE).containsMatchIn(u)
+            if (itemAudio == null || (isAudio && !itemAudioIsAudio)) {
+                itemAudio = u.trim(); itemAudioIsAudio = isAudio
+            }
+        }
 
         try {
             var ev = p.eventType
             while (ev != XmlPullParser.END_DOCUMENT) {
+                if (++guard > 3_000_000) break // skydd mot trasiga flöden som aldrig tar slut
                 when (ev) {
                     XmlPullParser.START_TAG -> {
                         text.setLength(0)
-                        val name = p.name
-                        when (name) {
+                        when (val name = p.name.lowercase()) {
                             "item", "entry" -> {
-                                inItem = true; item = mutableMapOf(); itemImage = null; itemEnclosure = null
+                                inItem = true; item = mutableMapOf(); itemImage = null; itemAudio = null; itemAudioIsAudio = false
                             }
-                            "enclosure" -> if (inItem) {
-                                val u = p.getAttributeValue(null, "url")
-                                val type = p.getAttributeValue(null, "type") ?: ""
-                                if (u != null && (itemEnclosure == null || type.startsWith("audio"))) itemEnclosure = u
+                            "enclosure" -> if (inItem) offerAudio(p.getAttributeValue(null, "url"), p.getAttributeValue(null, "type"))
+                            "media:content" -> if (inItem) offerAudio(p.getAttributeValue(null, "url"), p.getAttributeValue(null, "type") ?: p.getAttributeValue(null, "medium"))
+                            "link" -> if (inItem && p.getAttributeValue(null, "rel") == "enclosure") {
+                                offerAudio(p.getAttributeValue(null, "href"), p.getAttributeValue(null, "type"))
                             }
-                            "itunes:image" -> p.getAttributeValue(null, "href")?.let {
-                                if (inItem) itemImage = it else channelImage = it
+                            "itunes:image", "media:thumbnail" -> (p.getAttributeValue(null, "href") ?: p.getAttributeValue(null, "url"))?.let {
+                                if (inItem) itemImage = itemImage ?: it else channelImage = channelImage ?: it
                             }
-                            "image" -> if (!inItem) inImage = true
-                            "itunes:category" -> if (!inItem && channelCategory == null) {
-                                channelCategory = p.getAttributeValue(null, "text")
-                            }
+                            "image" -> if (!inItem) depthInImage = true
+                            "itunes:category" -> if (!inItem && channelCategory == null) channelCategory = p.getAttributeValue(null, "text")
+                            else -> if (name == "logo" && !inItem) depthInImage = true
                         }
                     }
-                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> text.append(p.text)
+                    XmlPullParser.TEXT -> text.append(p.text)
                     XmlPullParser.END_TAG -> {
-                        val name = p.name
+                        val name = p.name.lowercase()
                         val value = text.toString().trim()
                         if (inItem) {
                             if (name == "item" || name == "entry") {
                                 inItem = false
-                                val audio = itemEnclosure
+                                val audio = itemAudio
                                 if (audio != null) {
-                                    val guid = item["guid"]?.takeIf { it.isNotEmpty() } ?: audio
-                                    val summary = item["description"] ?: item["itunes:summary"] ?: item["content:encoded"]
+                                    val guid = (item["guid"] ?: item["id"])?.takeIf { it.isNotEmpty() } ?: audio
+                                    val summary = item["description"] ?: item["itunes:summary"] ?: item["summary"] ?: item["content:encoded"] ?: item["content"]
                                     episodes += Episode(
                                         id = "$feedUrl#$guid",
                                         podcastFeed = feedUrl,
                                         podcastTitle = channelTitle,
-                                        title = item["title"] ?: "Avsnitt",
+                                        title = stripHtml(item["title"]) ?: "Avsnitt",
                                         summary = stripHtml(summary),
                                         audioUrl = audio,
-                                        pubDate = parseDate(item["pubDate"] ?: item["published"]),
+                                        pubDate = parseDate(item["pubdate"] ?: item["published"] ?: item["updated"] ?: item["dc:date"]),
                                         duration = parseDuration(item["itunes:duration"]),
                                         artworkUrl = itemImage,
                                     )
@@ -189,12 +267,14 @@ object FeedParser {
                             }
                         } else {
                             when (name) {
-                                "title" -> if (channelTitle.isEmpty() && !inImage) channelTitle = value
-                                "itunes:author" -> if (channelAuthor.isEmpty()) channelAuthor = value
-                                "description", "itunes:summary" -> if (channelSummary.isEmpty() && !inImage) channelSummary = value
-                                "url" -> if (inImage && channelImage == null && value.isNotEmpty()) channelImage = value
-                                "image" -> inImage = false
+                                "title" -> if (channelTitle.isEmpty() && !depthInImage) channelTitle = stripHtml(value) ?: ""
+                                "itunes:author", "author", "name" -> if (channelAuthor.isEmpty() && value.isNotEmpty()) channelAuthor = value
+                                "description", "itunes:summary", "subtitle" -> if (channelSummary.isEmpty() && !depthInImage) channelSummary = value
+                                "url" -> if (depthInImage && channelImage == null && value.isNotEmpty()) channelImage = value
+                                "logo", "icon" -> if (channelImage == null && value.startsWith("http")) channelImage = value
+                                "image" -> depthInImage = false
                             }
+                            if (name == "logo") depthInImage = false
                         }
                         text.setLength(0)
                     }
@@ -204,7 +284,7 @@ object FeedParser {
         } catch (e: Exception) {
             if (episodes.isEmpty()) throw e
         }
-        if (channelTitle.isEmpty() && episodes.isEmpty()) throw Exception("Inget podcastflöde hittades")
+        if (channelTitle.isEmpty() && episodes.isEmpty()) throw FeedException("Inget podcastflöde hittades")
 
         val title = channelTitle.ifEmpty { "Podcast" }
         val podcast = Podcast(
@@ -221,8 +301,8 @@ object FeedParser {
     private val formats = listOf(
         "EEE, dd MMM yyyy HH:mm:ss Z", "EEE, d MMM yyyy HH:mm:ss Z",
         "EEE, dd MMM yyyy HH:mm:ss zzz", "EEE, d MMM yyyy HH:mm:ss zzz",
-        "EEE, dd MMM yyyy HH:mm Z", "dd MMM yyyy HH:mm:ss Z",
-        "yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+        "EEE, dd MMM yyyy HH:mm Z", "dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy",
+        "yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd",
     )
 
     fun parseDate(s: String?): Long? {
@@ -231,6 +311,7 @@ object FeedParser {
             try {
                 val fmt = SimpleDateFormat(f, Locale.US)
                 fmt.isLenient = true
+                if (f.endsWith("'Z'")) fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
                 return fmt.parse(v)?.time ?: continue
             } catch (_: Exception) {
             }
@@ -240,7 +321,7 @@ object FeedParser {
 
     fun parseDuration(s: String?): Double? {
         val v = s?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val parts = v.split(":").mapNotNull { it.toDoubleOrNull() }
+        val parts = v.split(":").mapNotNull { it.trim().toDoubleOrNull() }
         if (parts.isEmpty()) return null
         val total = parts.fold(0.0) { acc, x -> acc * 60 + x }
         return if (total > 0) total else null

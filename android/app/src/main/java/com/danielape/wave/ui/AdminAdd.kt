@@ -61,12 +61,12 @@ fun AdminAddScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     val adding = remember { mutableStateListOf<String>() }
 
-    suspend fun addPodcast(p: Podcast, genre: String? = null) {
+    suspend fun addPodcast(p: Podcast, genre: String? = null, alreadyFetched: Boolean = false) {
         if (catalog.contains(p.feedUrl)) return
         adding += p.feedUrl
         try {
             // Hämtar flödet för att få beskrivning och bild, och för att kolla att det funkar
-            val full = runCatching { FeedParser.fetch(p.feedUrl).podcast }.getOrNull()
+            val full = if (alreadyFetched) p else runCatching { FeedParser.fetch(p.feedUrl).podcast }.getOrNull()
             val merged = (full ?: p).copy(
                 title = full?.title ?: p.title,
                 author = full?.author?.ifBlank { p.author } ?: p.author,
@@ -79,6 +79,22 @@ fun AdminAddScreen() {
             WaveApp.toast(e.message ?: "Kunde inte lägga till podden")
         } finally {
             adding.remove(p.feedUrl)
+        }
+    }
+
+    suspend fun fetchPreview() {
+        if (busy || rss.isBlank()) return
+        busy = true
+        error = null
+        preview = null
+        try {
+            preview = FeedParser.fetch(rss)
+        } catch (e: FeedParser.FeedException) {
+            error = e.message
+        } catch (e: Exception) {
+            error = "Kunde inte läsa flödet. Kontrollera länken."
+        } finally {
+            busy = false
         }
     }
 
@@ -153,23 +169,13 @@ fun AdminAddScreen() {
                         placeholder = { Text("https://exempel.se/feed.xml") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                         keyboardActions = KeyboardActions(onGo = {
-                            scope.launch {
-                                busy = true
-                                preview = runCatching { FeedParser.fetch(FeedParser.normalize(rss)) }.getOrNull()
-                                error = if (preview == null) "Hittade inget podcastflöde på länken." else null
-                                busy = false
-                            }
+                            scope.launch { fetchPreview() }
                         }),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(12.dp))
                     AccentButton("Hämta podden", Modifier.fillMaxWidth(), enabled = rss.isNotBlank(), loading = busy) {
-                        scope.launch {
-                            busy = true
-                            preview = runCatching { FeedParser.fetch(FeedParser.normalize(rss)) }.getOrNull()
-                            error = if (preview == null) "Hittade inget podcastflöde på länken." else null
-                            busy = false
-                        }
+                        scope.launch { fetchPreview() }
                     }
                     error?.let {
                         Spacer(Modifier.height(10.dp))
@@ -197,7 +203,7 @@ fun AdminAddScreen() {
                             "Lägg till i Athena", Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                             icon = Icons.Rounded.Add, loading = adding.contains(pr.podcast.feedUrl),
                         ) {
-                            scope.launch { addPodcast(pr.podcast) }
+                            scope.launch { addPodcast(pr.podcast, alreadyFetched = true) }
                         }
                     }
                 }

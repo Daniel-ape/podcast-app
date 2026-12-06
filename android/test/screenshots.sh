@@ -158,6 +158,13 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
   echo "Admin-inloggning testad" >> shots/krasch-logg.txt
 fi
 
+# --- Test av RSS-flöden (olika sorters länkar) ---
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -n $PKG/.ui.MainActivity --es feedtest "'https://feeds.simplecast.com/54nAGcIl|https://feeds.megaphone.fm/darknetdiaries|https://api.sr.se/api/rss/pod/3966|https://rss.acast.com/varvet|https://podcasts.apple.com/se/podcast/the-daily/id1200361736|https://lexfridman.com/feed/podcast/|https://feeds.npr.org/510289/podcast.xml|https://feeds.megaphone.fm/hubermanlab|feeds.simplecast.com/54nAGcIl|https://open.spotify.com/show/abc|https://example.com'"
+for i in $(seq 1 60); do sleep 3; adb logcat -d -s FeedTest | grep -q KLART && break; done
+adb logcat -d -s FeedTest:I > shots/rss-test.txt || true
+
 adb logcat -d -b crash > shots/krasch-logg.txt || true
 adb logcat -d AndroidRuntime:E '*:S' >> shots/krasch-logg.txt || true
 adb shell pidof $PKG && echo "Appen kör fortfarande" >> shots/krasch-logg.txt
