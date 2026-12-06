@@ -65,7 +65,7 @@ fun OnboardingScreen() {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(W.navy, W.bg, W.bg)))
+            .background(W.bg)
             .blockTouches()
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -82,24 +82,29 @@ fun OnboardingScreen() {
             Column(Modifier.fillMaxSize().padding(28.dp)) {
                 if (s == 0) {
                     Spacer(Modifier.weight(1f))
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
-                        contentDescription = "Athena",
-                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)),
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    Text("Välkommen till Athena", fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 38.sp)
-                    Spacer(Modifier.height(10.dp))
-                    Text("Dina poddar, samlade på ett ställe.", fontSize = 17.sp, color = W.secondary)
-                    Spacer(Modifier.height(32.dp))
-                    Feature(Icons.Rounded.Explore, "Hitta nya poddar", "Utforska och följ poddarna du gillar.")
-                    Feature(Icons.Rounded.Headphones, "Lyssna var du vill", "Fortsätt där du slutade, även med skärmen låst.")
-                    Feature(Icons.Rounded.Download, "Ladda ner", "Spara avsnitt och lyssna utan internet.")
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark),
+                            contentDescription = "Athena",
+                            modifier = Modifier.size(92.dp),
+                        )
+                        Spacer(Modifier.height(28.dp))
+                        Text("Athena", fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = W.accent2)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Utvalda poddar, samlade på ett ställe.", fontSize = 16.sp, color = W.secondary)
+                    }
                     Spacer(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+                        Feature(Icons.Rounded.Explore, "Utforska")
+                        Feature(Icons.Rounded.Headphones, "Fortsätt där\ndu slutade")
+                        Feature(Icons.Rounded.Download, "Lyssna\nutan nät")
+                    }
+                    Spacer(Modifier.height(36.dp))
                     AccentButton("Kom igång", Modifier.fillMaxWidth()) { step = 1 }
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Text("Vad heter du?", fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text("Vad heter du?", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = W.accent2)
                     Spacer(Modifier.height(8.dp))
                     Text("Namnet visas i din profil. Du kan ändra det när du vill.", fontSize = 15.sp, color = W.secondary)
                     Spacer(Modifier.height(24.dp))
@@ -120,15 +125,10 @@ fun OnboardingScreen() {
 }
 
 @Composable
-private fun Feature(icon: ImageVector, title: String, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(W.card2), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = W.accent)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(text, color = W.secondary, fontSize = 14.sp)
-        }
+private fun Feature(icon: ImageVector, text: String) {
+    Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = W.accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(text, color = W.secondary, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
     }
 }

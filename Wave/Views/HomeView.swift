@@ -210,12 +210,10 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image("Logo").resizable().scaledToFill()
-                .frame(width: 112, height: 112)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .shadow(color: Color(red: 0.46, green: 0.42, blue: 0.98).opacity(0.35), radius: 24, x: 0, y: 12)
-                .padding(.top, 28)
-                .padding(.bottom, 8)
+            Image("Mark").resizable().scaledToFit()
+                .frame(width: 72, height: 72)
+                .padding(.top, 32)
+                .padding(.bottom, 12)
                 .accessibilityHidden(true)
 
             Text("Välkommen till Athena")

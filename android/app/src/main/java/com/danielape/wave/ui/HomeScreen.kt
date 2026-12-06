@@ -197,9 +197,9 @@ private fun WelcomeCard() {
             .padding(24.dp),
     ) {
         androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
+            painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark),
             contentDescription = "Athena",
-            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
+            modifier = Modifier.size(56.dp),
         )
         Spacer(Modifier.height(14.dp))
         Text("Välkommen till Athena", fontSize = 24.sp, fontWeight = FontWeight.Black)

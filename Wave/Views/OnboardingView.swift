@@ -27,7 +27,7 @@ struct OnboardingView: View {
             .padding(.bottom, 22)
             .accessibilityHidden(true)
 
-            PrimaryButton(title: page == 0 ? "Fortsätt" : "Börja lyssna") {
+            PrimaryButton(title: page == 0 ? "Kom igång" : "Börja lyssna") {
                 if page == 0 {
                     withAnimation(.easeInOut(duration: 0.3)) { page = 1 }
                 } else {
@@ -48,79 +48,66 @@ struct OnboardingView: View {
     // MARK: Sida 1
 
     private var welcomePage: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 20)
-            Image("Logo")
+        VStack(spacing: 0) {
+            Spacer()
+            Image("Mark")
                 .resizable()
-                .scaledToFill()
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1))
+                .scaledToFit()
+                .frame(width: 92, height: 92)
                 .accessibilityHidden(true)
-
-            Text("Välkommen till")
-                .font(.title2.weight(.medium))
-                .foregroundStyle(Theme.secondary)
-                .padding(.top, 28)
             Text("Athena")
-                .font(.system(size: 46, weight: .bold, design: .serif))
+                .font(.system(size: 44, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.accent2)
+                .padding(.top, 28)
             Text("Utvalda poddar, samlade på ett ställe.")
-                .font(.body)
-                .foregroundStyle(Color.white.opacity(0.7))
-                .padding(.top, 8)
-
-            Rectangle()
-                .fill(Color.white.opacity(0.08))
-                .frame(height: 1)
-                .padding(.vertical, 30)
-
-            VStack(alignment: .leading, spacing: 24) {
-                FeatureRow(icon: "safari", title: "Utforska och följ",
-                           text: "Nya avsnitt hamnar direkt på startsidan.")
-                FeatureRow(icon: "play.circle", title: "Fortsätt där du slutade",
-                           text: "Athena kommer ihåg var du är i varje avsnitt.")
-                FeatureRow(icon: "arrow.down.circle", title: "Lyssna utan nät",
-                           text: "Ladda ner avsnitt och lyssna var du vill.")
+                .font(.callout)
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 10)
+            Spacer()
+            HStack(spacing: 28) {
+                MiniFeature(icon: "safari", text: "Utforska")
+                MiniFeature(icon: "play.circle", text: "Fortsätt där\ndu slutade")
+                MiniFeature(icon: "arrow.down.circle", text: "Lyssna\nutan nät")
             }
-            Spacer(minLength: 20)
+            .padding(.bottom, 36)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 28)
     }
 
     // MARK: Sida 2
 
     private var namePage: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 20)
+        VStack(spacing: 0) {
+            Spacer()
             Text("Vad heter du?")
-                .font(.system(size: 34, weight: .bold, design: .serif))
+                .font(.system(size: 30, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.accent2)
-            Text("Namnet visas i din profil. Du kan hoppa över och ändra det senare.")
-                .font(.body)
-                .foregroundStyle(Color.white.opacity(0.7))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-
-            TextField("", text: $name, prompt: Text("Ditt namn").foregroundStyle(Theme.secondary.opacity(0.7)))
+            Text("Visas i din profil. Du kan hoppa över.")
+                .font(.callout)
+                .foregroundStyle(Theme.secondary)
+                .padding(.top, 8)
+            TextField("", text: $name, prompt: Text("Ditt namn").foregroundStyle(Theme.secondary.opacity(0.6)))
                 .font(.title3)
+                .multilineTextAlignment(.center)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .focused($nameFocused)
                 .onSubmit { finish() }
-                .padding(.horizontal, 18)
-                .frame(height: 56)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(nameFocused ? Theme.accent : Color.white.opacity(0.1), lineWidth: 1))
-                .padding(.top, 28)
-            Spacer(minLength: 20)
-            Spacer(minLength: 20)
+                .padding(.vertical, 14)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(nameFocused ? Theme.accent : Color.white.opacity(0.15))
+                        .frame(height: 1)
+                }
+                .frame(maxWidth: 280)
+                .padding(.top, 36)
+            Spacer()
+            Spacer()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 28)
         .contentShape(Rectangle())
         .onTapGesture { nameFocused = false }
@@ -134,25 +121,22 @@ struct OnboardingView: View {
     }
 }
 
-private struct FeatureRow: View {
+private struct MiniFeature: View {
     let icon: String
-    let title: String
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 22, weight: .regular))
+                .font(.system(size: 20, weight: .light))
                 .foregroundStyle(Theme.accent)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize()
         }
+        .frame(width: 84)
         .accessibilityElement(children: .combine)
     }
 }
@@ -160,11 +144,7 @@ private struct FeatureRow: View {
 /// Stilla bakgrund: midnattsblått med ett svagt ljus uppifrån
 private struct OnboardingBackground: View {
     var body: some View {
-        ZStack {
-            Theme.bg
-            LinearGradient(colors: [Theme.navy, Theme.bg], startPoint: .top, endPoint: .center)
-        }
-        .ignoresSafeArea()
+        Theme.bg.ignoresSafeArea()
     }
 }
 
