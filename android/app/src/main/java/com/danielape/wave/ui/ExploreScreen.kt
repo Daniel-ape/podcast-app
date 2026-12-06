@@ -1,5 +1,22 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.SentimentSatisfied
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.AttachMoney
+import androidx.compose.material.icons.rounded.TheaterComedy
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -168,6 +185,17 @@ fun ExploreScreen() {
                         }
                     }
                 }
+                if (category == null && categories.size > 1) {
+                    item { SectionHeader("Kategorier") }
+                    items(categories.chunked(2), key = { "c" + it.joinToString() }) { pair ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { c ->
+                                CategoryCard(c, all.filter { Categories.name(it.category) == c }, Modifier.weight(1f)) { category = c }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
                 val list = category?.let { c -> all.filter { Categories.name(it.category) == c } } ?: all
                 item {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,4 +254,54 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
+}
+
+/** Kategorikort i Utforska: lugn marinblå yta, guldikon och några omslag (som på iPhone) */
+@Composable
+fun CategoryCard(name: String, pods: List<Podcast>, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Column(
+        modifier.height(104.dp).clip(shape).background(W.card)
+            .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+            .pressable(onClick = onClick).padding(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Box(
+                Modifier.size(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(W.accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(categoryIcon(name), null, tint = W.accent, modifier = Modifier.size(18.dp)) }
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                pods.take(3).forEach { p ->
+                    Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(W.card).padding(2.dp)) {
+                        Artwork(p.artworkUrl, 28.dp, 6.dp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 12.sp)
+    }
+}
+
+private fun categoryIcon(name: String): ImageVector = when (name) {
+    "True crime" -> Icons.Rounded.Search
+    "Humor" -> Icons.Rounded.SentimentSatisfied
+    "Nyheter" -> Icons.Rounded.Newspaper
+    "Sport" -> Icons.Rounded.SportsSoccer
+    "Historia", "Politik" -> Icons.Rounded.AccountBalance
+    "Samhälle" -> Icons.Rounded.Group
+    "Hälsa" -> Icons.Rounded.FavoriteBorder
+    "Teknik" -> Icons.Rounded.Memory
+    "Ekonomi" -> Icons.Rounded.AttachMoney
+    "Kultur" -> Icons.Rounded.TheaterComedy
+    "Lärande" -> Icons.Rounded.School
+    "Musik" -> Icons.Rounded.MusicNote
+    "Vetenskap" -> Icons.Rounded.Science
+    "Fritid" -> Icons.Rounded.WbSunny
+    "Familj" -> Icons.Rounded.FamilyRestroom
+    "TV och film" -> Icons.Rounded.Movie
+    "Fiktion" -> Icons.Rounded.MenuBook
+    else -> Icons.Rounded.GraphicEq
 }

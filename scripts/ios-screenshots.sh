@@ -38,6 +38,7 @@ shot onboarding0 12
 shot onboarding1 5
 shot home 25
 shot explore 15
+shot explore2 12
 shot library 15
 shot queue 15
 shot playing 25

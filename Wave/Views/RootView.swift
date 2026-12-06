@@ -114,7 +114,7 @@ extension RootView {
         await library.refreshAll()
         try? await Task.sleep(nanoseconds: 1_500_000_000)
         switch screen {
-        case "explore": tab = .search
+        case "explore", "explore2": tab = .search
         case "library": tab = .library
         case "queue":
             for e in library.latestEpisodes.prefix(3) { library.enqueue(e) }

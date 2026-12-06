@@ -61,6 +61,7 @@ struct SearchView: View {
                 }
                 .padding(.bottom, 20)
             }
+            .defaultScrollAnchor(Shot.screen == "explore2" ? .bottom : .top)
             .background(ScreenBackground())
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await catalog.load(syncing: library) }
@@ -148,25 +149,11 @@ struct SearchView: View {
                 SectionHeader("Kategorier")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(cats, id: \.self) { c in
-                        let style = Self.style(for: c)
+                        let pods = catalog.podcasts.filter { Theme.categoryName($0.category) == c }
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) { category = c }
                         } label: {
-                            ZStack(alignment: .topLeading) {
-                                LinearGradient(colors: [style.0, style.1], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                Image(systemName: style.2)
-                                    .font(.system(size: 48, weight: .light))
-                                    .foregroundStyle(.white.opacity(0.5))
-                                    .rotationEffect(.degrees(-12))
-                                    .offset(x: 6, y: 8)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                                Text(c)
-                                    .font(.headline.weight(.heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(13)
-                            }
-                            .frame(height: 88)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            CategoryCard(name: c, icon: Self.style(for: c).2, podcasts: pods)
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -201,12 +188,63 @@ struct SearchView: View {
         ("Hälsa", Color(red: 0.06, green: 0.48, blue: 0.48), Color(red: 0.18, green: 0.70, blue: 0.66), "heart.text.square"),
         ("Teknik", Color(red: 0.18, green: 0.24, blue: 0.62), Color(red: 0.33, green: 0.41, blue: 0.88), "cpu"),
         ("Ekonomi", Color(red: 0.48, green: 0.42, blue: 0.07), Color(red: 0.72, green: 0.62, blue: 0.13), "dollarsign.circle"),
-        ("Kultur", Color(red: 0.62, green: 0.18, blue: 0.48), Color(red: 0.85, green: 0.33, blue: 0.62), "theatermasks")
+        ("Kultur", Color(red: 0.62, green: 0.18, blue: 0.48), Color(red: 0.85, green: 0.33, blue: 0.62), "theatermasks"),
+        ("Lärande", .clear, .clear, "graduationcap"),
+        ("Musik", .clear, .clear, "music.note"),
+        ("Vetenskap", .clear, .clear, "flask"),
+        ("Fritid", .clear, .clear, "sun.max"),
+        ("Familj", .clear, .clear, "figure.2.and.child.holdinghands"),
+        ("TV och film", .clear, .clear, "film"),
+        ("Livsåskådning", .clear, .clear, "sparkles"),
+        ("Fiktion", .clear, .clear, "book"),
+        ("Politik", .clear, .clear, "building.columns")
     ]
 
     static func style(for category: String) -> (Color, Color, String) {
         if let s = browseCategories.first(where: { $0.0 == category }) { return (s.1, s.2, s.3) }
         return (Color(red: 0.23, green: 0.21, blue: 0.33), Color(red: 0.35, green: 0.33, blue: 0.50), "waveform")
+    }
+}
+
+/// Kategorikort i Utforska: lugn marinblå yta, guldikon och några omslag
+struct CategoryCard: View {
+    let name: String
+    let icon: String
+    let podcasts: [Podcast]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 34, height: 34)
+                    .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Spacer(minLength: 4)
+                HStack(spacing: -10) {
+                    ForEach(Array(podcasts.prefix(3).enumerated()), id: \.offset) { _, p in
+                        Artwork(url: p.artworkURL, size: 30, radius: 7)
+                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.card, lineWidth: 2))
+                    }
+                }
+            }
+            Spacer(minLength: 10)
+            Text(name)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Text(podcasts.count == 1 ? "1 podd" : "\(podcasts.count) poddar")
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+                .padding(.top, 1)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 104)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

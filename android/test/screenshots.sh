@@ -72,6 +72,10 @@ tap "Börja lyssna"
 shot 03-hem-tom 3
 tap "Utforska" last
 shot 04-utforska 8
+adb shell input swipe 540 1900 540 700 400; sleep 2
+shot 04b-kategorier 2
+adb shell input swipe 540 700 540 1900 400; sleep 1
+adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Hänt På Restaurang"
 shot 05-podd 8
 tap "Följ"
