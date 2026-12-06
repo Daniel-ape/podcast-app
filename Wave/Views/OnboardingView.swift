@@ -27,11 +27,26 @@ struct OnboardingView: View {
             .padding(.bottom, 22)
             .accessibilityHidden(true)
 
-            PrimaryButton(title: page == 0 ? "Kom igång" : "Börja lyssna") {
+            Group {
                 if page == 0 {
-                    withAnimation(.easeInOut(duration: 0.3)) { page = 1 }
+                    // Konton kommer senare – knapparna syns men går inte att trycka på än
+                    VStack(spacing: 10) {
+                        SoonButton(title: "Skapa konto", filled: true)
+                        SoonButton(title: "Logga in", filled: false)
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.3)) { page = 1 }
+                        } label: {
+                            Text("Fortsätt utan konto")
+                                .font(.headline)
+                                .foregroundStyle(Theme.accent2)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 48)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressableStyle())
+                    }
                 } else {
-                    finish()
+                    PrimaryButton(title: "Börja lyssna") { finish() }
                 }
             }
             .padding(.horizontal, 24)
@@ -255,5 +270,34 @@ private struct WelcomeGrid: View {
             .frame(width: 88, height: 88)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+    }
+}
+
+/// Knapp för något som inte finns än: syns, men är avstängd och märkt "Kommer snart"
+private struct SoonButton: View {
+    let title: String
+    let filled: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(.headline)
+            Text("Kommer snart")
+                .font(.caption2.weight(.bold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Color.white.opacity(0.12), in: Capsule())
+        }
+        .foregroundStyle(filled ? Theme.onAccent.opacity(0.75) : Color.white.opacity(0.45))
+        .frame(maxWidth: .infinity)
+        .frame(height: 52)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(filled ? Theme.accent.opacity(0.45) : Color.white.opacity(0.04))
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.white.opacity(filled ? 0 : 0.12), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title), kommer snart")
+        .accessibilityAddTraits(.isStaticText)
     }
 }

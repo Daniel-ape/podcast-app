@@ -66,7 +66,7 @@ adb logcat -c
 adb shell am start -n $PKG/.ui.MainActivity
 sleep 1.2; adb exec-out screencap -p > shots/00-uppstart.png
 shot 01-valkommen 8
-tap "Kom igång"
+tap "Fortsätt utan konto"
 shot 02-namn
 tap "Börja lyssna"
 shot 03-hem-tom 3

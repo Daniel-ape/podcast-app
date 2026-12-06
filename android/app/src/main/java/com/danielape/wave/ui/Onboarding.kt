@@ -8,6 +8,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -124,7 +129,17 @@ fun OnboardingScreen() {
                     Spacer(Modifier.weight(1f))
                     Dots(0)
                     Spacer(Modifier.height(22.dp))
-                    AccentButton("Kom igång", Modifier.fillMaxWidth()) { step = 1 }
+                    // Konton kommer senare – knapparna syns men går inte att trycka på än
+                    SoonButton("Skapa konto", filled = true)
+                    Spacer(Modifier.height(10.dp))
+                    SoonButton("Logga in", filled = false)
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).pressable { step = 1 },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Fortsätt utan konto", color = W.accent2, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    }
                 } else {
                     Spacer(Modifier.weight(1f))
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -237,5 +252,27 @@ private fun WelcomeGrid(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+/** Knapp för något som inte finns än: syns, men är avstängd och märkt "Kommer snart" */
+@Composable
+private fun SoonButton(text: String, filled: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().height(50.dp).clip(CircleShape)
+            .background(if (filled) W.accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.04f))
+            .border(1.dp, Color.White.copy(alpha = if (filled) 0f else 0.12f), CircleShape)
+            .semantics(mergeDescendants = true) { contentDescription = "$text, kommer snart" },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val c = if (filled) W.onAccent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.45f)
+        Text(text, color = c, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Kommer snart", color = c, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+            modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        )
     }
 }
