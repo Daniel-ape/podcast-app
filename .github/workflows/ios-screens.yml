@@ -1,0 +1,25 @@
+name: iPhone-skärmbilder
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Bygg appar"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  screens:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ta skärmbilder i simulatorn
+        run: bash scripts/ios-screenshots.sh
+      - name: Lägg upp skärmbilderna
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: screenshots-ios
+          name: iPhone-skärmbilder
+          files: shots-ios/*
+          make_latest: false

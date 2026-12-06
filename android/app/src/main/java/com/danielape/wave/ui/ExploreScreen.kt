@@ -86,9 +86,9 @@ fun FollowButton(p: Podcast, compact: Boolean = false) {
             .padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, null, tint = if (following) Color.White else W.onAccent, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
-        Text(if (following) "Följer" else "Följ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(if (following) "Följer" else "Följ", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (following) Color.White else W.onAccent)
     }
 }
 

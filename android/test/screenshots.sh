@@ -4,10 +4,32 @@ set -x
 mkdir -p shots
 PKG=com.danielape.wave
 
-shot() { sleep "${2:-2}"; adb exec-out screencap -p > "shots/$1.png"; }
+# Emulatorn visar ibland "Pixel Launcher isn't responding" – tryck bort den
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/anr.xml >/dev/null 2>&1
+  adb pull /sdcard/anr.xml anr.xml >/dev/null 2>&1
+  pos=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+try:
+    nodes = list(ET.parse('anr.xml').iter('node'))
+except Exception:
+    nodes = []
+if any("isn't responding" in (n.get('text') or '') for n in nodes):
+    for n in nodes:
+        if (n.get('text') or '') in ('Wait', 'Vänta'):
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+PY
+)
+  if [ -n "$pos" ]; then adb shell input tap $pos; echo "stängde ANR-ruta"; sleep 2; fi
+}
+
+shot() { sleep "${2:-2}"; dismiss_anr; adb exec-out screencap -p > "shots/$1.png"; }
 
 # Trycker på ett element som har en viss text eller beskrivning (sista träffen om $2=last)
 tap() {
+  dismiss_anr
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
   pos=$(python3 - "$1" "${2:-first}" <<'PY'
@@ -34,6 +56,10 @@ type_text() {
   sleep 1
 }
 
+# Låt emulatorn starta klart och stäng av hemskärmsappen som ofta hänger sig
+sleep 20
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+adb shell settings put global hide_error_dialogs 1 || true
 adb install -r Wave.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb logcat -c

@@ -127,11 +127,12 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 20)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .refreshable { await library.refreshAll() }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
             .task { await library.refreshAll() }
+            .onReceive(NotificationCenter.default.publisher(for: Shot.openSettings)) { _ in showSettings = true }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(library)
@@ -217,7 +218,7 @@ struct WelcomeView: View {
                 .padding(.bottom, 8)
                 .accessibilityHidden(true)
 
-            Text("Välkommen till Audiva")
+            Text("Välkommen till Athena")
                 .font(.title2.weight(.heavy))
             Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.")
                 .font(.subheadline)
@@ -228,7 +229,7 @@ struct WelcomeView: View {
             Button(action: onExplore) {
                 Label("Utforska poddar", systemImage: "safari")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 24)
                     .frame(height: 50)
                     .background(Theme.accent, in: Capsule())

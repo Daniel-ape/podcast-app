@@ -60,7 +60,7 @@ struct SearchView: View {
                 }
                 .padding(.bottom, 20)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
@@ -81,7 +81,7 @@ struct SearchView: View {
         case .noBackend where catalog.podcasts.isEmpty:
             EmptyState(icon: "safari", title: "Inga poddar än", text: "Appen är inte kopplad till databasen ännu.")
         case .loading where catalog.podcasts.isEmpty:
-            SectionHeader("Nytt i Audiva")
+            SectionHeader("Nytt i Athena")
             SkeletonRows(count: 5)
         case .error where catalog.podcasts.isEmpty:
             EmptyState(icon: "wifi.exclamationmark", title: "Kunde inte hämta poddarna",
@@ -130,7 +130,7 @@ struct SearchView: View {
         }
 
         if category == nil {
-            SectionHeader("Nytt i Audiva")
+            SectionHeader("Nytt i Athena")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(Array(catalog.podcasts.prefix(10))) { p in

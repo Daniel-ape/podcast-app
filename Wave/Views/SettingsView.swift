@@ -10,16 +10,16 @@ struct ProfileAvatar: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.91), Theme.accent],
+            Circle().fill(LinearGradient(colors: [Theme.deep, Theme.accent2],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
             if let first = name.trimmingCharacters(in: .whitespaces).first {
                 Text(String(first).uppercased())
                     .font(.system(size: size * 0.42, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onAccent)
             } else {
                 Image(systemName: "person.fill")
                     .font(.system(size: size * 0.42, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onAccent)
             }
         }
         .frame(width: size, height: size)
@@ -39,7 +39,7 @@ struct AirPlayButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let v = AVRoutePickerView()
         v.tintColor = .white
-        v.activeTintColor = UIColor(red: 1.0, green: 0.36, blue: 0.525, alpha: 1)
+        v.activeTintColor = UIColor(Theme.accent)
         v.prioritizesVideoDevices = false
         return v
     }
@@ -181,7 +181,7 @@ struct SettingsView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 1) {
                                 Label("Logga in som admin", systemImage: "checkmark.shield")
-                                Text("Bara för den som sköter poddarna i Audiva").font(.footnote).foregroundStyle(Theme.secondary)
+                                Text("Bara för den som sköter poddarna i Athena").font(.footnote).foregroundStyle(Theme.secondary)
                             }
                         }
                     }
@@ -201,7 +201,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("Audiva 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
+                    Text("Athena 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                         .multilineTextAlignment(.center)
@@ -211,7 +211,7 @@ struct SettingsView: View {
             }
             .tint(Theme.accent)
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("Profil")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

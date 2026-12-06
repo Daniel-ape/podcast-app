@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Bygger appen för iPhone-simulatorn, öppnar varje skärm och tar en skärmbild.
+set -x
+mkdir -p shots-ios
+
+brew install xcodegen >/dev/null
+xcodegen generate
+set -o pipefail
+xcodebuild -project Wave.xcodeproj -target Wave -configuration Debug -sdk iphonesimulator \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build 2>&1 \
+  | grep -E "error:|BUILD" || true
+APP=build/Debug-iphonesimulator/Wave.app
+test -f "$APP/Wave" || { echo "Bygget misslyckades"; exit 1; }
+
+# Välj en iPhone-simulator (helst en Pro-modell)
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
+pick = next((d for d in reversed(devs) if "Pro" in d["name"] and "Max" not in d["name"]), devs[-1] if devs else None)
+print(pick["udid"] if pick else "")')
+echo "Simulator: $UDID"
+xcrun simctl boot "$UDID" || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl ui "$UDID" appearance dark || true
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$UDID" "$APP"
+BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+
+shot() {
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$BUNDLE" -shot "$1"
+  sleep "$2"
+  xcrun simctl io "$UDID" screenshot "shots-ios/$1.png"
+}
+
+shot onboarding0 6
+shot onboarding1 5
+shot onboarding2 5
+shot onboarding3 4
+shot home 25
+shot explore 15
+shot library 15
+shot queue 15
+shot playing 25
+shot player 25
+shot settings 18
+ls -la shots-ios

@@ -65,7 +65,7 @@ fun OnboardingScreen() {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF2A1020), W.bg, W.bg)))
+            .background(Brush.verticalGradient(listOf(W.navy, W.bg, W.bg)))
             .blockTouches()
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -84,11 +84,11 @@ fun OnboardingScreen() {
                     Spacer(Modifier.weight(1f))
                     androidx.compose.foundation.Image(
                         painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
-                        contentDescription = "Audiva",
+                        contentDescription = "Athena",
                         modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)),
                     )
                     Spacer(Modifier.height(24.dp))
-                    Text("Välkommen till Audiva", fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 38.sp)
+                    Text("Välkommen till Athena", fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 38.sp)
                     Spacer(Modifier.height(10.dp))
                     Text("Dina poddar, samlade på ett ställe.", fontSize = 17.sp, color = W.secondary)
                     Spacer(Modifier.height(32.dp))

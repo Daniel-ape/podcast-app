@@ -341,7 +341,7 @@ final class Library: ObservableObject {
         }
         let body = subscriptions.map { "<outline type=\"rss\" text=\"\(x($0.title))\" title=\"\(x($0.title))\" xmlUrl=\"\(x($0.feedURL))\"/>" }
             .joined(separator: "\n")
-        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\"><head><title>Audiva-prenumerationer</title></head><body>\n\(body)\n</body></opml>"
+        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\"><head><title>Athena-prenumerationer</title></head><body>\n\(body)\n</body></opml>"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("wave-poddar.opml")
         do {
             try xml.data(using: .utf8)?.write(to: url, options: .atomic)

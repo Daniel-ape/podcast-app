@@ -54,7 +54,7 @@ struct PodcastView: View {
                                 } label: {
                                     Label("Spela senaste", systemImage: "play.fill")
                                         .font(.subheadline.weight(.bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.onAccent)
                                         .padding(.horizontal, 18)
                                         .frame(height: 44)
                                         .background(Theme.accent, in: Capsule())
@@ -175,7 +175,7 @@ struct PodcastView: View {
         .refreshable { await load() }
         .task { await load() }
         .sensoryFeedback(.success, trigger: subscribed)
-        .confirmationDialog("Ta bort \(info.title) från Audiva?", isPresented: $confirmRemove, titleVisibility: .visible) {
+        .confirmationDialog("Ta bort \(info.title) från Athena?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Ta bort", role: .destructive) {
                 Task {
                     if let p = catalog.podcasts.first(where: { $0.feedURL == podcast.feedURL }) {
@@ -223,7 +223,7 @@ struct PodcastView: View {
                         Button(role: .destructive) {
                             confirmRemove = true
                         } label: {
-                            Label("Ta bort från Audiva (admin)", systemImage: "trash")
+                            Label("Ta bort från Athena (admin)", systemImage: "trash")
                         }
                     }
                 } label: {
@@ -281,7 +281,7 @@ struct EpisodeView: View {
                                 Label(playing ? "Pausa" : (library.position(for: episode) > 10 ? "Fortsätt" : "Spela"),
                                       systemImage: playing ? "pause.fill" : "play.fill")
                                     .font(.headline)
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.onAccent)
                                     .frame(minWidth: 170)
                                     .frame(height: 50)
                                     .background(Theme.accent, in: Capsule())

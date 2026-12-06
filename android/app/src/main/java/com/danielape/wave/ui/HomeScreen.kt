@@ -114,7 +114,7 @@ fun HomeScreen() {
                                 Artwork(p.artworkUrl, 110.dp, 14.dp)
                                 if (n > 0) {
                                     Text(
-                                        "$n ny${if (n > 1) "a" else ""}", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                        "$n ny${if (n > 1) "a" else ""}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.onAccent,
                                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
                                             .clip(RoundedCornerShape(50)).background(W.accent)
                                             .padding(horizontal = 7.dp, vertical = 2.dp),
@@ -191,18 +191,18 @@ private fun WelcomeCard() {
             .clip(RoundedCornerShape(22.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(W.accent.copy(alpha = 0.35f), Color(0xFF8E5CFF).copy(alpha = 0.25f), W.card),
+                    listOf(W.accent.copy(alpha = 0.28f), W.navy, W.card),
                 ),
             )
             .padding(24.dp),
     ) {
         androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.logo),
-            contentDescription = "Audiva",
+            contentDescription = "Athena",
             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
         )
         Spacer(Modifier.height(14.dp))
-        Text("Välkommen till Audiva", fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text("Välkommen till Athena", fontSize = 24.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(6.dp))
         Text(
             "Följ poddarna du gillar så fylls startsidan med nya avsnitt.",

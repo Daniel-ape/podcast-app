@@ -7,6 +7,10 @@ struct WaveApp: App {
     @StateObject private var catalog = CatalogService()
 
     init() {
+        if Shot.isActive {
+            UserDefaults.standard.set(Shot.onboardingPage == nil, forKey: "onboarded")
+            if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
+        }
         let lib = Library()
         _library = StateObject(wrappedValue: lib)
         _player = StateObject(wrappedValue: Player(library: lib))

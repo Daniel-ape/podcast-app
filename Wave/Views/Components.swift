@@ -20,7 +20,7 @@ struct Artwork: View {
             .overlay {
                 RemoteImage(url: url, maxPixel: max(120, (size ?? 300) * 3)) {
                     ZStack {
-                        LinearGradient(colors: [Color(red: 0.42, green: 0.29, blue: 0.91), Theme.accent],
+                        LinearGradient(colors: [Theme.deep, Theme.accent2],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                         Image(systemName: "waveform")
                             .font(.system(size: 22, weight: .semibold))
@@ -231,7 +231,7 @@ struct RoundPlayButton: View {
                 Image(systemName: played ? "checkmark" : (playing ? "pause.fill" : "play.fill"))
                     .contentTransition(.symbolEffect(.replace))
                     .font(.system(size: size * 0.36, weight: .bold))
-                    .foregroundStyle(white ? Theme.bg : (played ? Theme.secondary : Color.white))
+                    .foregroundStyle(white ? Theme.bg : (played ? Theme.secondary : (playing ? Theme.onAccent : Color.white)))
             }
             .frame(width: size, height: size)
         }
@@ -430,7 +430,7 @@ struct PodcastTile: View {
                     if let badge {
                         Text(badge)
                             .font(.caption2.weight(.heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(Theme.accent, in: Capsule())

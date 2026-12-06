@@ -26,11 +26,17 @@ struct Episode: Codable, Identifiable, Hashable {
 }
 
 enum Theme {
-    static let accent = Color(red: 1.0, green: 0.36, blue: 0.525)
-    static let bg = Color(red: 0.043, green: 0.043, blue: 0.063)
-    static let card = Color(red: 0.090, green: 0.086, blue: 0.118)
-    static let card2 = Color(red: 0.122, green: 0.118, blue: 0.157)
-    static let secondary = Color(red: 0.61, green: 0.60, blue: 0.66)
+    // Athenas färger, tagna från logon: guld på midnattsblått
+    static let accent = Color(red: 0.788, green: 0.698, blue: 0.486)    // #C9B27C guld
+    static let accent2 = Color(red: 0.945, green: 0.890, blue: 0.722)   // #F1E3B8 ljust guld
+    static let deep = Color(red: 0.620, green: 0.525, blue: 0.314)      // #9E8650 mörkt guld
+    static let navy = Color(red: 0.043, green: 0.086, blue: 0.200)      // #0B1633 logons bakgrund
+    static let onAccent = Color(red: 0.043, green: 0.063, blue: 0.140)  // mörk text på guld
+    static let bg = Color(red: 0.020, green: 0.035, blue: 0.086)        // djup midnattsblå
+    static let card = Color(red: 0.055, green: 0.082, blue: 0.165)
+    static let card2 = Color(red: 0.090, green: 0.122, blue: 0.220)
+    static let secondary = Color(red: 0.62, green: 0.66, blue: 0.76)
+    static let brand = LinearGradient(colors: [accent2, accent, deep], startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static let categoryNames: [String: String] = [
         "True Crime": "True crime", "Comedy": "Humor", "Sports": "Sport", "News": "Nyheter",

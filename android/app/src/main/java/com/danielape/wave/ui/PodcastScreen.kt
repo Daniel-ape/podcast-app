@@ -108,7 +108,7 @@ fun PodcastScreen(initial: Podcast) {
                                 DropdownMenuItem(text = { Text("Hoppa över intro…") }, onClick = { menu = false; introDialog = true })
                                 if (catalog.isAdmin && catalog.contains(p.feedUrl)) {
                                     DropdownMenuItem(
-                                        text = { Text("Ta bort från Audiva", color = W.accent) },
+                                        text = { Text("Ta bort från Athena", color = W.accent) },
                                         onClick = { menu = false; confirmRemove = true },
                                     )
                                 }

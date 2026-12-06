@@ -66,11 +66,17 @@ import com.danielape.wave.dayLabel
 import com.danielape.wave.shortDuration
 
 object W {
-    val accent = Color(0xFFFF5C86)
-    val bg = Color(0xFF0B0B10)
-    val card = Color(0xFF17161E)
-    val card2 = Color(0xFF1F1E28)
-    val secondary = Color(0xFF9C99A8)
+    // Athena: guld på midnattsblått, från logon
+    val accent = Color(0xFFC9B27C)
+    val accent2 = Color(0xFFF1E3B8)
+    val deep = Color(0xFF9E8650)
+    val navy = Color(0xFF0B1633)
+    val onAccent = Color(0xFF0B1024)
+    val bg = Color(0xFF050916)
+    val card = Color(0xFF0E152A)
+    val card2 = Color(0xFF171F38)
+    val secondary = Color(0xFF9EA8C2)
+    val gold = androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent2, accent, deep))
     val line = Color(0x14FFFFFF)
 }
 
@@ -79,7 +85,7 @@ fun WaveTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = W.accent,
-            onPrimary = Color.White,
+            onPrimary = onAccent,
             background = W.bg,
             surface = W.card,
             surfaceVariant = W.card2,
@@ -161,20 +167,20 @@ fun AccentButton(text: String, modifier: Modifier = Modifier, icon: ImageVector?
     Row(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) W.accent else W.card2)
+            .background(if (enabled) W.gold else androidx.compose.ui.graphics.SolidColor(W.card2))
             .pressable(enabled = enabled && !loading, haptic = true, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(18.dp), color = W.onAccent, strokeWidth = 2.dp)
         } else {
             if (icon != null) {
-                Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = if (enabled) W.onAccent else W.secondary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, fontWeight = FontWeight.Bold, color = if (enabled) Color.White else W.secondary)
+            Text(text, fontWeight = FontWeight.Bold, color = if (enabled) W.onAccent else W.secondary)
         }
     }
 }
@@ -220,7 +226,7 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp) {
         if (fraction > 0f && !played) {
             Canvas(Modifier.fillMaxSize().padding(2.dp)) {
                 drawArc(
-                    color = if (playing) Color.White else W.accent,
+                    color = if (playing) W.onAccent else W.accent,
                     startAngle = -90f, sweepAngle = 360f * fraction, useCenter = false,
                     style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
                 )
@@ -228,7 +234,7 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp) {
         }
         Icon(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Spela",
-            tint = Color.White, modifier = Modifier.size(size * 0.5f),
+            tint = if (playing) W.onAccent else Color.White, modifier = Modifier.size(size * 0.5f),
         )
     }
 }
@@ -370,14 +376,14 @@ fun ProfileAvatar(size: Dp = 36.dp, onClick: (() -> Unit)? = null) {
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(W.accent, Color(0xFF8E5CFF))))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(W.accent2, W.deep)))
             .then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (letter.isNotEmpty()) {
-            Text(letter, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.42f).sp, color = Color.White)
+            Text(letter, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.42f).sp, color = W.onAccent)
         } else {
-            Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(size * 0.55f))
+            Icon(Icons.Rounded.Person, null, tint = W.onAccent, modifier = Modifier.size(size * 0.55f))
         }
     }
 }

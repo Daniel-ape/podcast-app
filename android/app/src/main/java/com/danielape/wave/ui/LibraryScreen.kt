@@ -119,7 +119,7 @@ private fun PodsList() {
                 }
                 if (n > 0) {
                     Text(
-                        "$n ny${if (n > 1) "a" else ""}", fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        "$n ny${if (n > 1) "a" else ""}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = W.onAccent,
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(W.accent).padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }

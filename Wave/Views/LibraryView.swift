@@ -94,7 +94,7 @@ struct LibraryView: View {
                 }
                 .padding(.bottom, 20)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
             .navigationDestination(for: LibraryRoute.self) { _ in DownloadsView() }

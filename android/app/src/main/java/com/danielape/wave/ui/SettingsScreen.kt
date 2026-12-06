@@ -161,13 +161,13 @@ fun SettingsScreen() {
                     SettingRow("Hantera poddar", sub = catalog.adminEmail, onClick = { Nav.push(Route.Admin) })
                     SettingRow("Logga ut", color = W.accent, onClick = { catalog.logout(); WaveApp.toast("Utloggad") })
                 } else {
-                    SettingRow("Logga in som admin", sub = "Bara för den som sköter poddarna i Audiva", onClick = { Nav.push(Route.Login) })
+                    SettingRow("Logga in som admin", sub = "Bara för den som sköter poddarna i Athena", onClick = { Nav.push(Route.Login) })
                 }
             }
         }
         item {
             Text(
-                "Audiva för Android\nDet du följer och lyssnar på sparas bara på den här telefonen.",
+                "Athena för Android\nDet du följer och lyssnar på sparas bara på den här telefonen.",
                 color = W.secondary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(24.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
@@ -333,7 +333,7 @@ fun AdminScreen() {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("${catalog.podcasts.size}", fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    Text("poddar i Audiva · ${catalog.adminEmail}", color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("poddar i Athena · ${catalog.adminEmail}", color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -343,7 +343,7 @@ fun AdminScreen() {
             }
         }
         item {
-            Text("Poddar i Audiva – alla användare ser dessa", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            Text("Poddar i Athena – alla användare ser dessa", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         }
         if (catalog.podcasts.isEmpty()) {
             item { EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.") }

@@ -46,6 +46,7 @@ struct RootView: View {
         .task {
             await catalog.load(syncing: library)
             await catalog.checkAdmin()
+            await prepareScreenshot()
         }
         .fullScreenCover(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } })) {
             OnboardingView {
@@ -77,6 +78,34 @@ struct RootView: View {
 }
 
 extension RootView {
+    /// Ställer in appen för en skärmbild (bara när den startas med -shot)
+    func prepareScreenshot() async {
+        guard let screen = Shot.screen, Shot.onboardingPage == nil else { return }
+        for p in catalog.podcasts where !library.isSubscribed(p) {
+            library.toggleSubscription(p)
+        }
+        await library.refreshAll()
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        switch screen {
+        case "explore": tab = .search
+        case "library": tab = .library
+        case "queue":
+            for e in library.latestEpisodes.prefix(3) { library.enqueue(e) }
+            libSegment = .queue
+            tab = .library
+        case "playing", "player":
+            if let e = library.latestEpisodes.first {
+                player.play(e)
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                player.pause()
+                if screen == "player" { showPlayer = true }
+            }
+        case "settings":
+            NotificationCenter.default.post(name: Shot.openSettings, object: nil)
+        default: break
+        }
+    }
+
     /// Appens flikar. På iOS 26 och senare blir flikraden och miniaspelaren Liquid Glass automatiskt.
     @ViewBuilder
     var tabs: some View {

@@ -21,3 +21,17 @@ extension View {
         }
     }
 }
+
+/// Bakgrund för huvudsidorna: midnattsblått med ett svagt sken uppifrån, som i logon
+struct ScreenBackground: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            Theme.bg
+            RadialGradient(colors: [Color(red: 0.10, green: 0.20, blue: 0.46).opacity(0.55), .clear],
+                           center: .topLeading, startRadius: 10, endRadius: 520)
+            RadialGradient(colors: [Theme.accent.opacity(0.10), .clear],
+                           center: .topTrailing, startRadius: 10, endRadius: 360)
+        }
+        .ignoresSafeArea()
+    }
+}

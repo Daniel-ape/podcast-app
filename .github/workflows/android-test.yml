@@ -26,6 +26,9 @@ jobs:
 
       - name: Kör i emulator och ta skärmbilder
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         with:
           api-level: 34
           target: google_apis
