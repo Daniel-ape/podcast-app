@@ -208,6 +208,58 @@ final class CatalogService: ObservableObject {
         }
     }
 
+    struct OPMLImportResult {
+        var total = 0
+        var added = 0
+        var existed = 0
+        var failed: [String] = []
+    }
+
+    /// Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar flera flöden samtidigt.
+    func importOPML(_ data: Data, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
+        guard await validToken() != nil else { throw LoginError.notAdmin }
+        var seen = Set<String>()
+        let found = OPMLParser.parse(data)
+            .map { (title: $0.0, feed: FeedParser.normalize($0.1)) }
+            .filter { seen.insert($0.feed.lowercased()).inserted }
+        var result = OPMLImportResult(total: found.count)
+        let todo = found.filter { !contains($0.feed) }
+        result.existed = found.count - todo.count
+        var done = 0
+        progress(0, todo.count)
+        var index = 0
+        while index < todo.count {
+            let chunk = Array(todo[index..<min(index + 4, todo.count)])
+            index += chunk.count
+            let fetched = await withTaskGroup(of: (String, Podcast?).self) { group in
+                for item in chunk {
+                    group.addTask {
+                        let r = try? await FeedParser.fetch(feedURL: item.feed)
+                        return (item.title, r?.podcast)
+                    }
+                }
+                var out: [(String, Podcast?)] = []
+                for await r in group { out.append(r) }
+                return out
+            }
+            for (title, pod) in fetched {
+                if let pod {
+                    do {
+                        if !contains(pod.feedURL) { try await add(pod) }
+                        result.added += 1
+                    } catch {
+                        if "\(error)".contains("duplicate") { result.existed += 1 } else { result.failed.append(title) }
+                    }
+                } else {
+                    result.failed.append(title)
+                }
+                done += 1
+                progress(done, todo.count)
+            }
+        }
+        return result
+    }
+
     func remove(_ p: Podcast, library: Library) async throws {
         guard let token = await validToken(), let id = p.catalogID else { throw LoginError.notAdmin }
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import CryptoKit
+import UniformTypeIdentifiers
 
 struct LibraryStore: Codable {
     var subscriptions: [Podcast] = []
@@ -333,39 +334,15 @@ final class Library: ObservableObject {
         save()
     }
 
-    /// Skapar en OPML-fil med alla prenumerationer och returnerar dess adress
-    func exportOPML() -> URL? {
+    /// OPML-text med alla poddar man följer (för att flytta till en annan app)
+    func opmlString() -> String {
         func x(_ s: String) -> String {
             s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
         }
-        let body = subscriptions.map { "<outline type=\"rss\" text=\"\(x($0.title))\" title=\"\(x($0.title))\" xmlUrl=\"\(x($0.feedURL))\"/>" }
+        let body = subscriptions.map { "    <outline type=\"rss\" text=\"\(x($0.title))\" title=\"\(x($0.title))\" xmlUrl=\"\(x($0.feedURL))\"/>" }
             .joined(separator: "\n")
-        let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\"><head><title>Athena-prenumerationer</title></head><body>\n\(body)\n</body></opml>"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wave-poddar.opml")
-        do {
-            try xml.data(using: .utf8)?.write(to: url, options: .atomic)
-            return url
-        } catch {
-            return nil
-        }
-    }
-
-    /// Läser en OPML-fil och prenumererar på poddarna i den. Returnerar antal nya.
-    func importOPML(from url: URL) async -> Int {
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else { return 0 }
-        let found = OPMLParser.parse(data)
-        var added: [Podcast] = []
-        for (title, feed) in found where !subscriptions.contains(where: { $0.feedURL == feed }) {
-            let p = Podcast(feedURL: feed, title: title, author: "", artworkURL: nil, summary: nil)
-            subscriptions.append(p)
-            added.append(p)
-        }
-        save()
-        for p in added { await refresh(p) }
-        return added.count
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head><title>Athena – mina poddar</title></head>\n  <body>\n\(body)\n  </body>\n</opml>\n"
     }
 
     // MARK: Nedladdningar
@@ -410,6 +387,19 @@ final class Library: ObservableObject {
         try? FileManager.default.removeItem(at: Library.fileURL(for: e))
         downloads.removeAll { $0.id == e.id }
         save()
+    }
+}
+
+/// En OPML-fil som kan delas (Dela-menyn: spara i Filer, skicka osv.)
+struct OPMLDocument: Transferable {
+    let xml: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .xml) { doc in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Athena-poddar.opml")
+            try Data(doc.xml.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
     }
 }
 

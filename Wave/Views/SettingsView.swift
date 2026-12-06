@@ -155,6 +155,16 @@ struct SettingsView: View {
                             if library.isRefreshing { ProgressView() }
                         }
                     }
+                    if !library.subscriptions.isEmpty {
+                        ShareLink(item: OPMLDocument(xml: library.opmlString()),
+                                  preview: SharePreview("Athena-poddar.opml")) {
+                            HStack {
+                                Label("Exportera mina poddar", systemImage: "square.and.arrow.up")
+                                Spacer()
+                                Text("OPML").foregroundStyle(Theme.secondary)
+                            }
+                        }
+                    }
                 }
 
                 Section("Admin") {

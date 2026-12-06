@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Inloggning för admin (e-post och lösenord)
 struct AdminLoginView: View {
@@ -97,6 +98,8 @@ struct AdminView: View {
     @State private var showAdd = false
     @State private var toRemove: Podcast?
     @State private var message: String?
+    @State private var showImporter = false
+    @State private var importProgress: (done: Int, total: Int)?
 
     var body: some View {
         NavigationStack {
@@ -130,7 +133,36 @@ struct AdminView: View {
                     }
                     .buttonStyle(PressableStyle())
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+
+                    if let importProgress {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(importProgress.total == 0 ? "Läser filen…" : "Importerar \(importProgress.done) av \(importProgress.total)…")
+                                .font(.subheadline.weight(.semibold))
+                            ProgressView(value: Double(importProgress.done), total: Double(max(importProgress.total, 1)))
+                                .tint(Theme.accent)
+                        }
+                        .padding(14)
+                        .background(Theme.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    } else {
+                        Button {
+                            showImporter = true
+                        } label: {
+                            Label("Importera OPML-fil", systemImage: "square.and.arrow.down")
+                                .font(.headline)
+                                .foregroundStyle(Theme.accent2)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                                .background(Theme.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(PressableStyle())
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    }
+                } footer: {
+                    Text("En OPML-fil är en poddlista som kan exporteras från de flesta poddappar. Alla poddar i filen läggs till i Athena.")
                 }
 
                 Section {
@@ -171,6 +203,11 @@ struct AdminView: View {
             .sheet(isPresented: $showAdd) {
                 AdminAddView().environmentObject(catalog).preferredColorScheme(.dark)
             }
+            .fileImporter(isPresented: $showImporter,
+                          allowedContentTypes: [UTType(filenameExtension: "opml"), .xml, .data].compactMap { $0 }) { result in
+                guard case .success(let url) = result else { return }
+                Task { await runImport(url) }
+            }
             .confirmationDialog(toRemove.map { "Ta bort \($0.title) från Athena?" } ?? "",
                                 isPresented: Binding(get: { toRemove != nil }, set: { if !$0 { toRemove = nil } }),
                                 titleVisibility: .visible) {
@@ -190,6 +227,35 @@ struct AdminView: View {
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
             }
+        }
+    }
+
+    private func runImport(_ url: URL) async {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else {
+            message = "Kunde inte öppna filen."
+            return
+        }
+        importProgress = (0, 0)
+        defer { importProgress = nil }
+        do {
+            let r = try await catalog.importOPML(data) { done, total in
+                Task { @MainActor in importProgress = (done, total) }
+            }
+            if r.total == 0 {
+                message = "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil."
+                return
+            }
+            var lines = ["\(r.added) nya poddar lades till."]
+            if r.existed > 0 { lines.append("\(r.existed) fanns redan i Athena.") }
+            if !r.failed.isEmpty {
+                let names = r.failed.prefix(5).joined(separator: ", ")
+                lines.append("\(r.failed.count) gick inte att läsa: \(names)\(r.failed.count > 5 ? " m.fl." : "")")
+            }
+            message = lines.joined(separator: "\n")
+        } catch {
+            message = "Importen misslyckades: \(error.localizedDescription)"
         }
     }
 }

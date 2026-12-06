@@ -26,6 +26,7 @@ struct RootView: View {
     @EnvironmentObject var catalog: CatalogService
     @State private var tab: AppTab = .home
     @State private var showPlayer = false
+    @State private var showAdminShot = false
     @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
@@ -82,6 +83,9 @@ struct RootView: View {
         )) {
             Button("OK", role: .cancel) {}
         }
+        .sheet(isPresented: $showAdminShot) {
+            AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
+        }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingView(onOpenQueue: {
                 showPlayer = false
@@ -125,6 +129,8 @@ extension RootView {
             }
         case "settings":
             NotificationCenter.default.post(name: Shot.openSettings, object: nil)
+        case "admin":
+            showAdminShot = true
         default: break
         }
     }

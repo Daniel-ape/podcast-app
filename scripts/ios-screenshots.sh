@@ -43,4 +43,5 @@ shot queue 15
 shot playing 25
 shot player 25
 shot settings 18
+shot admin 15
 ls -la shots-ios

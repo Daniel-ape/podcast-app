@@ -5,6 +5,8 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.clickable
@@ -183,6 +185,10 @@ fun SettingsScreen() {
             item {
                 Group("Bibliotek") {
                     SettingRow("Uppdatera alla poddar", icon = Icons.Rounded.Refresh, onClick = { lib.refreshAllAsync(); WaveApp.toast("Uppdaterar…") })
+                    if (lib.subscriptions.isNotEmpty()) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        SettingRow("Exportera mina poddar", value = "OPML", icon = Icons.Rounded.IosShare, onClick = { exportOpml(ctx) })
+                    }
                 }
             }
             item {
@@ -331,6 +337,40 @@ fun AdminScreen() {
     val catalog = WaveApp.catalog
     val scope = rememberCoroutineScope()
     var remove by remember { mutableStateOf<com.danielape.wave.Podcast?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val data = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+            } catch (_: Exception) { null }
+            if (data == null) { importMessage = "Kunde inte öppna filen."; return@launch }
+            importing = 0 to 0
+            try {
+                val r = catalog.importOpml(data) { d, t -> importing = d to t }
+                importMessage = if (r.total == 0) {
+                    "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil."
+                } else buildString {
+                    append("${r.added} nya poddar lades till.")
+                    if (r.existed > 0) append("\n${r.existed} fanns redan i Athena.")
+                    if (r.failed.isNotEmpty()) {
+                        append("\n${r.failed.size} gick inte att läsa: ${r.failed.take(5).joinToString(", ")}")
+                        if (r.failed.size > 5) append(" m.fl.")
+                    }
+                }
+            } catch (e: Exception) {
+                importMessage = "Importen misslyckades: ${e.message}"
+            } finally {
+                importing = null
+            }
+        }
+    }
 
     if (!catalog.isAdmin) {
         Column(Modifier.fillMaxSize()) {
@@ -364,6 +404,37 @@ fun AdminScreen() {
             }
         }
         item {
+            val prog = importing
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                if (prog != null) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .background(W.card2).padding(14.dp)
+                    ) {
+                        Text(if (prog.second == 0) "Läser filen…" else "Importerar ${prog.first} av ${prog.second}…",
+                            fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Spacer(Modifier.height(10.dp))
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { if (prog.second == 0) 0f else prog.first.toFloat() / prog.second },
+                            modifier = Modifier.fillMaxWidth(), color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                        )
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().height(50.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(W.card2).pressable { picker.launch(arrayOf("*/*")) },
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.UploadFile, null, tint = W.accent2, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Importera OPML-fil", color = W.accent2, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                }
+            }
+            Text("En OPML-fil är en poddlista som kan exporteras från de flesta poddappar. Alla poddar i filen läggs till i Athena.",
+                color = W.secondary, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+        }
+        item {
             Text("Poddar i Athena – alla användare ser dessa", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         }
         if (catalog.podcasts.isEmpty()) {
@@ -383,6 +454,16 @@ fun AdminScreen() {
                 SmallCircleIcon(Icons.Rounded.Delete, "Ta bort", tint = W.accent) { remove = p }
             }
         }
+    }
+
+    importMessage?.let { m ->
+        AlertDialog(
+            onDismissRequest = { importMessage = null },
+            containerColor = W.card2,
+            title = { Text("OPML-import") },
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = { importMessage = null }) { Text("OK", color = W.accent) } },
+        )
     }
 
     remove?.let { p ->
@@ -406,5 +487,24 @@ fun AdminScreen() {
             },
             dismissButton = { TextButton(onClick = { remove = null }) { Text("Avbryt", color = Color.White) } },
         )
+    }
+}
+
+/** Sparar poddarna man följer som en OPML-fil och öppnar Dela-menyn */
+private fun exportOpml(context: android.content.Context) {
+    try {
+        val dir = java.io.File(context.cacheDir, "export").apply { mkdirs() }
+        val file = java.io.File(dir, "Athena-poddar.opml")
+        file.writeText(com.danielape.wave.Opml.build(WaveApp.library.subscriptions.toList()))
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/x-opml"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, "Mina poddar i Athena")
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(android.content.Intent.createChooser(send, "Exportera poddar"))
+    } catch (e: Exception) {
+        WaveApp.toast("Kunde inte exportera: ${e.message}")
     }
 }

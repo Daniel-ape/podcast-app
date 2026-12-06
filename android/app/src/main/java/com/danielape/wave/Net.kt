@@ -348,3 +348,45 @@ object PodcastApi {
         }.distinctBy { it.feedUrl }
     }
 }
+
+
+/** OPML: poddlistor som de flesta poddappar kan exportera och importera */
+object Opml {
+    /** Titel och flödesadress för varje podd i filen */
+    fun parse(data: ByteArray): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        try {
+            val xpp = XmlPullParserFactory.newInstance().newPullParser()
+            xpp.setInput(ByteArrayInputStream(data), null)
+            var ev = xpp.eventType
+            var guard = 0
+            while (ev != XmlPullParser.END_DOCUMENT && guard++ < 2_000_000) {
+                if (ev == XmlPullParser.START_TAG && xpp.name.equals("outline", ignoreCase = true)) {
+                    var feed: String? = null
+                    var title: String? = null
+                    var text: String? = null
+                    for (i in 0 until xpp.attributeCount) {
+                        when (xpp.getAttributeName(i).lowercase()) {
+                            "xmlurl" -> feed = xpp.getAttributeValue(i)
+                            "title" -> title = xpp.getAttributeValue(i)
+                            "text" -> text = xpp.getAttributeValue(i)
+                        }
+                    }
+                    if (!feed.isNullOrBlank()) out += (title ?: text ?: "Podcast") to feed.trim()
+                }
+                ev = xpp.next()
+            }
+        } catch (_: Exception) {
+            // trasig fil – returnerar det som hann läsas
+        }
+        return out
+    }
+
+    fun build(pods: List<Podcast>): String {
+        fun x(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+        val body = pods.joinToString("\n") {
+            "    <outline type=\"rss\" text=\"${x(it.title)}\" title=\"${x(it.title)}\" xmlUrl=\"${x(it.feedUrl)}\"/>"
+        }
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head><title>Athena – mina poddar</title></head>\n  <body>\n$body\n  </body>\n</opml>\n"
+    }
+}

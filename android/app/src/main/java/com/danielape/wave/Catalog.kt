@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -198,6 +199,45 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             podcasts.add(0, np)
             saveCache()
         }
+    }
+
+    data class OpmlResult(val total: Int, val added: Int, val existed: Int, val failed: List<String>)
+
+    /** Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar fyra flöden åt gången. */
+    suspend fun importOpml(data: ByteArray, progress: (Int, Int) -> Unit): OpmlResult {
+        validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val seen = HashSet<String>()
+        val found = Opml.parse(data)
+            .map { it.first to FeedParser.normalize(it.second) }
+            .filter { seen.add(it.second.lowercase()) }
+        val todo = found.filter { !contains(it.second) }
+        var existed = found.size - todo.size
+        var added = 0
+        val failed = mutableListOf<String>()
+        var done = 0
+        progress(0, todo.size)
+        for (chunk in todo.chunked(4)) {
+            val fetched = kotlinx.coroutines.coroutineScope {
+                chunk.map { (title, feed) ->
+                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull() }
+                }.map { it.await() }
+            }
+            for ((title, pod) in fetched) {
+                if (pod == null) {
+                    failed += title
+                } else {
+                    try {
+                        if (!contains(pod.feedUrl)) add(pod)
+                        added++
+                    } catch (e: Exception) {
+                        if ((e.message ?: "").contains("duplicate")) existed++ else failed += title
+                    }
+                }
+                done++
+                progress(done, todo.size)
+            }
+        }
+        return OpmlResult(found.size, added, existed, failed)
     }
 
     suspend fun remove(p: Podcast) {
