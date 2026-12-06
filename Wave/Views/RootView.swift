@@ -36,7 +36,11 @@ struct RootView: View {
     var body: some View {
         tabs
         .onChange(of: scenePhase) { _, phase in
-            // Hämta nya avsnitt när appen öppnas igen efter en stund
+            // Poddkatalogen hämtas varje gång appen öppnas, så nya poddar från admin syns direkt för alla
+            if phase == .active {
+                Task { await catalog.load(syncing: library) }
+            }
+            // Nya avsnitt hämtas när appen öppnas igen efter en stund
             if phase == .active && Date().timeIntervalSince(lastRefresh) > 15 * 60 {
                 lastRefresh = Date()
                 Task {
@@ -49,6 +53,13 @@ struct RootView: View {
             await catalog.load(syncing: library)
             await catalog.checkAdmin()
             await prepareScreenshot()
+        }
+        .task {
+            // Medan appen är öppen: kolla efter nya poddar varannan minut
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 120_000_000_000)
+                if scenePhase == .active { await catalog.load(syncing: library) }
+            }
         }
         .overlay {
             if !splashDone {

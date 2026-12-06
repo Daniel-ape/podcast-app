@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -111,6 +112,16 @@ class MainActivity : ComponentActivity() {
         }
         setContent { WaveTheme { Root() } }
         runFeedTest(intent?.getStringExtra("feedtest"))
+        // Poddkatalogen hämtas när appen öppnas och sedan varannan minut medan den syns,
+        // så nya poddar från admin dyker upp för alla
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    WaveApp.catalog.load()
+                    kotlinx.coroutines.delay(120_000)
+                }
+            }
+        }
     }
 
     /** Används av testet på GitHub: hämtar flera flöden och skriver resultatet i loggen */
@@ -133,7 +144,6 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         val now = System.currentTimeMillis()
-        WaveApp.catalog.loadAsync()
         WaveApp.catalog.checkAdminAsync()
         if (now - lastRefresh > 5 * 60_000) {
             lastRefresh = now

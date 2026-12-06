@@ -106,6 +106,21 @@ struct HomeView: View {
                             .padding(.horizontal, 16)
                         }
 
+                        // Poddar som admin har lagt till och som man inte följer än
+                        let fresh = catalog.podcasts.filter { !library.isSubscribed($0) }.prefix(10)
+                        if !fresh.isEmpty {
+                            SectionHeader("Nytt i Athena", actionTitle: "Visa alla") { selectTab(.search) }
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(alignment: .top, spacing: 12) {
+                                    ForEach(Array(fresh)) { p in
+                                        NavigationLink(value: p) { PodcastTile(podcast: p) }
+                                            .buttonStyle(PressableStyle())
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                            }
+                        }
+
                         SectionHeader("Senaste avsnitt")
                         if eps.isEmpty {
                             SkeletonRows()

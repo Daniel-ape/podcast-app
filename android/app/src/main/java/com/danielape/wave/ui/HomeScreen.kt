@@ -163,6 +163,17 @@ fun HomeScreen() {
                 }
             }
 
+            // Poddar som admin har lagt till och som man inte följer än
+            val fresh = WaveApp.catalog.podcasts.filter { !lib.isSubscribed(it.feedUrl) }.take(10)
+            if (fresh.isNotEmpty()) {
+                item { SectionHeader("Nytt i Athena", "Visa alla") { Nav.selectTab(1) } }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(fresh, key = { "f" + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
+                    }
+                }
+            }
+
             item { SectionHeader("Senaste avsnitt") }
             if (latest.isEmpty()) {
                 item {

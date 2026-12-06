@@ -113,6 +113,8 @@ fun ExploreScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Hämta katalogen på nytt varje gång Utforska öppnas
+    androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
     val all = catalog.podcasts.toList()
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
