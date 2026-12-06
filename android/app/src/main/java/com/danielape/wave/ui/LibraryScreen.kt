@@ -1,5 +1,10 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.material.icons.rounded.Headphones
+
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -53,8 +58,6 @@ object LibraryState {
 @Composable
 fun LibraryScreen() {
     val lib = WaveApp.library
-    val player = WaveApp.player
-    val seg = LibraryState.segment
 
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -62,21 +65,97 @@ fun LibraryScreen() {
                 if (WaveApp.catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
             }
         }
+        // Som i Apple Podcasts: en lista med genvägar, sedan poddarna man följer
         item {
-            Segmented(
-                listOf("Poddar", if (lib.queue.isEmpty()) "Kö" else "Kö (${lib.queue.size})", "Sparade", "Historik"),
-                seg, Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            ) { LibraryState.segment = it }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                MenuRow(Icons.Rounded.FormatListBulleted, "Kö", lib.queue.size) { Nav.push(Route.LibPage(1)) }
+                MenuRow(Icons.Rounded.FavoriteBorder, "Sparade", lib.saved.size) { Nav.push(Route.LibPage(2)) }
+                MenuRow(Icons.Rounded.DownloadForOffline, "Nedladdat", lib.downloads.size) { Nav.push(Route.Downloads) }
+                MenuRow(Icons.Rounded.History, "Historik", null, last = true) { Nav.push(Route.LibPage(3)) }
+            }
         }
-        when (seg) {
-            0 -> pods()
+        item { SectionHeader("Poddar") }
+        val subs = lib.subscriptions.toList()
+        if (subs.isEmpty()) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(W.card).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(W.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Headphones, null, tint = W.accent, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("Du följer inga poddar än", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text("Tryck på Följ på en podd i Utforska så hamnar den här.", color = W.secondary, fontSize = 13.sp)
+                    }
+                }
+            }
+        } else {
+            items(subs.chunked(2), key = { "p" + it.first().feedUrl }) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { p -> LibraryTile(p, Modifier.weight(1f)) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, count: Int?, last: Boolean = false, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = W.accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(14.dp))
+            Text(title, fontSize = 17.sp, modifier = Modifier.weight(1f))
+            if (count != null && count > 0) Text("$count", color = W.secondary, fontSize = 15.sp)
+            Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.3f))
+        }
+        if (!last) Box(Modifier.padding(start = 36.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+    }
+}
+
+/** Podd i bibliotekets rutnät: omslag, namn och hur många nya avsnitt */
+@Composable
+private fun LibraryTile(p: Podcast, modifier: Modifier) {
+    val n = WaveApp.library.newCount(p.feedUrl)
+    Column(modifier.pressable { Nav.push(Route.Pod(p)) }) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Artwork(p.artworkUrl, maxWidth, 12.dp)
+        }
+        Text(p.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp))
+        Text(if (n > 0) "$n ny${if (n > 1) "a" else ""} avsnitt" else p.author, fontSize = 12.sp,
+            color = if (n > 0) W.accent else W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Undersida i Biblioteket: 1 = kö, 2 = sparade, 3 = historik */
+@Composable
+fun LibraryPage(kind: Int) {
+    val lib = WaveApp.library
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item {
+            BackBar {
+                if (kind == 3 && lib.history.isNotEmpty()) {
+                    Text("Rensa", color = W.accent, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(CircleShape).clickable { lib.clearHistoryList() }.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+            }
+        }
+        item {
+            Text(when (kind) { 1 -> "Kö"; 2 -> "Sparade"; else -> "Historik" }, fontSize = 28.sp, fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 16.dp))
+        }
+        when (kind) {
             1 -> queue()
             2 -> {
                 val saved = lib.saved.toList()
                 if (saved.isEmpty()) {
                     item { EmptyState(Icons.Rounded.FavoriteBorder, "Inga sparade avsnitt", "Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn.") }
                 } else {
-                    item { Spacer(Modifier.size(6.dp)) }
                     items(saved, key = { "s" + it.id }) { e -> EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
                 }
             }
@@ -85,44 +164,8 @@ fun LibraryScreen() {
                 if (hist.isEmpty()) {
                     item { EmptyState(Icons.Rounded.History, "Ingen historik än", "Avsnitt du lyssnar på hamnar här.") }
                 } else {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp), contentAlignment = Alignment.CenterEnd) {
-                            GhostButton("Rensa historiken") { lib.clearHistoryList() }
-                        }
-                    }
                     items(hist, key = { "h" + it.id }) { e -> EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
                 }
-            }
-        }
-    }
-}
-
-private fun LazyListScope.pods() {
-    val lib = WaveApp.library
-    val subs = lib.subscriptions.toList()
-    if (subs.isEmpty()) {
-        item {
-            EmptyState(Icons.Rounded.Podcasts, "Du följer inga poddar", "Hitta poddar under Utforska och tryck på Följ.") {
-                AccentButton("Utforska", icon = Icons.Rounded.Explore) { Nav.selectTab(1) }
-            }
-        }
-        return
-    }
-    item { Spacer(Modifier.size(8.dp)) }
-    items(subs, key = { it.feedUrl }) { p -> PodcastListRow(p) }
-    if (lib.downloads.isNotEmpty()) {
-        item {
-            Row(
-                Modifier.fillMaxWidth().clickable { Nav.push(Route.Downloads) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(68.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.DownloadForOffline, null, tint = W.accent, modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.width(14.dp))
-                Text("Nedladdat", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                Text("${lib.downloads.size}", color = W.secondary)
-                Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
             }
         }
     }
@@ -199,7 +242,8 @@ fun DownloadsScreen() {
     val lib = WaveApp.library
     val list = lib.downloads.toList()
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { BackBar("Nedladdat") }
+        item { BackBar() }
+        item { Text("Nedladdat", fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp)) }
         if (list.isEmpty()) {
             item { EmptyState(Icons.Rounded.DownloadForOffline, "Inga nedladdningar", "Ladda ner avsnitt för att lyssna utan internet.") }
         }

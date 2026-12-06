@@ -82,6 +82,7 @@ sealed interface Route {
     data object AdminAdd : Route
     data object Downloads : Route
     data class Category(val name: String) : Route
+    data class LibPage(val kind: Int) : Route
 }
 
 object Nav {
@@ -211,6 +212,7 @@ fun Root() {
                         Route.AdminAdd -> AdminAddScreen()
                         Route.Downloads -> DownloadsScreen()
                         is Route.Category -> CategoryScreen(r.name)
+                        is Route.LibPage -> LibraryPage(r.kind)
                     }
                     }
                 }

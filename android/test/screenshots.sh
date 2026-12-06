@@ -118,7 +118,7 @@ shot 13-spelare-timer 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Kö"
 shot 14-ko 2
-tap "Poddar"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Hänt På Restaurang"
 shot 15-podd 6
 tap "Ospelade"

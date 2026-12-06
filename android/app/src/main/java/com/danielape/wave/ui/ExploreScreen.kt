@@ -252,7 +252,7 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
 
 /** Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes */
 @Composable
-fun ChartPager(pods: List<Podcast>) {
+fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false) {
     val cols = pods.chunked(3)
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - (if (cols.size > 1) 48.dp else 32.dp)
@@ -265,14 +265,14 @@ fun ChartPager(pods: List<Podcast>) {
         items(cols.size) { ci ->
             val col = cols[ci]
             Column(Modifier.width(width)) {
-                col.forEachIndexed { ri, p -> ChartRow(p, last = ri == col.size - 1) }
+                col.forEachIndexed { ri, p -> ChartRow(p, last = ri == col.size - 1, showFollow = showFollow) }
             }
         }
     }
 }
 
 @Composable
-private fun ChartRow(p: Podcast, last: Boolean) {
+private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
     val followed = WaveApp.library.isSubscribed(p.feedUrl)
     Column(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -283,7 +283,16 @@ private fun ChartRow(p: Podcast, last: Boolean) {
                 val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
                 if (sub.isNotEmpty()) Text(sub, color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (followed) Icon(Icons.Rounded.Check, "Följer", tint = W.accent, modifier = Modifier.size(16.dp))
+            if (showFollow) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).background(if (followed) W.accent else W.accent.copy(alpha = 0.14f))
+                        .pressable(haptic = true) { WaveApp.library.toggleSubscription(p) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(if (followed) Icons.Rounded.Check else Icons.Rounded.Add, if (followed) "Sluta följa" else "Följ ${p.title}",
+                        tint = if (followed) W.onAccent else W.accent, modifier = Modifier.size(18.dp))
+                }
+            } else if (followed) Icon(Icons.Rounded.Check, "Följer", tint = W.accent, modifier = Modifier.size(16.dp))
         }
         if (!last) Box(Modifier.padding(start = 72.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
     }

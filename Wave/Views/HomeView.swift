@@ -214,43 +214,54 @@ struct HomeView: View {
     }
 }
 
+/// Startsidan innan man följer något: kort välkomsttext och poddar att börja med (som Apple Podcasts)
 struct WelcomeView: View {
+    @EnvironmentObject var catalog: CatalogService
     var onExplore: () -> Void
 
-    private let tiles: [(Color, Double, CGFloat, CGFloat, CGFloat)] = [
-        (Color(red: 0.42, green: 0.29, blue: 0.91), -8, -50, 8, 96),
-        (Color(red: 0.18, green: 0.61, blue: 0.56), 9, 48, 12, 96),
-        (Theme.accent, 5, 0, -18, 96),
-        (Color(red: 0.88, green: 0.57, blue: 0.23), -3, 4, 34, 84)
-    ]
-
     var body: some View {
-        VStack(spacing: 10) {
-            Image("Mark").resizable().scaledToFit()
-                .frame(width: 72, height: 72)
-                .padding(.top, 32)
-                .padding(.bottom, 12)
-                .accessibilityHidden(true)
-
-            Text("Välkommen till Athena")
-                .font(.title2.weight(.heavy))
-            Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 36)
-                .padding(.bottom, 12)
-            Button(action: onExplore) {
-                Label("Utforska poddar", systemImage: "safari")
-                    .font(.headline)
-                    .foregroundStyle(Theme.onAccent)
-                    .padding(.horizontal, 24)
-                    .frame(height: 50)
-                    .background(Theme.accent, in: Capsule())
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                Image("Mark").resizable().scaledToFit()
+                    .frame(width: 38, height: 38)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Välkommen till Athena").font(.headline)
+                    Text("Följ några poddar så fylls startsidan med nya avsnitt.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
             }
-            .buttonStyle(PressableStyle())
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+
+            if catalog.podcasts.isEmpty {
+                SectionHeader("Börja lyssna")
+                SkeletonRows(count: 3)
+            } else {
+                SectionHeader("Börja lyssna", actionTitle: "Visa alla", action: onExplore)
+                ChartPager(podcasts: catalog.podcasts, showFollow: true)
+
+                let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }
+                    .filter { !$0.key.isEmpty && $0.value.count >= 2 }
+                    .sorted { $0.value.count > $1.value.count }
+                ForEach(Array(cats.prefix(3)), id: \.key) { entry in
+                    SectionHeader(entry.key)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(entry.value) { p in
+                                NavigationLink(value: p) { PodcastTile(podcast: p) }
+                                    .buttonStyle(PressableStyle())
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

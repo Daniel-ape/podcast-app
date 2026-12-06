@@ -69,43 +69,46 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                // Profilkort som i Apple: bild, namn och statistik
                 Section {
-                    VStack(spacing: 12) {
-                        ProfileAvatar(name: userName, size: 84)
-                            .shadow(color: Theme.accent.opacity(0.3), radius: 16, x: 0, y: 8)
-                        TextField("Ditt namn", text: $userName)
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-                            .textInputAutocapitalization(.words)
-                            .padding(.horizontal, 12)
-                            .frame(height: 44)
-                            .background(Theme.card2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .frame(maxWidth: 280)
-                        HStack(spacing: 8) {
-                            StatBox(value: library.listenedLabel, label: "lyssnat")
-                            StatBox(value: "\(library.finishedCount)", label: "avsnitt klara")
-                            StatBox(value: "\(library.subscriptions.count)", label: "poddar")
+                    HStack(spacing: 14) {
+                        ProfileAvatar(name: userName, size: 58)
+                        VStack(alignment: .leading, spacing: 2) {
+                            TextField("Ditt namn", text: $userName)
+                                .font(.title3.weight(.semibold))
+                                .textInputAutocapitalization(.words)
+                                .submitLabel(.done)
+                            Text("Tryck på namnet för att ändra")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
                         }
                     }
-                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
-                    .listRowBackground(Color.clear)
+                    HStack(spacing: 0) {
+                        StatColumn(value: library.listenedLabel, label: "lyssnat")
+                        Divider().frame(height: 30).overlay(Color.white.opacity(0.1))
+                        StatColumn(value: "\(library.finishedCount)", label: "avsnitt klara")
+                        Divider().frame(height: 30).overlay(Color.white.opacity(0.1))
+                        StatColumn(value: "\(library.subscriptions.count)", label: "poddar")
+                    }
+                    .padding(.vertical, 4)
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Uppspelning") {
                     LabeledContent("Hoppa bakåt") {
                         Picker("Hoppa bakåt", selection: $skipBack) {
                             ForEach([10, 15, 30], id: \.self) { Text("\($0) s").tag($0) }
                         }
-                        .pickerStyle(.segmented)
-                        .frame(width: 170)
+                        .pickerStyle(.menu)
+                        .labelsHidden()
                     }
                     LabeledContent("Hoppa framåt") {
                         Picker("Hoppa framåt", selection: $skipForward) {
                             ForEach([15, 30, 45, 60], id: \.self) { Text("\($0) s").tag($0) }
                         }
-                        .pickerStyle(.segmented)
-                        .frame(width: 200)
+                        .pickerStyle(.menu)
+                        .labelsHidden()
                     }
                     LabeledContent("Hastighet") {
                         Picker("Hastighet", selection: Binding(
@@ -126,6 +129,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Nedladdningar") {
                     Toggle(isOn: $autoDownload) {
@@ -141,6 +145,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Bibliotek") {
                     Button {
@@ -166,6 +171,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Admin") {
                     if catalog.isAdmin {
@@ -197,6 +203,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Data") {
                     Button {
@@ -210,6 +217,7 @@ struct SettingsView: View {
                         Label("Återställ appen", systemImage: "trash")
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section {
                     Text("Athena 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
@@ -263,6 +271,19 @@ struct SettingsView: View {
                 Button("OK", role: .cancel) {}
             }
         }
+    }
+}
+
+struct StatColumn: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value).font(.headline).foregroundStyle(Theme.accent2).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.caption).foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

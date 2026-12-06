@@ -118,7 +118,7 @@ fun HomeScreen() {
             }
 
             if (subs.isEmpty()) {
-                item { WelcomeView() }
+                welcome()
                 return@LazyColumn
             }
 
@@ -244,14 +244,39 @@ private fun ContinueCard(e: Episode) {
     }
 }
 
-@Composable
-private fun WelcomeView() {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.mark), contentDescription = null, modifier = Modifier.padding(top = 32.dp, bottom = 12.dp).size(72.dp))
-        Text("Välkommen till Athena", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(10.dp))
-        Text("Följ poddarna du gillar så fylls startsidan med nya avsnitt.", fontSize = 15.sp, color = W.secondary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(22.dp))
-        AccentButton("Utforska poddar", icon = Icons.Rounded.Explore) { Nav.selectTab(1) }
+/** Startsidan innan man följer något: kort välkomsttext och poddar att börja med (som Apple Podcasts) */
+private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
+    val all = WaveApp.catalog.podcasts.toList()
+    item {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(W.card).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.mark), contentDescription = null, modifier = Modifier.size(38.dp))
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Välkommen till Athena", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text("Följ några poddar så fylls startsidan med nya avsnitt.", fontSize = 13.sp, color = W.secondary)
+            }
+        }
+    }
+    if (all.isEmpty()) {
+        item { SectionHeader("Börja lyssna") }
+        item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(color = W.accent) } }
+        return
+    }
+    item { SectionHeader("Börja lyssna", "Visa alla") { Nav.selectTab(1) } }
+    item { ChartPager(all, showFollow = true) }
+    val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
+        .filter { it.key.isNotEmpty() && it.value.size >= 2 }
+        .entries.sortedByDescending { it.value.size }.take(3)
+    groups.forEach { (cat, pods) ->
+        item { SectionHeader(cat) }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(pods, key = { "w" + cat + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
+            }
+        }
     }
 }

@@ -5,6 +5,8 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.foundation.shape.CircleShape
@@ -112,6 +114,28 @@ private fun ToggleRow(label: String, sub: String? = null, checked: Boolean, onCh
     }
 }
 
+/** Värde med rullgardinsmeny, som menyval på iPhone */
+@Composable
+private fun MenuValue(options: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("$selected s", color = W.accent, fontSize = 16.sp)
+            Icon(Icons.Rounded.UnfoldMore, null, tint = W.accent, modifier = Modifier.size(18.dp))
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = W.card2) {
+            options.forEach { v ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("$v sekunder") },
+                    trailingIcon = { if (v == selected) Icon(Icons.Rounded.Check, null, tint = W.accent) },
+                    onClick = { onSelect(v); open = false },
+                )
+            }
+        }
+    }
+}
+
 /** Litet segment för hopp-sekunder, som på iPhone */
 @Composable
 private fun SmallSegmented(options: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
@@ -148,30 +172,38 @@ fun SettingsScreen() {
         }
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ProfileAvatar(84.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Box(Modifier.width(280.dp).height(44.dp).clip(RoundedCornerShape(12.dp)).background(W.card2), contentAlignment = Alignment.Center) {
-                        if (name.isEmpty()) Text("Ditt namn", color = W.secondary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        androidx.compose.foundation.text.BasicTextField(
-                            value = name, onValueChange = { name = it.take(30); prefs.updateName(name.trim()) }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                            cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        )
+                // Profilkort som i Apple: bild, namn och statistik
+                Group {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ProfileAvatar(58.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Box {
+                                if (name.isEmpty()) Text("Ditt namn", color = W.secondary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                                androidx.compose.foundation.text.BasicTextField(
+                                    value = name, onValueChange = { name = it.take(30); prefs.updateName(name.trim()) }, singleLine = true,
+                                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            Text("Tryck på namnet för att ändra", color = W.secondary, fontSize = 13.sp)
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Stat(lib.listenedLabel, "lyssnat", Modifier.weight(1f))
+                        Box(Modifier.width(0.5.dp).height(30.dp).background(Color.White.copy(alpha = 0.1f)))
                         Stat("${lib.finishedCount}", "avsnitt klara", Modifier.weight(1f))
+                        Box(Modifier.width(0.5.dp).height(30.dp).background(Color.White.copy(alpha = 0.1f)))
                         Stat("${lib.subscriptions.size}", "poddar", Modifier.weight(1f))
                     }
                 }
             }
             item {
                 Group("Uppspelning") {
-                    SettingRow("Hoppa bakåt") { SmallSegmented(listOf(10, 15, 30), prefs.skipBack) { prefs.updateSkipBack(it) } }
-                    SettingRow("Hoppa framåt") { SmallSegmented(listOf(15, 30, 45, 60), prefs.skipForward) { prefs.updateSkipForward(it) } }
+                    SettingRow("Hoppa bakåt") { MenuValue(listOf(10, 15, 30), prefs.skipBack) { prefs.updateSkipBack(it) } }
+                    SettingRow("Hoppa framåt") { MenuValue(listOf(15, 30, 45, 60), prefs.skipForward) { prefs.updateSkipForward(it) } }
                     SettingRow("Hastighet", value = (if (prefs.rate % 1f == 0f) prefs.rate.toInt().toString() else prefs.rate.toString()).replace('.', ',') + "×", onClick = { pickRate = true })
                     ToggleRow("Spela nästa i kön automatiskt", "När ett avsnitt tar slut", prefs.autoNext) { prefs.updateAutoNext(it) }
                 }
@@ -257,11 +289,8 @@ fun SettingsScreen() {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(W.card).padding(vertical = 10.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(value, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, color = W.accent2)
         Text(label, color = W.secondary, fontSize = 12.sp, maxLines = 1)
     }
 }

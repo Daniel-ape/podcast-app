@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum LibraryRoute: Hashable {
-    case downloads
+    case downloads, queue, saved, history
 }
 
 enum LibrarySegment: Hashable {
@@ -15,6 +15,7 @@ struct LibraryView: View {
     @EnvironmentObject var player: Player
     @Binding var segment: LibrarySegment
     @State private var showAdmin = false
+    @State private var shotQueue = false
     @EnvironmentObject var catalog: CatalogService
 
     var body: some View {
@@ -40,65 +41,26 @@ struct LibraryView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
 
-                    Picker("Visa", selection: $segment) {
-                        Text("Poddar").tag(LibrarySegment.pods)
-                        Text(library.queue.isEmpty ? "Kö" : "Kö (\(library.queue.count))").tag(LibrarySegment.queue)
-                        Text("Sparade").tag(LibrarySegment.saved)
-                        Text("Historik").tag(LibrarySegment.history)
+                    // Som i Apple Podcasts: en lista med genvägar, sedan poddarna man följer
+                    VStack(spacing: 0) {
+                        LibraryMenuRow(icon: "list.bullet", title: "Kö", count: library.queue.count, route: .queue)
+                        LibraryMenuRow(icon: "heart", title: "Sparade", count: library.saved.count, route: .saved)
+                        LibraryMenuRow(icon: "arrow.down.circle", title: "Nedladdat", count: library.downloads.count, route: .downloads)
+                        LibraryMenuRow(icon: "clock", title: "Historik", count: nil, route: .history, last: true)
                     }
-                    .pickerStyle(.segmented)
                     .padding(.horizontal, 16)
-                    .padding(.top, 14)
-                    .sensoryFeedback(.selection, trigger: segment)
+                    .padding(.top, 8)
 
-                    Group {
-                    switch segment {
-                    case .pods:
-                        podsList
-                    case .queue:
-                        QueueList()
-                    case .saved:
-                        if library.saved.isEmpty {
-                            EmptyState(icon: "heart", title: "Inga sparade avsnitt",
-                                       text: "Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn.")
-                        } else {
-                            LazyVStack(spacing: 0) {
-                                ForEach(library.saved) { EpisodeRow(episode: $0) }
-                            }
-                            .padding(.top, 6)
-                        }
-                    case .history:
-                        if library.history.isEmpty {
-                            EmptyState(icon: "clock", title: "Ingen historik än",
-                                       text: "Avsnitt du lyssnar på hamnar här.")
-                        } else {
-                            HStack {
-                                Spacer()
-                                Button("Rensa historiken") { library.clearHistoryList() }
-                                    .font(.subheadline.weight(.semibold))
-                                    .padding(.horizontal, 16)
-                                    .frame(height: 36)
-                                    .background(Theme.card2, in: Capsule())
-                                    .buttonStyle(PressableStyle())
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
-                            LazyVStack(spacing: 0) {
-                                ForEach(library.history) { EpisodeRow(episode: $0) }
-                            }
-                        }
-                    }
-                    }
-                    .id(segment)
-                    .transition(.opacity.combined(with: .offset(y: 10)))
-                    .animation(.easeOut(duration: 0.25), value: segment)
+                    podsGrid
                 }
                 .padding(.bottom, 20)
             }
             .background(ScreenBackground())
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
-            .navigationDestination(for: LibraryRoute.self) { _ in DownloadsView() }
+            .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
+            .navigationDestination(isPresented: $shotQueue) { LibraryPage(route: .queue) }
+            .onAppear { if segment == .queue { shotQueue = true; segment = .pods } }
             .sheet(isPresented: $showAdmin) {
                 AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
             }
@@ -106,14 +68,30 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    private var podsList: some View {
+    private var podsGrid: some View {
+        SectionHeader("Poddar")
         if library.subscriptions.isEmpty {
-            EmptyState(icon: "headphones", title: "Du följer inga poddar än",
-                       text: "Hitta något att lyssna på under Utforska.")
+            HStack(spacing: 14) {
+                Image(systemName: "headphones")
+                    .font(.title3)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Du följer inga poddar än").font(.subheadline.weight(.semibold))
+                    Text("Tryck på Följ på en podd i Utforska så hamnar den här.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 16)
         } else {
-            LazyVStack(spacing: 0) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], spacing: 18) {
                 ForEach(library.subscriptions) { p in
-                    NavigationLink(value: p) { PodcastListRow(podcast: p) }
+                    NavigationLink(value: p) { LibraryTile(podcast: p) }
                         .buttonStyle(PressableStyle())
                         .contextMenu {
                             Button(role: .destructive) {
@@ -124,27 +102,134 @@ struct LibraryView: View {
                         }
                 }
             }
-            .padding(.top, 8)
+            .padding(.horizontal, 16)
         }
+    }
+}
 
-        if !library.downloads.isEmpty {
-            NavigationLink(value: LibraryRoute.downloads) {
-                HStack(spacing: 14) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 68, height: 44)
-                    Text("Nedladdat").font(.body.weight(.bold))
+/// Rad i bibliotekets meny: ikon, namn, antal och pil
+private struct LibraryMenuRow: View {
+    let icon: String
+    let title: String
+    let count: Int?
+    let route: LibraryRoute
+    var last = false
+
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 26)
+                Text(title).font(.body).foregroundStyle(.white)
+                Spacer()
+                if let count, count > 0 {
+                    Text("\(count)").font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.white.opacity(0.3))
+            }
+            .frame(height: 50)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                if !last { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 40) }
+            }
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
+/// Podd i bibliotekets rutnät: omslag, namn och hur många nya avsnitt
+private struct LibraryTile: View {
+    @EnvironmentObject var library: Library
+    let podcast: Podcast
+
+    var body: some View {
+        let n = library.newCount(podcast.feedURL)
+        VStack(alignment: .leading, spacing: 3) {
+            Artwork(url: podcast.artworkURL, size: nil, radius: 12)
+                .zoomSource(podcast.feedURL)
+            Text(podcast.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                .padding(.top, 5)
+            Text(n > 0 ? "\(n) ny\(n > 1 ? "a" : "") avsnitt" : podcast.author)
+                .font(.caption)
+                .foregroundStyle(n > 0 ? Theme.accent : Theme.secondary)
+                .lineLimit(1)
+        }
+        .appearAnimation()
+    }
+}
+
+/// Undersida i Biblioteket: kö, sparade, nedladdat eller historik
+struct LibraryPage: View {
+    @EnvironmentObject var library: Library
+    let route: LibraryRoute
+
+    private var title: String {
+        switch route {
+        case .queue: "Kö"
+        case .saved: "Sparade"
+        case .downloads: "Nedladdat"
+        case .history: "Historik"
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(.system(size: 28, weight: .heavy))
                     Spacer()
-                    Text("\(library.downloads.count)").foregroundStyle(Theme.secondary)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    if route == .history && !library.history.isEmpty {
+                        Button("Rensa") { library.clearHistoryList() }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
+                .padding(.top, 4)
+
+                switch route {
+                case .queue:
+                    QueueList()
+                case .saved:
+                    if library.saved.isEmpty {
+                        EmptyState(icon: "heart", title: "Inga sparade avsnitt",
+                                   text: "Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn.")
+                    } else {
+                        LazyVStack(spacing: 0) { ForEach(library.saved) { EpisodeRow(episode: $0) } }.padding(.top, 6)
+                    }
+                case .history:
+                    if library.history.isEmpty {
+                        EmptyState(icon: "clock", title: "Ingen historik än", text: "Avsnitt du lyssnar på hamnar här.")
+                    } else {
+                        LazyVStack(spacing: 0) { ForEach(library.history) { EpisodeRow(episode: $0) } }.padding(.top, 6)
+                    }
+                case .downloads:
+                    if library.downloads.isEmpty {
+                        EmptyState(icon: "arrow.down.circle", title: "Inget nedladdat",
+                                   text: "Tryck på pilen vid ett avsnitt för att lyssna utan internet.")
+                    } else {
+                        LazyVStack(spacing: 0) {
+                            ForEach(library.downloads) { e in
+                                EpisodeRow(episode: e)
+                                    .contextMenu {
+                                        Button(role: .destructive) { library.deleteDownload(e) } label: {
+                                            Label("Ta bort nedladdning", systemImage: "trash")
+                                        }
+                                    }
+                            }
+                        }
+                        .padding(.top, 6)
+                    }
+                }
             }
-            .buttonStyle(PressableStyle())
+            .padding(.bottom, 20)
         }
+        .background(ScreenBackground())
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

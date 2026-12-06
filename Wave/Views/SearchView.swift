@@ -199,6 +199,7 @@ struct CategoryRoute: Hashable { let name: String }
 /// Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes
 struct ChartPager: View {
     let podcasts: [Podcast]
+    var showFollow = false
 
     var body: some View {
         let columns = stride(from: 0, to: podcasts.count, by: 3).map { Array(podcasts[$0..<min($0 + 3, podcasts.count)]) }
@@ -208,7 +209,7 @@ struct ChartPager: View {
                     VStack(spacing: 0) {
                         ForEach(Array(col.enumerated()), id: \.element.id) { ri, p in
                             NavigationLink(value: p) {
-                                ChartRow(podcast: p, last: ri == col.count - 1)
+                                ChartRow(podcast: p, last: ri == col.count - 1, showFollow: showFollow)
                             }
                             .buttonStyle(PressableStyle())
                         }
@@ -223,10 +224,11 @@ struct ChartPager: View {
     }
 }
 
-private struct ChartRow: View {
+struct ChartRow: View {
     @EnvironmentObject var library: Library
     let podcast: Podcast
     let last: Bool
+    var showFollow = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -240,7 +242,21 @@ private struct ChartRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            if library.isSubscribed(podcast) {
+            if showFollow {
+                let on = library.isSubscribed(podcast)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { library.toggleSubscription(podcast) }
+                } label: {
+                    Image(systemName: on ? "checkmark" : "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(on ? Theme.onAccent : Theme.accent)
+                        .frame(width: 32, height: 32)
+                        .background(on ? Theme.accent : Theme.accent.opacity(0.14), in: Circle())
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.success, trigger: on)
+                .accessibilityLabel(on ? "Sluta följa \(podcast.title)" : "Följ \(podcast.title)")
+            } else if library.isSubscribed(podcast) {
                 Image(systemName: "checkmark")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Theme.accent)

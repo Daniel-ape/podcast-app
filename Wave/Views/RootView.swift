@@ -108,6 +108,12 @@ extension RootView {
     /// Ställer in appen för en skärmbild (bara när den startas med -shot)
     func prepareScreenshot() async {
         guard let screen = Shot.screen, Shot.onboardingPage == nil else { return }
+        if screen.hasSuffix("empty") {
+            // Visa appen som för en ny användare: följ ingenting
+            for p in library.subscriptions { library.toggleSubscription(p) }
+            if screen == "libraryempty" { tab = .library }
+            return
+        }
         for p in catalog.podcasts where !library.isSubscribed(p) {
             library.toggleSubscription(p)
         }

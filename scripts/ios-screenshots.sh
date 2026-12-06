@@ -36,6 +36,8 @@ shot() {
 shot splash 3
 shot onboarding0 12
 shot onboarding1 5
+shot homeempty 15
+shot libraryempty 10
 shot home 25
 shot explore 15
 shot explore2 12
