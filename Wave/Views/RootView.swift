@@ -30,6 +30,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastRefresh = Date()
     @AppStorage("onboarded") private var onboarded = false
+    @State private var splashDone = Shot.isActive && Shot.screen != "splash"
 
     var body: some View {
         tabs
@@ -48,7 +49,14 @@ struct RootView: View {
             await catalog.checkAdmin()
             await prepareScreenshot()
         }
-        .fullScreenCover(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } })) {
+        .overlay {
+            if !splashDone {
+                SplashView { splashDone = true }
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { !onboarded && splashDone }, set: { if !$0 { onboarded = true } })) {
             OnboardingView {
                 onboarded = true
                 if library.subscriptions.isEmpty { tab = .search }

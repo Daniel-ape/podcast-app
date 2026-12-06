@@ -33,6 +33,7 @@ shot() {
   xcrun simctl io "$UDID" screenshot "shots-ios/$1.png"
 }
 
+shot splash 3
 shot onboarding0 6
 shot onboarding1 5
 shot home 25

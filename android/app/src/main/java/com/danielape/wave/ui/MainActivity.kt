@@ -81,6 +81,7 @@ object Nav {
     val stack = mutableStateListOf<Route>()
     var tab by mutableIntStateOf(0)
     var nowPlaying by mutableStateOf(false)
+    var splashDone by mutableStateOf(false)
 
     fun push(r: Route) { stack.add(r) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
@@ -187,6 +188,11 @@ fun Root() {
 
         AnimatedVisibility(visible = !prefs.onboarded, enter = fadeIn(), exit = fadeOut(tween(300))) {
             OnboardingScreen()
+        }
+
+        // Uppstartsanimationen visas en gång per kallstart, ovanpå allt
+        if (!Nav.splashDone) {
+            SplashScreen { Nav.splashDone = true }
         }
     }
 }
