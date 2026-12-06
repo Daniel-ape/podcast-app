@@ -175,27 +175,6 @@ fun ExploreScreen() {
                         }
                     }
                 }
-                if (category == null) {
-                    item { SectionHeader("Nytt i Athena") }
-                    item {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(all.take(10), key = { "n" + it.feedUrl }) { p ->
-                                PodcastTile(p, badge = if (lib.isSubscribed(p.feedUrl)) "Följer" else null) { Nav.push(Route.Pod(p)) }
-                            }
-                        }
-                    }
-                }
-                if (category == null && categories.size > 1) {
-                    item { SectionHeader("Kategorier") }
-                    items(categories.chunked(2), key = { "c" + it.joinToString() }) { pair ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEach { c ->
-                                CategoryCard(c, all.filter { Categories.name(it.category) == c }, Modifier.weight(1f)) { category = c }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
                 val list = category?.let { c -> all.filter { Categories.name(it.category) == c } } ?: all
                 item {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +182,13 @@ fun ExploreScreen() {
                         Text("${list.size} st", fontSize = 13.sp, color = W.secondary)
                     }
                 }
-                items(list, key = { it.feedUrl }) { CatalogRow(it) }
+                // Rutnät med omslag – lugnare än en lång lista
+                items(list.chunked(3), key = { "g" + it.first().feedUrl }) { row ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { p -> GridTile(p, Modifier.weight(1f)) }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
     }
@@ -256,49 +241,21 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
     }
 }
 
-/** Kategorikort i Utforska: omslaget till höger tonar in i marinblått, text och guldikon till vänster (som på iPhone) */
+/** En podd i Utforskas rutnät: omslag och titel, guldbock om man följer den */
 @Composable
-fun CategoryCard(name: String, pods: List<Podcast>, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    Box(
-        modifier.height(104.dp).clip(shape).background(W.card)
-            .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
-            .pressable(onClick = onClick),
-    ) {
-        pods.firstOrNull()?.let { Artwork(it.artworkUrl, 104.dp, 0.dp, Modifier.align(Alignment.CenterEnd)) }
-        Box(
-            Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    0f to W.card, 0.38f to W.card, 0.58f to W.card.copy(alpha = 0.75f), 0.9f to W.card.copy(alpha = 0f),
-                )
-            )
-        )
-        Column(Modifier.fillMaxSize().padding(13.dp)) {
-            Icon(categoryIcon(name), null, tint = W.accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.weight(1f))
-            Text(name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 12.sp)
+fun GridTile(p: Podcast, modifier: Modifier = Modifier) {
+    val followed = WaveApp.library.isSubscribed(p.feedUrl)
+    Column(modifier.pressable { Nav.push(Route.Pod(p)) }) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Artwork(p.artworkUrl, maxWidth, 12.dp)
+            if (followed) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).clip(CircleShape).background(W.accent),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Check, "Följer", tint = W.onAccent, modifier = Modifier.size(13.dp)) }
+            }
         }
+        Text(p.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 7.dp))
     }
-}
-
-private fun categoryIcon(name: String): ImageVector = when (name) {
-    "True crime" -> Icons.Rounded.Search
-    "Humor" -> Icons.Rounded.SentimentSatisfied
-    "Nyheter" -> Icons.Rounded.Newspaper
-    "Sport" -> Icons.Rounded.SportsSoccer
-    "Historia", "Politik" -> Icons.Rounded.AccountBalance
-    "Samhälle" -> Icons.Rounded.Group
-    "Hälsa" -> Icons.Rounded.FavoriteBorder
-    "Teknik" -> Icons.Rounded.Memory
-    "Ekonomi" -> Icons.Rounded.AttachMoney
-    "Kultur" -> Icons.Rounded.TheaterComedy
-    "Lärande" -> Icons.Rounded.School
-    "Musik" -> Icons.Rounded.MusicNote
-    "Vetenskap" -> Icons.Rounded.Science
-    "Fritid" -> Icons.Rounded.WbSunny
-    "Familj" -> Icons.Rounded.FamilyRestroom
-    "TV och film" -> Icons.Rounded.Movie
-    "Fiktion" -> Icons.Rounded.MenuBook
-    else -> Icons.Rounded.GraphicEq
 }

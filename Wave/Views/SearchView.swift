@@ -131,37 +131,6 @@ struct SearchView: View {
             .padding(.top, 12)
         }
 
-        if category == nil {
-            SectionHeader("Nytt i Athena")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(catalog.podcasts.prefix(10))) { p in
-                        NavigationLink(value: p) {
-                            PodcastTile(podcast: p, badge: library.isSubscribed(p) ? "Följer" : nil)
-                        }
-                        .buttonStyle(PressableStyle())
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-
-            if cats.count > 1 {
-                SectionHeader("Kategorier")
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(cats, id: \.self) { c in
-                        let pods = catalog.podcasts.filter { Theme.categoryName($0.category) == c }
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) { category = c }
-                        } label: {
-                            CategoryCard(name: c, icon: Self.style(for: c).2, podcasts: pods)
-                        }
-                        .buttonStyle(PressableStyle())
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-        }
-
         HStack(alignment: .firstTextBaseline) {
             Text(category ?? "Alla poddar").font(.title3.weight(.bold))
             Spacer()
@@ -171,11 +140,28 @@ struct SearchView: View {
         .padding(.top, 24)
         .padding(.bottom, 8)
 
-        LazyVStack(spacing: 0) {
+        // Rutnät med omslag – lugnare än en lång lista
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 18) {
             ForEach(list) { p in
-                NavigationLink(value: p) { CatalogRow(podcast: p) }.buttonStyle(PressableStyle())
+                NavigationLink(value: p) {
+                    PodcastTile(podcast: p, size: nil, showAuthor: false)
+                        .overlay(alignment: .topTrailing) {
+                            if library.isSubscribed(p) {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .foregroundStyle(Theme.onAccent)
+                                    .frame(width: 20, height: 20)
+                                    .background(Theme.accent, in: Circle())
+                                    .padding(6)
+                                    .accessibilityLabel("Följer")
+                            }
+                        }
+                }
+                .buttonStyle(PressableStyle())
             }
         }
+        .padding(.horizontal, 16)
+        .animation(.easeInOut(duration: 0.2), value: category)
     }
 
     static let browseCategories: [(String, Color, Color, String)] = [
@@ -203,52 +189,6 @@ struct SearchView: View {
     static func style(for category: String) -> (Color, Color, String) {
         if let s = browseCategories.first(where: { $0.0 == category }) { return (s.1, s.2, s.3) }
         return (Color(red: 0.23, green: 0.21, blue: 0.33), Color(red: 0.35, green: 0.33, blue: 0.50), "waveform")
-    }
-}
-
-/// Kategorikort i Utforska: omslaget till höger tonar in i marinblått, text och guldikon till vänster
-struct CategoryCard: View {
-    let name: String
-    let icon: String
-    let podcasts: [Podcast]
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Theme.card
-            if let cover = podcasts.first {
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    Artwork(url: cover.artworkURL, size: 104, radius: 0)
-                }
-            }
-            LinearGradient(stops: [.init(color: Theme.card, location: 0),
-                                   .init(color: Theme.card, location: 0.38),
-                                   .init(color: Theme.card.opacity(0.75), location: 0.58),
-                                   .init(color: Theme.card.opacity(0), location: 0.9)],
-                           startPoint: .leading, endPoint: .trailing)
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                Spacer(minLength: 6)
-                Text(name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Text(podcasts.count == 1 ? "1 podd" : "\(podcasts.count) poddar")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .padding(.top, 1)
-            }
-            .padding(13)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 104)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }
 
