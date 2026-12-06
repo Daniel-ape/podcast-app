@@ -35,8 +35,6 @@ shot() {
 
 shot onboarding0 6
 shot onboarding1 5
-shot onboarding2 5
-shot onboarding3 4
 shot home 25
 shot explore 15
 shot library 15
