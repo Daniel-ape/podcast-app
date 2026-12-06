@@ -190,11 +190,13 @@ private struct WelcomeGrid: View {
     private var tiles: [Tile] {
         let covers = catalog.podcasts.compactMap { $0.artworkURL }
         let coverSlots = covers.isEmpty ? 0 : min(24, max(covers.count, min(covers.count * 4, 24)))
+        // Omslagen hamnar på platser som syns mitt på skärmen först
+        let priority = [2, 9, 13, 20, 3, 8, 14, 19, 1, 10, 15, 21, 4, 7, 12, 18, 0, 6, 16, 22, 5, 11, 17, 23]
+        let coverAt = Set(priority.prefix(coverSlots))
         var out: [Tile] = []
         var c = 0, k = 0
         for i in 0..<24 {
-            let wantsCover = coverSlots > 0 && (i * coverSlots) / 24 != ((i + 1) * coverSlots) / 24
-            if wantsCover {
+            if coverAt.contains(i) {
                 out.append(.cover(covers[c % covers.count])); c += 1
             } else {
                 out.append(.category(k % Self.categories.count)); k += 1

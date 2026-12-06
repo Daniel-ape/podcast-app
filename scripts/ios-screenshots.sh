@@ -34,7 +34,7 @@ shot() {
 }
 
 shot splash 3
-shot onboarding0 6
+shot onboarding0 12
 shot onboarding1 5
 shot home 25
 shot explore 15

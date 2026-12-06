@@ -203,8 +203,11 @@ private fun WelcomeGrid(modifier: Modifier = Modifier) {
     val slots = if (covers.isEmpty()) 0 else minOf(24, maxOf(covers.size, minOf(covers.size * 4, 24)))
     var c = 0
     var k = 0
+    // Omslagen hamnar på platser som syns mitt på skärmen först
+    val priority = listOf(2, 9, 13, 20, 3, 8, 14, 19, 1, 10, 15, 21, 4, 7, 12, 18, 0, 6, 16, 22, 5, 11, 17, 23)
+    val coverAt = priority.take(slots).toSet()
     val tiles: List<Any> = (0 until 24).map { i ->
-        if (slots > 0 && (i * slots) / 24 != ((i + 1) * slots) / 24) covers[(c++) % covers.size] else (k++) % gridCategories.size
+        if (i in coverAt) covers[(c++) % covers.size] else (k++) % gridCategories.size
     }
     val offsets = listOf(-40, -88, -20, -70)
     Column(modifier.fillMaxWidth().clipToBounds(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
