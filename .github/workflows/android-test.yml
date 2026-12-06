@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Hämta senaste APK
-        run: curl -sL -o Wave.apk https://github.com/${{ github.repository }}/releases/download/latest/Wave.apk
+        run: curl -sL -o Wave.apk https://github.com/${{ github.repository }}/releases/download/latest/Athena.apk
 
       - name: Slå på KVM
         run: |

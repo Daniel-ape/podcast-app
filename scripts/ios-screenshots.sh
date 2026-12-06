@@ -9,8 +9,8 @@ set -o pipefail
 xcodebuild -project Wave.xcodeproj -target Wave -configuration Debug -sdk iphonesimulator \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build 2>&1 \
   | grep -E "error:|BUILD" || true
-APP=build/Debug-iphonesimulator/Wave.app
-test -f "$APP/Wave" || { echo "Bygget misslyckades"; exit 1; }
+APP=build/Debug-iphonesimulator/Athena.app
+test -f "$APP/Athena" || { echo "Bygget misslyckades"; exit 1; }
 
 # Välj en iPhone-simulator (helst en Pro-modell)
 UDID=$(xcrun simctl list devices available -j | python3 -c '

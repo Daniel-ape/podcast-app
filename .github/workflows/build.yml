@@ -28,18 +28,18 @@ jobs:
             SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | grep -E "error:|warning: unre|BUILD" || true
-          test -f build/Release-iphoneos/Wave.app/Wave
+          test -f build/Release-iphoneos/Athena.app/Athena
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R build/Release-iphoneos/Wave.app Payload/
-          zip -qry Wave.ipa Payload
+          cp -R build/Release-iphoneos/Athena.app Payload/
+          zip -qry Athena.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: ios
-          path: Wave.ipa
+          path: Athena.ipa
 
   android:
     runs-on: ubuntu-latest
@@ -60,12 +60,12 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk Wave.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk Athena.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: Wave.apk
+          path: Athena.apk
 
   publish:
     needs: [ios, android]
@@ -80,14 +80,21 @@ jobs:
       - name: List files
         run: ls -la out || true
 
+      - name: Ta bort gamla filer med det gamla namnet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete-asset latest Wave.ipa -y -R ${{ github.repository }} || true
+          gh release delete-asset latest Wave.apk -y -R ${{ github.repository }} || true
+
       - name: Publish to "latest" release
         if: hashFiles('out/*') != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Wave (senaste bygget)
+          name: Athena (senaste bygget)
           body: |
-            Wave.ipa – iPhone (installera med Sideloadly)
-            Wave.apk – Android (öppna filen på telefonen och installera)
+            Athena.ipa – iPhone (installera med Sideloadly)
+            Athena.apk – Android (öppna filen på telefonen och installera)
           files: out/*
           make_latest: true

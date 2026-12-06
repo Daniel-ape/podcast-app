@@ -110,7 +110,7 @@ final class ImageCache: @unchecked Sendable {
         for attempt in 0..<2 {
             do {
                 var req = URLRequest(url: url)
-                req.setValue("Wave/1.0 (iPhone)", forHTTPHeaderField: "User-Agent")
+                req.setValue("Athena/1.0 (iPhone)", forHTTPHeaderField: "User-Agent")
                 let (data, _) = try await session.data(for: req)
                 guard let img = ImageCache.downsample(data, maxPixel: maxPixel) else { return nil }
                 memory.setObject(img, forKey: "\(urlString)#\(Int(maxPixel))" as NSString)

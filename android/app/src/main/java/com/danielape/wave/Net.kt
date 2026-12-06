@@ -33,7 +33,7 @@ object Net {
                 conn.connectTimeout = timeoutMs
                 conn.readTimeout = timeoutMs
                 conn.instanceFollowRedirects = true
-                conn.setRequestProperty("User-Agent", "Wave/1.0 (Android; podcast app)")
+                conn.setRequestProperty("User-Agent", "Athena/1.0 (Android; podcast app)")
                 headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
                 if (body != null) {
                     conn.doOutput = true
@@ -76,7 +76,7 @@ object Net {
             try {
                 conn.connectTimeout = 30000
                 conn.readTimeout = 60000
-                conn.setRequestProperty("User-Agent", "Wave/1.0 (Android; podcast app)")
+                conn.setRequestProperty("User-Agent", "Athena/1.0 (Android; podcast app)")
                 val status = conn.responseCode
                 if (status in 301..308 && redirects < 8) {
                     val loc = conn.getHeaderField("Location")

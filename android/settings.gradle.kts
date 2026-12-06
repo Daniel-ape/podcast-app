@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Wave"
+rootProject.name = "Athena"
 include(":app")
