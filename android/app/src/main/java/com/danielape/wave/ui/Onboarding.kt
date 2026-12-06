@@ -117,7 +117,7 @@ fun OnboardingScreen() {
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, color = W.accent2)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Utvalda poddar, samlade på ett ställe", fontSize = 16.sp, color = W.secondary,
+                    Text("The home of voices", fontSize = 16.sp, color = W.secondary,
                         modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(40.dp))
                     WelcomeGrid(Modifier.padding(horizontal = 0.dp).layout { m, c ->

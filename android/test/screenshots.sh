@@ -70,6 +70,7 @@ tap "Fortsätt utan konto"
 shot 02-namn
 tap "Börja lyssna"
 shot 03-hem-tom 3
+adb logcat -d -b crash > shots/krasch-tidig.txt || true
 tap "Utforska" last
 shot 04-utforska 8
 adb shell input swipe 540 1900 540 700 400; sleep 2

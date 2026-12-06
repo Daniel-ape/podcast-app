@@ -75,7 +75,7 @@ struct OnboardingView: View {
                     .foregroundStyle(Theme.accent2)
             }
             .accessibilityElement(children: .combine)
-            Text("Utvalda poddar, samlade på ett ställe")
+            Text("The home of voices")
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 12)
