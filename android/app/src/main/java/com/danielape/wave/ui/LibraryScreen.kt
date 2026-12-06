@@ -1,5 +1,8 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material.icons.rounded.Headphones
