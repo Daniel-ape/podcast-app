@@ -110,7 +110,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Kö"
 shot 14-ko 2
 tap "Poddar"
-tap "Hänt På Restaurang" last
+tap "Hänt På Restaurang"
 shot 15-podd 6
 tap "Ospelade"
 shot 16-podd-ospelade 2
