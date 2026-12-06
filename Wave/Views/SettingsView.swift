@@ -117,6 +117,7 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.menu)
+                        .labelsHidden()
                     }
                     Toggle(isOn: $autoNext) {
                         VStack(alignment: .leading, spacing: 1) {

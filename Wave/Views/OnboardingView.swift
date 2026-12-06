@@ -11,10 +11,7 @@ struct OnboardingView: View {
     private let lastIndex = 3
 
     var body: some View {
-        ZStack {
-            AuroraBackground()
-
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
                 HStack {
                     Spacer()
                     Button("Hoppa över") { withAnimation(.smooth) { page = lastIndex } }
@@ -56,8 +53,9 @@ struct OnboardingView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 14)
-            }
         }
+        // Bakgrunden ligger bakom och påverkar inte bredden (skenen är större än skärmen)
+        .background { AuroraBackground() }
         .preferredColorScheme(.dark)
         .sensoryFeedback(.selection, trigger: page)
         .onAppear {
