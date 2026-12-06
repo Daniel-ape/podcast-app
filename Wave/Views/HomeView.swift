@@ -239,10 +239,10 @@ struct WelcomeView: View {
             .padding(.top, 14)
 
             if catalog.podcasts.isEmpty {
-                SectionHeader("Börja lyssna")
+                SectionHeader("Populärt i Athena")
                 SkeletonRows(count: 3)
             } else {
-                SectionHeader("Börja lyssna", actionTitle: "Visa alla", action: onExplore)
+                SectionHeader("Populärt i Athena", actionTitle: "Visa alla", action: onExplore)
                 ChartPager(podcasts: catalog.podcasts, showFollow: true)
 
                 let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }

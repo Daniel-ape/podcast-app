@@ -262,11 +262,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
         }
     }
     if (all.isEmpty()) {
-        item { SectionHeader("Börja lyssna") }
+        item { SectionHeader("Populärt i Athena") }
         item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(color = W.accent) } }
         return
     }
-    item { SectionHeader("Börja lyssna", "Visa alla") { Nav.selectTab(1) } }
+    item { SectionHeader("Populärt i Athena", "Visa alla") { Nav.selectTab(1) } }
     item { ChartPager(all, showFollow = true) }
     val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }

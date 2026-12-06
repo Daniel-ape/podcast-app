@@ -68,7 +68,7 @@ sleep 1.2; adb exec-out screencap -p > shots/00-uppstart.png
 shot 01-valkommen 8
 tap "Fortsätt utan konto"
 shot 02-namn
-tap "Börja lyssna"
+tap "Börja lyssna" last
 shot 03-hem-tom 3
 adb logcat -d -b crash > shots/krasch-tidig.txt || true
 tap "Utforska" last
