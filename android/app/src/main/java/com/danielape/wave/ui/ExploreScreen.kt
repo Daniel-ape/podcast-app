@@ -256,32 +256,29 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
     }
 }
 
-/** Kategorikort i Utforska: lugn marinblå yta, guldikon och några omslag (som på iPhone) */
+/** Kategorikort i Utforska: omslaget till höger tonar in i marinblått, text och guldikon till vänster (som på iPhone) */
 @Composable
 fun CategoryCard(name: String, pods: List<Podcast>, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    Column(
+    Box(
         modifier.height(104.dp).clip(shape).background(W.card)
             .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
-            .pressable(onClick = onClick).padding(12.dp),
+            .pressable(onClick = onClick),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier.size(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(W.accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(categoryIcon(name), null, tint = W.accent, modifier = Modifier.size(18.dp)) }
+        pods.firstOrNull()?.let { Artwork(it.artworkUrl, 104.dp, 0.dp, Modifier.align(Alignment.CenterEnd)) }
+        Box(
+            Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    0f to W.card, 0.38f to W.card, 0.58f to W.card.copy(alpha = 0.75f), 0.9f to W.card.copy(alpha = 0f),
+                )
+            )
+        )
+        Column(Modifier.fillMaxSize().padding(13.dp)) {
+            Icon(categoryIcon(name), null, tint = W.accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-                pods.take(3).forEach { p ->
-                    Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(W.card).padding(2.dp)) {
-                        Artwork(p.artworkUrl, 28.dp, 6.dp)
-                    }
-                }
-            }
+            Text(name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 12.sp)
         }
-        Spacer(Modifier.weight(1f))
-        Text(name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 12.sp)
     }
 }
 

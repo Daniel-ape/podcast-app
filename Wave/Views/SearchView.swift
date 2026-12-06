@@ -206,42 +206,46 @@ struct SearchView: View {
     }
 }
 
-/// Kategorikort i Utforska: lugn marinblå yta, guldikon och några omslag
+/// Kategorikort i Utforska: omslaget till höger tonar in i marinblått, text och guldikon till vänster
 struct CategoryCard: View {
     let name: String
     let icon: String
     let podcasts: [Podcast]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Spacer(minLength: 4)
-                HStack(spacing: -10) {
-                    ForEach(Array(podcasts.prefix(3).enumerated()), id: \.offset) { _, p in
-                        Artwork(url: p.artworkURL, size: 30, radius: 7)
-                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.card, lineWidth: 2))
-                    }
+        ZStack(alignment: .leading) {
+            Theme.card
+            if let cover = podcasts.first {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Artwork(url: cover.artworkURL, size: 104, radius: 0)
                 }
             }
-            Spacer(minLength: 10)
-            Text(name)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-            Text(podcasts.count == 1 ? "1 podd" : "\(podcasts.count) poddar")
-                .font(.caption)
-                .foregroundStyle(Theme.secondary)
-                .padding(.top, 1)
+            LinearGradient(stops: [.init(color: Theme.card, location: 0),
+                                   .init(color: Theme.card, location: 0.38),
+                                   .init(color: Theme.card.opacity(0.75), location: 0.58),
+                                   .init(color: Theme.card.opacity(0), location: 0.9)],
+                           startPoint: .leading, endPoint: .trailing)
+            VStack(alignment: .leading, spacing: 0) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Spacer(minLength: 6)
+                Text(name)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Text(podcasts.count == 1 ? "1 podd" : "\(podcasts.count) poddar")
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.top, 1)
+            }
+            .padding(13)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .frame(height: 104)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
