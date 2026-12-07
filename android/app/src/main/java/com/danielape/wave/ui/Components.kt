@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.composed
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.danielape.wave.Episode
@@ -483,7 +484,7 @@ fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
  * Tonar in och glider upp när något visas första gången (som på iPhone). Varje rad animeras bara
  * en gång, även om man scrollar bort och tillbaka.
  */
-fun Modifier.appear(): Modifier = androidx.compose.ui.composed {
+fun Modifier.appear(): Modifier = composed {
     var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown) 1f else 0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
