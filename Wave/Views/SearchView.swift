@@ -119,6 +119,29 @@ struct SearchView: View {
         let pods = catalog.podcasts
         let cats = categories
 
+        // Utvalt av admin: stora omslag överst
+        if !catalog.featured.isEmpty {
+            SectionHeader("Utvalt")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(catalog.featured) { p in
+                        NavigationLink(value: p) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Artwork(url: p.artworkURL, size: 200, radius: 16)
+                                    .zoomSource(p.feedURL)
+                                Text(p.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                                    .padding(.top, 4)
+                                Text(Theme.categoryName(p.category) ?? p.author).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                            }
+                            .frame(width: 200, alignment: .leading)
+                        }
+                        .buttonStyle(PressableStyle())
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+
         SectionHeader("Poddar i Athena")
         ChartPager(podcasts: pods)
 

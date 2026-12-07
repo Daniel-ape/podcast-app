@@ -90,55 +90,64 @@ struct AdminLoginView: View {
     }
 }
 
-/// Adminpanelen: lista, lägg till och ta bort poddar i Wave
+/// Adminpanelen: översikt, snabbval, utvalda poddar, meddelande, admins och alla poddar
 struct AdminView: View {
     @EnvironmentObject var catalog: CatalogService
     @EnvironmentObject var library: Library
     @Environment(\.dismiss) private var dismiss
     @State private var showAdd = false
+    @State private var showAnnouncement = false
+    @State private var showAdmins = false
     @State private var selecting = false
     @State private var selected = Set<String>()
     @State private var confirmBulk = false
     @State private var removing = false
-    @State private var toRemove: Podcast?
     @State private var message: String?
     @State private var showImporter = false
     @State private var importProgress: (done: Int, total: Int)?
+    @State private var query = ""
+    @State private var editing: Podcast?
+
+    private var filtered: [Podcast] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return catalog.podcasts }
+        return catalog.podcasts.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
+    }
 
     var body: some View {
         NavigationStack {
             List {
+                // Översikt
                 Section {
                     HStack(spacing: 14) {
                         Image(systemName: "checkmark.shield.fill")
                             .font(.title2)
-                            .frame(width: 48, height: 48)
-                            .background(Color.white.opacity(0.12), in: Circle())
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 50, height: 50)
+                            .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(catalog.podcasts.count)").font(.system(size: 28, weight: .heavy))
-                            Text("poddar i Athena · \(catalog.adminEmail)")
+                            Text("\(catalog.podcasts.count) poddar").font(.title3.weight(.bold))
+                            Text("\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
                                 .font(.footnote)
-                                .foregroundStyle(Color(white: 0.8))
+                                .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
                         }
+                        Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 6)
-                    .listRowBackground(LinearGradient(colors: [Color(red: 0.16, green: 0.13, blue: 0.31), Color(red: 0.29, green: 0.12, blue: 0.23)],
-                                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Button {
-                        showAdd = true
-                    } label: {
-                        Label("Lägg till podd", systemImage: "plus")
-                            .font(.headline)
-                            .foregroundStyle(Theme.onAccent)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                    .padding(.vertical, 4)
+                }
+                .listRowBackground(Theme.card)
 
+                // Snabbval
+                Section {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        AdminTile(icon: "plus", title: "Lägg till podd", gold: true) { showAdd = true }
+                        AdminTile(icon: "square.and.arrow.down", title: importProgress == nil ? "Importera OPML" : "Importerar…") {
+                            if importProgress == nil { showImporter = true }
+                        }
+                        AdminTile(icon: "megaphone", title: catalog.announcement?.active == true ? "Meddelande (på)" : "Meddelande") { showAnnouncement = true }
+                        AdminTile(icon: "person.2", title: "Admins") { showAdmins = true }
+                    }
                     if let importProgress {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(importProgress.total == 0 ? "Läser filen…" : "Importerar \(importProgress.done) av \(importProgress.total)…")
@@ -147,79 +156,77 @@ struct AdminView: View {
                                 .tint(Theme.accent)
                         }
                         .padding(14)
-                        .background(Theme.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
-                    } else {
-                        Button {
-                            showImporter = true
-                        } label: {
-                            Label("Importera OPML-fil", systemImage: "square.and.arrow.down")
-                                .font(.headline)
-                                .foregroundStyle(Theme.accent2)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                                .background(Theme.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(PressableStyle())
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                } footer: {
-                    Text("En OPML-fil är en poddlista som kan exporteras från de flesta poddappar. Alla poddar i filen läggs till i Athena.")
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
+                // Utvalda
                 Section {
-                    if catalog.podcasts.isEmpty {
-                        Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
+                    if catalog.featured.isEmpty {
+                        Text("Tryck på stjärnan vid en podd så visas den överst i Utforska för alla.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(catalog.featured) { p in
+                                    Button { editing = p } label: {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Artwork(url: p.artworkURL, size: 84, radius: 10)
+                                            Text(p.title).font(.caption.weight(.semibold)).lineLimit(1).frame(width: 84, alignment: .leading)
+                                        }
+                                    }
+                                    .buttonStyle(PressableStyle())
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
                     }
-                    if selecting && !catalog.podcasts.isEmpty {
+                } header: {
+                    Label("Utvalda", systemImage: "star.fill").foregroundStyle(Theme.accent)
+                }
+                .listRowBackground(Theme.card)
+
+                // Alla poddar
+                Section {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
+                        TextField("Sök i katalogen", text: $query)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !query.isEmpty {
+                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondary) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    if selecting && !filtered.isEmpty {
                         Button {
-                            if selected.count == catalog.podcasts.count { selected.removeAll() }
-                            else { selected = Set(catalog.podcasts.map(\.feedURL)) }
+                            let ids = Set(filtered.map(\.feedURL))
+                            if ids.isSubset(of: selected) { selected.subtract(ids) } else { selected.formUnion(ids) }
                         } label: {
-                            Text(selected.count == catalog.podcasts.count ? "Avmarkera alla" : "Välj alla \(catalog.podcasts.count)")
+                            Text(Set(filtered.map(\.feedURL)).isSubset(of: selected) ? "Avmarkera alla" : "Välj alla \(filtered.count)")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Theme.accent)
                         }
                     }
-                    ForEach(catalog.podcasts) { p in
-                        let isOn = selected.contains(p.feedURL)
-                        HStack(spacing: 12) {
+                    if catalog.podcasts.isEmpty {
+                        Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
+                    }
+                    ForEach(filtered) { p in
+                        AdminPodcastRow(podcast: p, selecting: selecting, isOn: selected.contains(p.feedURL),
+                                        onStar: { toggleStar(p) }) {
                             if selecting {
-                                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                                    .font(.title3)
-                                    .foregroundStyle(isOn ? Theme.accent : Color.white.opacity(0.35))
-                            }
-                            Artwork(url: p.artworkURL, size: 52, radius: 8)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.title).font(.subheadline.weight(.bold)).lineLimit(2)
-                                Text([p.author, Theme.categoryName(p.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.secondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer()
-                            if !selecting {
-                                Button {
-                                    toRemove = p
-                                } label: {
-                                    Image(systemName: "trash").foregroundStyle(.red).frame(width: 40, height: 40)
-                                }
-                                .buttonStyle(PressableStyle())
-                                .accessibilityLabel("Ta bort \(p.title)")
+                                if selected.contains(p.feedURL) { selected.remove(p.feedURL) } else { selected.insert(p.feedURL) }
+                            } else {
+                                editing = p
                             }
                         }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            guard selecting else { return }
-                            if isOn { selected.remove(p.feedURL) } else { selected.insert(p.feedURL) }
-                        }
-                        .accessibilityAddTraits(selecting && isOn ? .isSelected : [])
                     }
                 } header: {
                     HStack {
-                        Text("Poddar i Athena (\(catalog.podcasts.count))")
+                        Text("Alla poddar (\(catalog.podcasts.count))")
                         Spacer()
                         if !catalog.podcasts.isEmpty {
                             Button(selecting ? "Avbryt" : "Välj flera") {
@@ -231,7 +238,17 @@ struct AdminView: View {
                         }
                     }
                 } footer: {
-                    Text("Alla användare ser poddarna här. Tryck på ”Välj flera” för att ta bort många på en gång.")
+                    Text("Tryck på en podd för att ändra namn, kategori eller omslag. Alla användare ser poddarna här.")
+                }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    Button(role: .destructive) {
+                        catalog.logout()
+                        dismiss()
+                    } label: {
+                        Label("Logga ut som admin", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
                 }
                 .listRowBackground(Theme.card)
             }
@@ -285,6 +302,7 @@ struct AdminView: View {
                     selected = Set(catalog.podcasts.prefix(3).map(\.feedURL))
                 }
             }
+            .task { await catalog.loadAnnouncement() }
             .navigationTitle("Adminpanel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -293,30 +311,29 @@ struct AdminView: View {
             .sheet(isPresented: $showAdd) {
                 AdminAddView().environmentObject(catalog).preferredColorScheme(.dark)
             }
+            .sheet(isPresented: $showAnnouncement) {
+                AnnouncementEditor().environmentObject(catalog).preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showAdmins) {
+                AdminsView().environmentObject(catalog).preferredColorScheme(.dark)
+            }
+            .sheet(item: $editing) { p in
+                AdminEditView(original: p).environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
+            }
             .fileImporter(isPresented: $showImporter,
                           allowedContentTypes: [UTType(filenameExtension: "opml"), .xml, .data].compactMap { $0 }) { result in
                 guard case .success(let url) = result else { return }
                 Task { await runImport(url) }
             }
-            .confirmationDialog(toRemove.map { "Ta bort \($0.title) från Athena?" } ?? "",
-                                isPresented: Binding(get: { toRemove != nil }, set: { if !$0 { toRemove = nil } }),
-                                titleVisibility: .visible) {
-                Button("Ta bort", role: .destructive) {
-                    guard let p = toRemove else { return }
-                    Task {
-                        do {
-                            try await catalog.remove(p, library: library)
-                        } catch {
-                            message = "Kunde inte ta bort: \(error.localizedDescription)"
-                        }
-                    }
-                }
-            } message: {
-                Text("Podden försvinner för alla användare. Det går inte att ångra.")
-            }
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
             }
+        }
+    }
+
+    private func toggleStar(_ p: Podcast) {
+        Task {
+            do { try await catalog.setFeatured(p, !(p.featured ?? false)) } catch { message = error.localizedDescription }
         }
     }
 
@@ -346,6 +363,368 @@ struct AdminView: View {
             message = lines.joined(separator: "\n")
         } catch {
             message = "Importen misslyckades: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Ruta i adminpanelens snabbval
+private struct AdminTile: View {
+    let icon: String
+    let title: String
+    var gold = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(gold ? Theme.onAccent : Theme.accent)
+                    .frame(width: 34, height: 34)
+                    .background(gold ? Color.white.opacity(0.25) : Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(gold ? Theme.onAccent : .white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(gold ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.card), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
+/// Rad i adminpanelens poddlista
+private struct AdminPodcastRow: View {
+    let podcast: Podcast
+    let selecting: Bool
+    let isOn: Bool
+    let onStar: () -> Void
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if selecting {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isOn ? Theme.accent : Color.white.opacity(0.35))
+            }
+            Artwork(url: podcast.artworkURL, size: 48, radius: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(podcast.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if !selecting {
+                Button(action: onStar) {
+                    Image(systemName: podcast.featured == true ? "star.fill" : "star")
+                        .foregroundStyle(podcast.featured == true ? Theme.accent : Color.white.opacity(0.35))
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(podcast.featured == true ? "Ta bort från utvalda" : "Gör utvald")
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.white.opacity(0.3))
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
+        .accessibilityAddTraits(selecting && isOn ? .isSelected : [])
+    }
+}
+
+/// Ändra en podd: namn, upphovsman, kategori, omslag, utvald – eller ta bort den
+struct AdminEditView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @EnvironmentObject var library: Library
+    @Environment(\.dismiss) private var dismiss
+    let original: Podcast
+    @State private var p: Podcast
+    @State private var saving = false
+    @State private var error: String?
+    @State private var confirmDelete = false
+
+    init(original: Podcast) {
+        self.original = original
+        _p = State(initialValue: original)
+    }
+
+    private static let categories = SearchView.browseCategories.map(\.0)
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        Spacer()
+                        Artwork(url: p.artworkURL, size: 140, radius: 16)
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                }
+                Section("Uppgifter") {
+                    TextField("Namn", text: $p.title)
+                    TextField("Upphovsman", text: $p.author)
+                    Picker("Kategori", selection: Binding(get: { Theme.categoryName(p.category) ?? "" }, set: { p.category = $0.isEmpty ? nil : $0 })) {
+                        Text("Ingen").tag("")
+                        ForEach(Self.categories, id: \.self) { Text($0).tag($0) }
+                        if let c = Theme.categoryName(p.category), !Self.categories.contains(c) { Text(c).tag(c) }
+                    }
+                    .tint(Theme.accent)
+                }
+                .listRowBackground(Theme.card)
+                Section {
+                    TextField("Länk till omslagsbild", text: Binding(get: { p.artworkURL ?? "" }, set: { p.artworkURL = $0.isEmpty ? nil : $0 }), axis: .vertical)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote)
+                } header: { Text("Omslag") } footer: { Text("Klistra in en bildlänk för att byta omslag.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Toggle(isOn: Binding(get: { p.featured ?? false }, set: { p.featured = $0 })) {
+                        Label("Utvald", systemImage: "star.fill")
+                    }
+                    .tint(Theme.accent)
+                } footer: { Text("Utvalda poddar visas överst i Utforska och på startsidan.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Button("Ta bort podden", role: .destructive) { confirmDelete = true }
+                }
+                .listRowBackground(Theme.card)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Ändra podd")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if saving { ProgressView() } else {
+                        Button("Spara") { save() }
+                            .fontWeight(.bold)
+                            .disabled(p == original || p.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+            }
+            .confirmationDialog("Ta bort \(original.title) från Athena?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Ta bort", role: .destructive) {
+                    Task {
+                        do { try await catalog.remove(original, library: library); dismiss() }
+                        catch { self.error = error.localizedDescription }
+                    }
+                }
+            } message: { Text("Podden försvinner för alla användare. Det går inte att ångra.") }
+            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+
+    private func save() {
+        saving = true
+        Task {
+            do {
+                var copy = p
+                copy.title = copy.title.trimmingCharacters(in: .whitespaces)
+                if copy.featured == nil { copy.featured = original.featured }
+                try await catalog.update(copy)
+                dismiss()
+            } catch {
+                self.error = error.localizedDescription
+            }
+            saving = false
+        }
+    }
+}
+
+/// Meddelande som visas överst på Hem för alla användare
+struct AnnouncementEditor: View {
+    @EnvironmentObject var catalog: CatalogService
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var active = true
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("T.ex. Nya poddar varje vecka!", text: $text, axis: .vertical)
+                        .lineLimit(3...6)
+                } header: { Text("Meddelande") } footer: { Text("Visas överst på startsidan. Användaren kan stänga det, men ett nytt meddelande visas igen.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Toggle("Visa för alla", isOn: $active).tint(Theme.accent)
+                }
+                .listRowBackground(Theme.card)
+                if !text.isEmpty {
+                    Section("Förhandsvisning") {
+                        AnnouncementBanner(text: text, onClose: nil)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Meddelande till alla")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if saving { ProgressView() } else {
+                        Button("Spara") {
+                            saving = true
+                            Task {
+                                do {
+                                    try await catalog.saveAnnouncement(message: text.trimmingCharacters(in: .whitespacesAndNewlines),
+                                                                       active: active && !text.isEmpty)
+                                    dismiss()
+                                } catch { self.error = error.localizedDescription }
+                                saving = false
+                            }
+                        }
+                        .fontWeight(.bold)
+                    }
+                }
+            }
+            .onAppear {
+                text = catalog.announcement?.message ?? ""
+                active = catalog.announcement?.active ?? true
+            }
+            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+}
+
+/// Banner överst på Hem med adminens meddelande
+struct AnnouncementBanner: View {
+    let text: String
+    var onClose: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "megaphone.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 32, height: 32)
+                .background(Theme.accent, in: Circle())
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 6)
+            if let onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.secondary)
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("Stäng meddelandet")
+            }
+        }
+        .padding(12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.accent.opacity(0.35), lineWidth: 1))
+    }
+}
+
+/// Lista över admins: lägg till eller ta bort
+struct AdminsView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @Environment(\.dismiss) private var dismiss
+    @State private var admins: [CatalogService.AdminUser] = []
+    @State private var loading = true
+    @State private var email = ""
+    @State private var password = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var info: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Admins") {
+                    if loading { ProgressView() }
+                    ForEach(admins) { a in
+                        HStack {
+                            ProfileAvatar(name: a.email ?? "?", size: 30)
+                            Text(a.email ?? a.user_id).lineLimit(1)
+                            Spacer()
+                            if a.email?.lowercased() == catalog.adminEmail.lowercased() {
+                                Text("Du").font(.caption).foregroundStyle(Theme.secondary)
+                            }
+                        }
+                        .swipeActions {
+                            if a.email?.lowercased() != catalog.adminEmail.lowercased() {
+                                Button("Ta bort", role: .destructive) { remove(a) }
+                            }
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
+                Section {
+                    TextField("E-post", text: $email)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField("Lösenord (bara för nytt konto)", text: $password)
+                    Button {
+                        add()
+                    } label: {
+                        if busy { ProgressView() } else { Text("Lägg till admin").fontWeight(.semibold) }
+                    }
+                    .disabled(busy || !email.contains("@"))
+                    .tint(Theme.accent)
+                } header: { Text("Ny admin") } footer: {
+                    Text("Har personen inget konto än, skriv ett lösenord så skapas kontot. Personen loggar sedan in under Profil → Logga in som admin. Svep åt vänster på en admin för att ta bort.")
+                }
+                .listRowBackground(Theme.card)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Admins")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) } }
+            .task { await reload() }
+            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) {} }
+            .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) { Button("OK", role: .cancel) {} }
+        }
+    }
+
+    private func reload() async {
+        loading = true
+        do { admins = try await catalog.listAdmins() } catch { self.error = error.localizedDescription }
+        loading = false
+    }
+
+    private func add() {
+        busy = true
+        Task {
+            do {
+                try await catalog.addAdmin(email: email, password: password)
+                info = "\(email) är nu admin."
+                email = ""; password = ""
+                await reload()
+            } catch { self.error = error.localizedDescription }
+            busy = false
+        }
+    }
+
+    private func remove(_ a: CatalogService.AdminUser) {
+        Task {
+            do { try await catalog.removeAdmin(a.user_id); await reload() } catch { self.error = error.localizedDescription }
         }
     }
 }
