@@ -137,6 +137,21 @@ tap "Lägg sist i kön"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
+# --- Video av navigeringen: podden glider in från höger, avsnittet öppnar spelaren nerifrån, spelaren stängs nedåt ---
+tap "Hem" last; sleep 3
+adb shell screenrecord --time-limit 40 /sdcard/navigering.mp4 &
+sleep 2
+tap "Hänt På Restaurang"; sleep 3
+tap "HPR"; sleep 4
+adb shell input keyevent KEYCODE_BACK; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 3
+tap "Ljudböcker" last; sleep 3
+tap "Podcast" last; sleep 3
+adb shell pkill -INT screenrecord || true
+sleep 3
+adb pull /sdcard/navigering.mp4 shots/navigering.mp4 || true
+tap "Hem" last; sleep 2
+
 # --- Profil och admin-inloggning ---
 tap "Hem" last
 adb shell input tap 985 150; sleep 3
