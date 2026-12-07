@@ -62,7 +62,7 @@ object LibraryState {
 fun LibraryScreen() {
     val lib = WaveApp.library
 
-    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
             ScreenHeader("Bibliotek") {
                 if (WaveApp.catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
@@ -139,7 +139,7 @@ private fun LibraryTile(p: Podcast, modifier: Modifier) {
 @Composable
 fun LibraryPage(kind: Int) {
     val lib = WaveApp.library
-    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
             BackBar {
                 if (kind == 3 && lib.history.isNotEmpty()) {
@@ -244,7 +244,7 @@ private fun QueueLabel(text: String) {
 fun DownloadsScreen() {
     val lib = WaveApp.library
     val list = lib.downloads.toList()
-    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item { Text("Nedladdat", fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp)) }
         if (list.isEmpty()) {

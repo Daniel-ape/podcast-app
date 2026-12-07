@@ -100,7 +100,7 @@ fun AdminScreen() {
     val filtered = if (q.isEmpty()) all else all.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
             item { BackBar("Adminpanel") }
 
             // Översikt
@@ -389,7 +389,7 @@ fun AdminEditScreen(original: Podcast) {
     val changed = title != original.title || author != original.author || artwork != (original.artworkUrl ?: "") ||
         featured != original.featured || category != (Categories.name(original.category) ?: "")
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
             BackBar("Ändra podd") {
                 if (saving) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
@@ -507,7 +507,7 @@ fun AnnouncementScreen() {
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
             BackBar("Meddelande till alla") {
                 if (saving) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
@@ -593,7 +593,7 @@ fun AdminUsersScreen() {
     }
     LaunchedEffect(Unit) { reload() }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar("Admins") }
         item { FieldLabel("Admins") }
         if (loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = W.accent) } }

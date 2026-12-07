@@ -115,7 +115,7 @@ fun AdminAddScreen() {
         searching = false
     }
 
-    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
         item { BackBar("Lägg till podd") }
         item {
             LazyRow(

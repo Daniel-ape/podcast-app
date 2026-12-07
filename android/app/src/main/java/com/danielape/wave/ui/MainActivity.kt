@@ -176,6 +176,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Hur hög flikraden + miniaspelaren är, så att listor kan scrolla in bakom dem men sluta ovanför */
+val LocalDockHeight = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
+
 @Composable
 fun Root() {
     val prefs = WaveApp.prefs
@@ -192,11 +195,12 @@ fun Root() {
     // Flikraden och miniaspelaren ligger ovanpå innehållet, med en mjuk övertoning upptill
     var dockHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val fade = 40.dp
+    val fade = 56.dp
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().padding(bottom = with(density) { (dockHeight.toDp() - fade).coerceAtLeast(0.dp) })) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalDockHeight provides with(density) { (dockHeight.toDp() - fade).coerceAtLeast(0.dp) }) {
+            Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = Nav.stack.toList(),
                     transitionSpec = {
@@ -247,13 +251,15 @@ fun Root() {
                     }
                 }
             }
+            }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .onSizeChanged { dockHeight = it.height }
                     .drawBehind {
                         val f = fade.toPx()
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.bg.copy(alpha = 0.9f)), startY = 0f, endY = f))
-                        drawRect(W.bg.copy(alpha = 0.9f), topLeft = Offset(0f, f), size = Size(size.width, size.height - f))
+                        // Mjuk övertoning upptill, sedan halvgenomskinligt så innehållet anas bakom
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.bg.copy(alpha = 0.55f), W.bg.copy(alpha = 0.78f)), startY = 0f, endY = f))
+                        drawRect(W.bg.copy(alpha = 0.78f), topLeft = Offset(0f, f), size = Size(size.width, size.height - f))
                     },
             ) {
                 Spacer(Modifier.height(fade))
@@ -334,7 +340,7 @@ private fun MiniPlayer() {
     val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
     Box(
         Modifier.padding(horizontal = 8.dp).widthIn(max = 600.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B2442).copy(alpha = 0.97f))
+            .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B2442).copy(alpha = 0.84f))
             .clickable { Nav.nowPlaying = true },
     ) {
         Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {

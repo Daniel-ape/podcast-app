@@ -136,7 +136,7 @@ fun ExploreScreen() {
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
 
-    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
             ScreenHeader("Utforska") {
                 if (catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
@@ -319,7 +319,7 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
 @Composable
 fun CategoryScreen(name: String) {
     val pods = WaveApp.catalog.podcasts.toList().filter { Categories.name(it.category) == name }
-    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item {
             Text(name, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp))

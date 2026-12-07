@@ -102,7 +102,7 @@ fun HomeScreen() {
         onRefresh = { lib.refreshAllAsync(); WaveApp.catalog.loadAsync() },
         modifier = Modifier.fillMaxSize().screenBackground().statusBarsPadding(),
     ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                     Column(Modifier.weight(1f)) {

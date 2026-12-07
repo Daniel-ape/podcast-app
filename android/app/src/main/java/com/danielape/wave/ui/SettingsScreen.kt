@@ -173,7 +173,7 @@ fun SettingsScreen() {
                     .clickable { prefs.updateName(name.trim()); Nav.pop() }.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
             item {
                 // Profilkort som i Apple: bild, namn och statistik
                 Group {
