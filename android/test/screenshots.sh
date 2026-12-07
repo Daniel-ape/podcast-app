@@ -170,10 +170,10 @@ fi
 
 # --- Film av uppstarten (kallstart) ---
 adb shell am force-stop $PKG; sleep 1
-adb shell screenrecord --time-limit 7 /sdcard/uppstart.mp4 &
+adb shell screenrecord --time-limit 12 /sdcard/uppstart.mp4 &
 sleep 1.5
 adb shell am start -n $PKG/.ui.MainActivity >/dev/null
-sleep 7; wait || true
+sleep 12; wait || true
 adb pull /sdcard/uppstart.mp4 shots/uppstart.mp4 || true
 
 # --- Flikraden på olika sorters telefoner ---
