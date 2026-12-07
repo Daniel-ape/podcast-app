@@ -1,5 +1,18 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.LibraryBooks
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -248,39 +261,55 @@ fun Root() {
     }
 }
 
-/** Flytande flikrad som på iPhone (utan glas) */
+/** Avstånd under flikraden: följer systemets navigeringsfält (gester eller tre knappar), men aldrig för tight */
+@Composable
+private fun dockBottomGap(): androidx.compose.ui.unit.Dp {
+    val inset = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return when {
+        inset == 0.dp -> 14.dp          // inget navigeringsfält (äldre/vissa telefoner)
+        inset < 32.dp -> inset + 4.dp   // gestnavigering: tunt streck
+        else -> inset + 6.dp            // tre knappar: ligger ovanför knapparna
+    }
+}
+
+/** Flytande flikrad som på iPhone (utan glas). Anpassar bredden efter skärmen och fungerar med alla navigeringslägen. */
 @Composable
 private fun BottomBar() {
     Box(
-        Modifier.fillMaxWidth().background(W.bg).navigationBarsPadding().padding(top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().background(W.bg).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = dockBottomGap()),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
-                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(50)).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.widthIn(max = 440.dp).fillMaxWidth().height(62.dp)
+                .shadow(16.dp, RoundedCornerShape(50), ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
+                .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(50)).padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TabItem(Icons.Rounded.Home, "Hem", 0)
-            TabItem(Icons.Rounded.Explore, "Utforska", 1)
-            TabItem(Icons.Rounded.LibraryBooks, "Bibliotek", 2)
+            TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
+            TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
+            TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 2)
         }
     }
 }
 
 @Composable
-private fun TabItem(icon: ImageVector, label: String, index: Int) {
+private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int) {
     val selected = Nav.tab == index
-    val color = if (selected) W.accent else Color.White
+    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.75f), tween(200), label = "tab")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) Color.White.copy(alpha = 0.1f) else Color.Transparent, tween(200), label = "tabbg")
     Column(
-        Modifier.width(92.dp).clip(RoundedCornerShape(50))
-            .background(if (selected) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(bg)
             .pressable(haptic = true) { Nav.selectTab(index) }
-            .padding(vertical = 7.dp),
+            .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Tab },
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, label, tint = color, modifier = Modifier.size(24.dp))
+        Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(2.dp))
-        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = color)
+        // Fast textstorlek så att stor systemtext inte spräcker raden
+        Text(label, fontSize = with(LocalDensity.current) { 10.5.dp.toSp() }, fontWeight = FontWeight.SemiBold, color = color,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -290,8 +319,9 @@ private fun MiniPlayer() {
     val player = WaveApp.player
     val e = player.current ?: return
     val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
+    Box(Modifier.fillMaxWidth().background(W.bg).padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        Modifier.widthIn(max = 440.dp).fillMaxWidth()
             .clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
             .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(50))
             .clickable { Nav.nowPlaying = true },
@@ -312,6 +342,7 @@ private fun MiniPlayer() {
             }
         }
         Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).fillMaxWidth(fraction).height(2.dp).background(W.accent))
+    }
     }
 }
 

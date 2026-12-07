@@ -168,6 +168,27 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
   echo "Admin-inloggning testad" >> shots/krasch-logg.txt
 fi
 
+# --- Flikraden på olika sorters telefoner ---
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+shot 30-dock-gester 2
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+sleep 4; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+shot 31-dock-tre-knappar 2
+adb shell wm size 720x1280; adb shell wm density 360
+sleep 4; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+shot 32-dock-liten-skarm 2
+adb shell settings put system font_scale 1.3
+sleep 3; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+shot 33-dock-stor-text 2
+adb shell wm size 1600x2560; adb shell wm density 320
+sleep 4; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+shot 34-dock-surfplatta 2
+adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+adb shell cmd overlay disable com.android.internal.systemui.navbar.threebutton || true
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+sleep 3
+
 # --- Test av RSS-flöden (olika sorters länkar) ---
 adb shell am force-stop $PKG
 adb logcat -c
