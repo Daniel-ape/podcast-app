@@ -299,6 +299,8 @@ struct AppSettingsView: View {
 
 /// Om Athena: version, hemsida, integritet, kontakt och upphovsrätt
 struct AboutView: View {
+    @Environment(\.dismiss) private var dismiss
+
     static var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -364,6 +366,13 @@ struct AboutView: View {
         .background(ScreenBackground())
         .navigationTitle("Om Athena")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }
+                    .accessibilityLabel("Tillbaka")
+            }
+        }
     }
 }
 
