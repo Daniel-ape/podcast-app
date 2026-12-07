@@ -108,7 +108,7 @@ fun LibraryScreen() {
 
 @Composable
 private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, count: Int?, last: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().appear().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = W.accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(14.dp))
@@ -124,7 +124,7 @@ private fun MenuRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
 @Composable
 private fun LibraryTile(p: Podcast, modifier: Modifier) {
     val n = WaveApp.library.newCount(p.feedUrl)
-    Column(modifier.pressable { Nav.push(Route.Pod(p)) }) {
+    Column(modifier.appear().pressable { Nav.push(Route.Pod(p)) }) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             Artwork(p.artworkUrl, maxWidth, 12.dp)
         }

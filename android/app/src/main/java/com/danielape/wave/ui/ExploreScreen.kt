@@ -224,7 +224,7 @@ fun ExploreScreen() {
 fun CatalogRow(p: Podcast) {
     val lib = WaveApp.library
     Row(
-        Modifier.fillMaxWidth().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().appear().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(p.artworkUrl, 64.dp, 10.dp)
@@ -291,7 +291,7 @@ fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false) {
 @Composable
 private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
     val followed = WaveApp.library.isSubscribed(p.feedUrl)
-    Column(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }) {
+    Column(Modifier.fillMaxWidth().appear().pressable { Nav.push(Route.Pod(p)) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Artwork(p.artworkUrl, 60.dp, 8.dp)
             Spacer(Modifier.width(12.dp))

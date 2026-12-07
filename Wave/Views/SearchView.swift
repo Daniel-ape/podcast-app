@@ -291,6 +291,7 @@ struct ChartRow: View {
         .overlay(alignment: .bottom) {
             if !last { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 72) }
         }
+        .appearAnimation()
     }
 }
 

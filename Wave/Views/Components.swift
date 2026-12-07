@@ -327,6 +327,30 @@ struct AppearAnimation: ViewModifier {
 
 extension View {
     func appearAnimation() -> some View { modifier(AppearAnimation()) }
+    /// Mjuk entré när man byter flik: innehållet tonar in och glider upp lite
+    func tabEntrance(active: Bool) -> some View { modifier(TabEntrance(active: active)) }
+}
+
+struct TabEntrance: ViewModifier {
+    let active: Bool
+    @State private var shown = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 12)
+            .scaleEffect(shown ? 1 : 0.985, anchor: .top)
+            .onChange(of: active) { _, now in
+                guard now, !reduceMotion else { return }
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { shown = false }
+                DispatchQueue.main.async {
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) { shown = true }
+                }
+            }
+    }
 }
 
 /// Knappstil som krymper lite när man trycker

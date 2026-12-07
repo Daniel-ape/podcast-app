@@ -224,8 +224,11 @@ fun Root() {
                         null -> AnimatedContent(
                             targetState = Nav.tab,
                             transitionSpec = {
-                                (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(260), initialScale = 0.985f))
-                                    .togetherWith(fadeOut(tween(120)))
+                                // Flikbyte: nya fliken glider in en bit från det håll man trycker åt och tonar in
+                                val dir = if (targetState > initialState) 1 else -1
+                                val ease = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)
+                                (slideInHorizontally(tween(320, easing = ease)) { dir * it / 10 } + fadeIn(tween(240, delayMillis = 40)))
+                                    .togetherWith(slideOutHorizontally(tween(260, easing = ease)) { -dir * it / 14 } + fadeOut(tween(140)))
                             },
                             label = "tab",
                         ) { t ->

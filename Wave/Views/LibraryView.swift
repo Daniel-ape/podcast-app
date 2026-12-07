@@ -138,6 +138,7 @@ private struct LibraryMenuRow: View {
             }
         }
         .buttonStyle(PressableStyle())
+        .appearAnimation()
     }
 }
 

@@ -327,7 +327,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
     val lib = WaveApp.library
     val played = lib.isPlayed(e)
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showArtwork) {
@@ -377,7 +377,7 @@ fun CompactEpisodeRow(e: Episode, modifier: Modifier = Modifier) {
 /** Poddruta med omslag, titel och upphovsman */
 @Composable
 fun PodcastTile(p: Podcast, size: Dp = 140.dp, badge: String? = null, onClick: () -> Unit) {
-    Column(Modifier.width(size).pressable(onClick = onClick)) {
+    Column(Modifier.width(size).appear().pressable(onClick = onClick)) {
         Box {
             Artwork(p.artworkUrl, size, 12.dp)
             if (badge != null) {
@@ -474,5 +474,25 @@ fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
         } else {
             Icon(Icons.Rounded.Person, null, tint = W.onAccent, modifier = Modifier.size(size * 0.5f))
         }
+    }
+}
+
+
+/**
+ * Tonar in och glider upp när något visas första gången (som på iPhone). Varje rad animeras bara
+ * en gång, även om man scrollar bort och tillbaka.
+ */
+fun Modifier.appear(): Modifier = androidx.compose.ui.composed {
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!shown) {
+            p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 320f))
+            shown = true
+        }
+    }
+    graphicsLayer {
+        alpha = p.value.coerceIn(0f, 1f)
+        translationY = (1f - p.value) * 14.dp.toPx()
     }
 }
