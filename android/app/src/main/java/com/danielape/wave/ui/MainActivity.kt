@@ -267,30 +267,18 @@ fun Root() {
     }
 }
 
-/** Avstånd under flikraden: följer systemets navigeringsfält (gester eller tre knappar), men aldrig för tight */
-@Composable
-private fun dockBottomGap(): androidx.compose.ui.unit.Dp {
-    val inset = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return when {
-        inset == 0.dp -> 14.dp          // inget navigeringsfält (äldre/vissa telefoner)
-        inset < 32.dp -> inset + 4.dp   // gestnavigering: tunt streck
-        else -> inset + 6.dp            // tre knappar: ligger ovanför knapparna
-    }
-}
-
-/** Flytande flikrad som på iPhone (utan glas). Anpassar bredden efter skärmen och fungerar med alla navigeringslägen. */
+/**
+ * Vanlig flikrad längst ner (inte flytande). Den går ända ut till kanterna och fortsätter bakom
+ * systemets navigeringsfält, så den passar både gester och de tre knapparna längst ner.
+ */
 @Composable
 private fun BottomBar() {
-    Box(
-        Modifier.fillMaxWidth().background(W.bg).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = dockBottomGap()),
-        contentAlignment = Alignment.Center,
-    ) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF0B1124))) {
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
         Row(
-            Modifier.widthIn(max = 440.dp).fillMaxWidth().height(62.dp)
-                .shadow(16.dp, RoundedCornerShape(50), ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
-                .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(50)).padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
             TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
@@ -302,20 +290,22 @@ private fun BottomBar() {
 @Composable
 private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int) {
     val selected = Nav.tab == index
-    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.75f), tween(200), label = "tab")
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) Color.White.copy(alpha = 0.1f) else Color.Transparent, tween(200), label = "tabbg")
+    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.7f), tween(200), label = "tab")
+    val pill by androidx.compose.animation.animateColorAsState(if (selected) W.accent.copy(alpha = 0.16f) else Color.Transparent, tween(200), label = "pill")
     Column(
-        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(bg)
+        Modifier.weight(1f).fillMaxHeight()
             .pressable(haptic = true) { Nav.selectTab(index) }
             .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Tab },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(2.dp))
+        Box(Modifier.size(width = 60.dp, height = 30.dp).clip(RoundedCornerShape(50)).background(pill), contentAlignment = Alignment.Center) {
+            Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(3.dp))
         // Fast textstorlek så att stor systemtext inte spräcker raden
-        Text(label, fontSize = with(LocalDensity.current) { 10.5.dp.toSp() }, fontWeight = FontWeight.SemiBold, color = color,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(label, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
