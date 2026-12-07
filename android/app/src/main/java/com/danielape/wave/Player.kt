@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** Appens globala delar. */
-class WaveApp : Application() {
+class WaveApp : Application(), coil.ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
@@ -41,6 +41,15 @@ class WaveApp : Application() {
         player = PlayerController(this, prefs, library)
         library.onDownloadError = { toast(it) }
     }
+
+    /** Bildladdare för omslagen: stor diskcache, mjuk övertoning, sparar även om servern säger "cacha inte" */
+    override fun newImageLoader(): coil.ImageLoader =
+        coil.ImageLoader.Builder(this)
+            .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.25).build() }
+            .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("artwork")).maxSizeBytes(250L * 1024 * 1024).build() }
+            .respectCacheHeaders(false)
+            .crossfade(180)
+            .build()
 
     companion object {
         lateinit var prefs: Prefs

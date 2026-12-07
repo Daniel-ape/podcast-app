@@ -66,6 +66,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.composed
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.danielape.wave.Episode
@@ -132,9 +134,33 @@ fun Artwork(url: String?, size: Dp, corner: Dp = 10.dp, modifier: Modifier = Mod
     ) {
         Icon(Icons.Rounded.GraphicEq, null, tint = W.onAccent.copy(alpha = 0.6f), modifier = Modifier.size(size * 0.3f))
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.toPx() }
+            SmartImage(url, px, Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * Laddar ett omslag snabbt: först en förminskad kopia via bildtjänsten wsrv.nl (ca 30 kB i stället
+ * för flera MB), och originalbilden om tjänsten inte svarar. Storlekarna avrundas till några få steg
+ * så samma bild återanvänds mellan skärmarna.
+ */
+@Composable
+fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
+    var useOriginal by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    val bucket = if (px <= 220f) 220 else if (px <= 480f) 480 else 900
+    val model = if (useOriginal) url else smallArtworkUrl(url, bucket)
+    AsyncImage(
+        model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+            .data(model).size(bucket).memoryCacheKey("$url#$bucket").build(),
+        contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+        onError = { if (!useOriginal) useOriginal = true },
+    )
+}
+
+fun smallArtworkUrl(url: String, bucket: Int): String {
+    val u = url.trim().let { if (it.startsWith("//")) "https:$it" else it }
+    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=jpg&q=82"
 }
 
 /** Suddig och mörkad omslagsbild som bakgrund */
@@ -143,11 +169,8 @@ fun BlurredArtwork(url: String?, modifier: Modifier = Modifier, dim: Float = 0.5
     // clipToBounds: suddigheten får inte rinna ut utanför rutan
     Box(modifier.clipToBounds().background(W.card)) {
         if (url != null) {
-            AsyncImage(
-                model = url, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().scale(1.3f)
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier),
-            )
+            SmartImage(url, 200f, Modifier.fillMaxSize().scale(1.3f)
+                .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier))
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (Build.VERSION.SDK_INT >= 31) dim else 0.75f)))
     }
@@ -306,7 +329,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
     val lib = WaveApp.library
     val played = lib.isPlayed(e)
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showArtwork) {
@@ -356,7 +379,7 @@ fun CompactEpisodeRow(e: Episode, modifier: Modifier = Modifier) {
 /** Poddruta med omslag, titel och upphovsman */
 @Composable
 fun PodcastTile(p: Podcast, size: Dp = 140.dp, badge: String? = null, onClick: () -> Unit) {
-    Column(Modifier.width(size).pressable(onClick = onClick)) {
+    Column(Modifier.width(size).appear().pressable(onClick = onClick)) {
         Box {
             Artwork(p.artworkUrl, size, 12.dp)
             if (badge != null) {
@@ -453,5 +476,25 @@ fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
         } else {
             Icon(Icons.Rounded.Person, null, tint = W.onAccent, modifier = Modifier.size(size * 0.5f))
         }
+    }
+}
+
+
+/**
+ * Tonar in och glider upp när något visas första gången (som på iPhone). Varje rad animeras bara
+ * en gång, även om man scrollar bort och tillbaka.
+ */
+fun Modifier.appear(): Modifier = composed {
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!shown) {
+            p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 320f))
+            shown = true
+        }
+    }
+    graphicsLayer {
+        alpha = p.value.coerceIn(0f, 1f)
+        translationY = (1f - p.value) * 14.dp.toPx()
     }
 }

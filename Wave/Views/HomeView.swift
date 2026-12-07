@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var heroIndex = 0
     @State private var showSettings = false
     @AppStorage("userName") private var userName = ""
+    @AppStorage("dismissedAnnouncement") private var dismissedAnnouncement = ""
 
     private var categories: [String] {
         var seen = Set<String>()
@@ -55,6 +56,17 @@ struct HomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     header
+
+                    // Meddelande från Athena (admin), tills man stänger det
+                    if let a = catalog.announcement, a.active, !a.message.isEmpty,
+                       dismissedAnnouncement != (a.updated_at ?? a.message) {
+                        AnnouncementBanner(text: a.message) {
+                            withAnimation(.easeInOut(duration: 0.25)) { dismissedAnnouncement = a.updated_at ?? a.message }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
 
                     if library.subscriptions.isEmpty {
                         WelcomeView(onExplore: { selectTab(.search) })
@@ -243,7 +255,7 @@ struct WelcomeView: View {
                 SkeletonRows(count: 3)
             } else {
                 SectionHeader("Populärt i Athena", actionTitle: "Visa alla", action: onExplore)
-                ChartPager(podcasts: catalog.podcasts, showFollow: true)
+                ChartPager(podcasts: catalog.featured + catalog.podcasts.filter { $0.featured != true }, showFollow: true)
 
                 let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }
                     .filter { !$0.key.isEmpty && $0.value.count >= 2 }

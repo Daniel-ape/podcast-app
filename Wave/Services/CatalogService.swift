@@ -21,7 +21,23 @@ final class CatalogService: ObservableObject {
         let category: String?
         let summary: String?
         let created_at: String?
+        let featured: Bool?
     }
+
+    /// Meddelande som admin visar för alla överst på Hem
+    struct Announcement: Codable, Equatable {
+        var message: String
+        var active: Bool
+        var updated_at: String?
+    }
+
+    struct AdminUser: Decodable, Identifiable, Hashable {
+        let user_id: String
+        let email: String?
+        var id: String { user_id }
+    }
+
+    @Published private(set) var announcement: Announcement?
 
     private struct Session: Codable {
         var accessToken: String
@@ -84,17 +100,114 @@ final class CatalogService: ObservableObject {
 
     private func toPodcast(_ r: Row) -> Podcast {
         Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
-                summary: r.summary, category: r.category, catalogID: r.id)
+                summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured)
+    }
+
+    var featured: [Podcast] { podcasts.filter { $0.featured == true } }
+
+    /// Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än
+    private func explain(_ error: Error) -> Error {
+        let m = error.localizedDescription
+        if m.contains("featured") || m.contains("announcement") || m.contains("admin_list") || m.contains("admin_add")
+            || m.contains("admin_remove") || m.contains("schema cache") || m.contains("Could not find") {
+            return APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).")
+        }
+        return error
+    }
+
+    // MARK: Meddelande till alla
+
+    func loadAnnouncement() async {
+        guard hasBackend,
+              let data = try? await request("/rest/v1/announcement?select=message,active,updated_at&id=eq.1"),
+              let rows = try? JSONDecoder().decode([Announcement].self, from: data) else { return }
+        announcement = rows.first
+    }
+
+    func saveAnnouncement(message: String, active: Bool) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let body = try JSONSerialization.data(withJSONObject: ["message": message, "active": active,
+                                                               "updated_at": ISO8601DateFormatter().string(from: Date())])
+        do {
+            let data = try await request("/rest/v1/announcement?id=eq.1", method: "PATCH", body: body, token: token, prefer: "return=representation")
+            let rows = try JSONDecoder().decode([Announcement].self, from: data)
+            if rows.isEmpty { throw APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).") }
+            announcement = rows.first
+        } catch { throw explain(error) }
+    }
+
+    // MARK: Redigera poddar
+
+    /// Sparar ändringar på en podd (namn, upphovsman, kategori, omslag, utvald)
+    func update(_ p: Podcast) async throws {
+        guard let token = await validToken(), let id = p.catalogID else { throw LoginError.notAdmin }
+        var fields: [String: Any] = ["title": p.title, "author": p.author,
+                                     "category": p.category ?? NSNull(), "artwork_url": p.artworkURL ?? NSNull()]
+        if let f = p.featured { fields["featured"] = f }
+        let body = try JSONSerialization.data(withJSONObject: fields)
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
+        do {
+            _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "PATCH", body: body, token: token)
+        } catch { throw explain(error) }
+        if let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) { podcasts[i] = p }
+        saveCache()
+    }
+
+    func setFeatured(_ p: Podcast, _ on: Bool) async throws {
+        var copy = p
+        copy.featured = on
+        try await update(copy)
+    }
+
+    // MARK: Admins
+
+    func listAdmins() async throws -> [AdminUser] {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        do {
+            let data = try await request("/rest/v1/rpc/admin_list", method: "POST", body: Data("{}".utf8), token: token)
+            return try JSONDecoder().decode([AdminUser].self, from: data)
+        } catch { throw explain(error) }
+    }
+
+    /// Gör ett konto till admin. Med lösenord skapas kontot först om det inte finns.
+    func addAdmin(email: String, password: String) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let mail = email.trimmingCharacters(in: .whitespaces)
+        if !password.isEmpty {
+            let body = try JSONSerialization.data(withJSONObject: ["email": mail, "password": password])
+            do {
+                _ = try await request("/auth/v1/signup", method: "POST", body: body)
+            } catch {
+                // Finns kontot redan går vi vidare och gör det till admin
+                let m = error.localizedDescription.lowercased()
+                if !(m.contains("already") || m.contains("registered") || m.contains("exists")) { throw error }
+            }
+        }
+        let body = try JSONSerialization.data(withJSONObject: ["p_email": mail])
+        do {
+            _ = try await request("/rest/v1/rpc/admin_add", method: "POST", body: body, token: token)
+        } catch { throw explain(error) }
+    }
+
+    func removeAdmin(_ id: String) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let body = try JSONSerialization.data(withJSONObject: ["p_user": id])
+        do {
+            _ = try await request("/rest/v1/rpc/admin_remove", method: "POST", body: body, token: token)
+        } catch { throw explain(error) }
     }
 
     // MARK: Katalog
 
     func load(syncing library: Library) async {
         guard hasBackend else { state = .noBackend; return }
+        Task { await loadAnnouncement() }
         do {
             let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
             let rows = try JSONDecoder().decode([Row].self, from: data)
             podcasts = rows.map(toPodcast)
+            // Hämta de små omslagen i förväg så listorna visas direkt
+            ImageCache.shared.prefetch(podcasts.prefix(60).compactMap(\.artworkURL), maxPixel: 180)
             state = .ok
             saveCache()
             library.syncWithCatalog(podcasts)

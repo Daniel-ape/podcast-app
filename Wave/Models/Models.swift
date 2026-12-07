@@ -11,6 +11,8 @@ struct Podcast: Codable, Identifiable, Hashable {
     var category: String?
     /// Id i databasen (för poddar som admin lagt till)
     var catalogID: String? = nil
+    /// Admin har valt att visa podden överst
+    var featured: Bool? = nil
 }
 
 struct Episode: Codable, Identifiable, Hashable {

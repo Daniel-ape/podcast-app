@@ -147,12 +147,15 @@ extension RootView {
         let view = TabView(selection: $tab) {
             Tab(AppTab.home.title, systemImage: AppTab.home.icon, value: AppTab.home) {
                 HomeView(selectTab: { tab = $0 })
+                    .tabEntrance(active: tab == .home)
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.icon, value: AppTab.search) {
                 SearchView()
+                    .tabEntrance(active: tab == .search)
             }
             Tab(AppTab.library.title, systemImage: AppTab.library.icon, value: AppTab.library) {
                 LibraryView(segment: $libSegment)
+                    .tabEntrance(active: tab == .library)
             }
         }
         .sensoryFeedback(.selection, trigger: tab)

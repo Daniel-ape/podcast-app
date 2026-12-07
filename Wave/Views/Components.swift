@@ -85,39 +85,107 @@ struct RemoteImage<Placeholder: View>: View {
     }
 }
 
+/// Laddar omslag snabbt:
+/// 1. minnet, 2. egen diskcache (överlever omstart), 3. en förminskad kopia via bildtjänsten wsrv.nl
+/// (ca 30 kB i stället för flera MB), 4. originalbilden om tjänsten inte svarar.
+/// Samma bild som efterfrågas av flera vyer samtidigt laddas bara en gång.
 final class ImageCache: @unchecked Sendable {
     static let shared = ImageCache()
     private let memory = NSCache<NSString, UIImage>()
     private let session: URLSession
+    private let lock = NSLock()
+    private var inFlight: [String: Task<UIImage?, Never>] = [:]
+    private let diskDir: URL = {
+        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("artwork", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }()
 
     init() {
-        memory.countLimit = 300
+        memory.countLimit = 400
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 300 << 20)
+        config.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 200 << 20)
         config.requestCachePolicy = .returnCacheDataElseLoad
-        config.timeoutIntervalForRequest = 30
+        config.timeoutIntervalForRequest = 20
+        config.httpMaximumConnectionsPerHost = 8
         session = URLSession(configuration: config)
     }
 
+    /// Storlekarna avrundas till några få steg, så samma bild återanvänds mellan vyer
+    static func bucket(_ maxPixel: CGFloat) -> Int {
+        maxPixel <= 220 ? 220 : maxPixel <= 480 ? 480 : 900
+    }
+
+    private func key(_ url: String, _ maxPixel: CGFloat) -> String { "\(url)#\(Self.bucket(maxPixel))" }
+
     func cached(_ url: String, maxPixel: CGFloat) -> UIImage? {
-        memory.object(forKey: "\(url)#\(Int(maxPixel))" as NSString)
+        memory.object(forKey: key(url, maxPixel) as NSString)
     }
 
     func load(_ urlString: String, maxPixel: CGFloat) async -> UIImage? {
+        let k = key(urlString, maxPixel)
+        if let img = memory.object(forKey: k as NSString) { return img }
+        lock.lock()
+        if let running = inFlight[k] { lock.unlock(); return await running.value }
+        let task = Task.detached(priority: .userInitiated) { [self] in await fetch(urlString, bucket: Self.bucket(maxPixel), key: k) }
+        inFlight[k] = task
+        lock.unlock()
+        let img = await task.value
+        lock.lock(); inFlight[k] = nil; lock.unlock()
+        return img
+    }
+
+    /// Hämtar små omslag i förväg (t.ex. katalogen), så listorna är klara när man öppnar dem
+    func prefetch(_ urls: [String], maxPixel: CGFloat) {
+        Task.detached(priority: .utility) { [self] in
+            for u in urls where cached(u, maxPixel: maxPixel) == nil {
+                _ = await load(u, maxPixel: maxPixel)
+            }
+        }
+    }
+
+    private func diskFile(_ k: String) -> URL {
+        let name = k.unicodeScalars.reduce(UInt64(1469598103934665603)) { ($0 ^ UInt64($1.value)) &* 1099511628211 }
+        return diskDir.appendingPathComponent(String(name, radix: 36) + ".jpg")
+    }
+
+    private func fetch(_ urlString: String, bucket: Int, key k: String) async -> UIImage? {
+        let px = CGFloat(bucket)
+        // 2. Egen diskcache
+        let file = diskFile(k)
+        if let data = try? Data(contentsOf: file), let img = Self.downsample(data, maxPixel: px) {
+            memory.setObject(img, forKey: k as NSString)
+            return img
+        }
         var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("//") { s = "https:" + s }
-        guard let url = URL(string: s) ?? URL(string: s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "") else { return nil }
-        for attempt in 0..<2 {
-            do {
-                var req = URLRequest(url: url)
-                req.setValue("Athena/1.0 (iPhone)", forHTTPHeaderField: "User-Agent")
-                let (data, _) = try await session.data(for: req)
-                guard let img = ImageCache.downsample(data, maxPixel: maxPixel) else { return nil }
-                memory.setObject(img, forKey: "\(urlString)#\(Int(maxPixel))" as NSString)
-                return img
-            } catch {
+        guard let original = URL(string: s) ?? URL(string: s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "") else { return nil }
+
+        // 3. Förminskad kopia, 4. originalet
+        var candidates: [URL] = []
+        if let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+           let small = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=82") {
+            candidates.append(small)
+        }
+        candidates.append(original)
+
+        for url in candidates {
+            for attempt in 0..<2 {
                 if Task.isCancelled { return nil }
-                if attempt == 0 { try? await Task.sleep(nanoseconds: 600_000_000) }
+                do {
+                    var req = URLRequest(url: url)
+                    req.setValue("Athena/1.0 (iPhone)", forHTTPHeaderField: "User-Agent")
+                    let (data, resp) = try await session.data(for: req)
+                    if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { break }
+                    guard let img = Self.downsample(data, maxPixel: px) else { break }
+                    memory.setObject(img, forKey: k as NSString)
+                    // Spara en liten kopia på disk
+                    let small = url == original ? (img.jpegData(compressionQuality: 0.85) ?? data) : data
+                    try? small.write(to: file, options: .atomic)
+                    return img
+                } catch {
+                    if attempt == 0 { try? await Task.sleep(nanoseconds: 400_000_000) }
+                }
             }
         }
         return nil
@@ -259,6 +327,30 @@ struct AppearAnimation: ViewModifier {
 
 extension View {
     func appearAnimation() -> some View { modifier(AppearAnimation()) }
+    /// Mjuk entré när man byter flik: innehållet tonar in och glider upp lite
+    func tabEntrance(active: Bool) -> some View { modifier(TabEntrance(active: active)) }
+}
+
+struct TabEntrance: ViewModifier {
+    let active: Bool
+    @State private var shown = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 12)
+            .scaleEffect(shown ? 1 : 0.985, anchor: .top)
+            .onChange(of: active) { _, now in
+                guard now, !reduceMotion else { return }
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { shown = false }
+                DispatchQueue.main.async {
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) { shown = true }
+                }
+            }
+    }
 }
 
 /// Knappstil som krymper lite när man trycker

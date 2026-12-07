@@ -116,7 +116,7 @@ fun PodcastScreen(initial: Podcast) {
         .filter { q.isEmpty() || it.title.lowercase().contains(q) || (it.summary ?: "").lowercase().contains(q) }
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
             item {
                 BlurHeader(p.artworkUrl) {
                     Artwork(p.artworkUrl, 200.dp, 14.dp)
@@ -243,7 +243,7 @@ fun EpisodeScreen(e: Episode) {
     val player = WaveApp.player
     val playing = player.current?.id == e.id && player.isPlaying
     Box(Modifier.fillMaxSize().background(W.bg)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
             item {
                 BlurHeader(e.artworkUrl) {
                     Artwork(e.artworkUrl, 170.dp, 12.dp)

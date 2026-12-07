@@ -136,7 +136,7 @@ fun ExploreScreen() {
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
 
-    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
             ScreenHeader("Utforska") {
                 if (catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
@@ -167,6 +167,23 @@ fun ExploreScreen() {
                 items(hits, key = { "s" + it.feedUrl }) { CatalogRow(it) }
             }
             else -> {
+                // Utvalt av admin: stora omslag överst
+                val featured = all.filter { it.featured }
+                if (featured.isNotEmpty()) {
+                    item { SectionHeader("Utvalt") }
+                    item {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(featured, key = { "u" + it.feedUrl }) { p ->
+                                Column(Modifier.width(200.dp).pressable { Nav.push(Route.Pod(p)) }) {
+                                    Artwork(p.artworkUrl, 200.dp, 16.dp)
+                                    Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 8.dp))
+                                    Text(Categories.name(p.category) ?: p.author, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
                 // Som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
                 item { SectionHeader("Poddar i Athena") }
                 item { ChartPager(all) }
@@ -207,7 +224,7 @@ fun ExploreScreen() {
 fun CatalogRow(p: Podcast) {
     val lib = WaveApp.library
     Row(
-        Modifier.fillMaxWidth().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().appear().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(p.artworkUrl, 64.dp, 10.dp)
@@ -274,7 +291,7 @@ fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false) {
 @Composable
 private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
     val followed = WaveApp.library.isSubscribed(p.feedUrl)
-    Column(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }) {
+    Column(Modifier.fillMaxWidth().appear().pressable { Nav.push(Route.Pod(p)) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Artwork(p.artworkUrl, 60.dp, 8.dp)
             Spacer(Modifier.width(12.dp))
@@ -302,7 +319,7 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
 @Composable
 fun CategoryScreen(name: String) {
     val pods = WaveApp.catalog.podcasts.toList().filter { Categories.name(it.category) == name }
-    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item {
             Text(name, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp))
