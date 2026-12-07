@@ -8,12 +8,17 @@ struct SearchView: View {
     @EnvironmentObject var catalog: CatalogService
     @State private var query = ""
     @State private var showAdmin = false
+    /// true = fliken Ljudböcker (samma layout, men med ljudböckerna)
+    var books = false
+
+    private var items: [Podcast] { books ? catalog.audiobooks : catalog.podcasts }
+    private var featuredItems: [Podcast] { books ? catalog.featuredBooks : catalog.featured }
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
     private var categories: [String] {
         var seen = Set<String>()
-        return catalog.podcasts.compactMap { Theme.categoryName($0.category) }.filter { seen.insert($0).inserted }
+        return items.compactMap { Theme.categoryName($0.category) }.filter { seen.insert($0).inserted }
     }
 
     var body: some View {
@@ -21,9 +26,9 @@ struct SearchView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("Podcast").font(.system(size: 28, weight: .heavy))
+                        Text(books ? "Ljudböcker" : "Podcast").font(.system(size: 28, weight: .heavy))
                         Spacer()
-                        if catalog.isAdmin {
+                        if catalog.isAdmin && !books {
                             Button { showAdmin = true } label: {
                                 Image(systemName: "checkmark.shield")
                                     .font(.headline)
@@ -39,7 +44,7 @@ struct SearchView: View {
 
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
-                        TextField("Sök bland poddarna", text: $query)
+                        TextField(books ? "Sök bland ljudböckerna" : "Sök bland poddarna", text: $query)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                         if !query.isEmpty {
@@ -66,7 +71,7 @@ struct SearchView: View {
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
-            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name) }
+            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name, books: $0.books) }
             .task { await catalog.load(syncing: library) }
             .sheet(isPresented: $showAdmin) {
                 AdminView()
@@ -80,25 +85,30 @@ struct SearchView: View {
     @ViewBuilder
     private var content: some View {
         switch catalog.state {
-        case .noBackend where catalog.podcasts.isEmpty:
+        case .noBackend where items.isEmpty:
             EmptyState(icon: "safari", title: "Inga poddar än", text: "Appen är inte kopplad till databasen ännu.")
-        case .loading where catalog.podcasts.isEmpty:
+        case .loading where items.isEmpty:
             SectionHeader("Nytt i Athena")
             SkeletonRows(count: 5)
-        case .error where catalog.podcasts.isEmpty:
+        case .error where items.isEmpty:
             EmptyState(icon: "wifi.exclamationmark", title: "Kunde inte hämta poddarna",
                        text: "Kontrollera internetanslutningen och dra nedåt för att försöka igen.")
         default:
-            if catalog.podcasts.isEmpty {
-                EmptyState(icon: "safari", title: "Inga poddar än",
-                           text: catalog.isAdmin ? "Lägg till den första i adminpanelen." : "Nya poddar dyker upp här snart.")
+            if items.isEmpty {
+                if books {
+                    EmptyState(icon: "book.closed", title: "Ljudböcker kommer snart",
+                               text: "Här samlas ljudböcker att lyssna på. De första läggs till inom kort.")
+                } else {
+                    EmptyState(icon: "safari", title: "Inga poddar än",
+                               text: catalog.isAdmin ? "Lägg till den första i adminpanelen." : "Nya poddar dyker upp här snart.")
+                }
             } else if !trimmed.isEmpty {
-                let hits = catalog.podcasts.filter {
+                let hits = items.filter {
                     $0.title.lowercased().contains(trimmed) || $0.author.lowercased().contains(trimmed)
                         || (Theme.categoryName($0.category) ?? "").lowercased().contains(trimmed)
                 }
                 if hits.isEmpty {
-                    EmptyState(icon: "magnifyingglass", title: "Inga träffar", text: "Inga poddar matchar sökningen.")
+                    EmptyState(icon: "magnifyingglass", title: "Inga träffar", text: books ? "Inga ljudböcker matchar sökningen." : "Inga poddar matchar sökningen.")
                 } else {
                     LazyVStack(spacing: 0) {
                         ForEach(hits) { p in
@@ -116,15 +126,15 @@ struct SearchView: View {
     /// Bläddra som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
     @ViewBuilder
     private var browse: some View {
-        let pods = catalog.podcasts
+        let pods = items
         let cats = categories
 
         // Utvalt av admin: stora omslag överst
-        if !catalog.featured.isEmpty {
+        if !featuredItems.isEmpty {
             SectionHeader("Utvalt")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
-                    ForEach(catalog.featured) { p in
+                    ForEach(featuredItems) { p in
                         NavigationLink(value: p) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Artwork(url: p.artworkURL, size: 200, radius: 16)
@@ -142,11 +152,11 @@ struct SearchView: View {
             }
         }
 
-        SectionHeader("Poddar i Athena")
+        SectionHeader(books ? "Ljudböcker i Athena" : "Poddar i Athena")
         ChartPager(podcasts: pods)
 
         if pods.count > 6 {
-            SectionHeader("Nytt i Athena")
+            SectionHeader(books ? "Nya ljudböcker" : "Nytt i Athena")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(Array(pods.prefix(10))) { p in
@@ -162,7 +172,7 @@ struct SearchView: View {
             SectionHeader("Kategorier")
             VStack(spacing: 0) {
                 ForEach(Array(cats.enumerated()), id: \.element) { i, c in
-                    NavigationLink(value: CategoryRoute(name: c)) {
+                    NavigationLink(value: CategoryRoute(name: c, books: books)) {
                         HStack(spacing: 14) {
                             Image(systemName: Self.style(for: c).2)
                                 .font(.system(size: 17, weight: .medium))
@@ -217,7 +227,7 @@ struct SearchView: View {
     }
 }
 
-struct CategoryRoute: Hashable { let name: String }
+struct CategoryRoute: Hashable { let name: String; var books = false }
 
 /// Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes
 struct ChartPager: View {
@@ -299,9 +309,10 @@ struct ChartRow: View {
 struct CategoryView: View {
     @EnvironmentObject var catalog: CatalogService
     let name: String
+    var books = false
 
     var body: some View {
-        let pods = catalog.podcasts.filter { Theme.categoryName($0.category) == name }
+        let pods = (books ? catalog.audiobooks : catalog.podcasts).filter { Theme.categoryName($0.category) == name }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(name)

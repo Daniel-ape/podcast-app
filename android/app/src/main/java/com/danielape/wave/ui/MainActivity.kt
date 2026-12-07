@@ -100,14 +100,18 @@ sealed interface Route {
     data class Pod(val podcast: Podcast) : Route
     data class Ep(val episode: Episode) : Route
     data object Settings : Route
+    data object AppSettings : Route
+    data object About : Route
     data object Login : Route
     data object Admin : Route
     data object AdminAdd : Route
     data class AdminEdit(val podcast: Podcast) : Route
     data object AdminMessage : Route
     data object AdminUsers : Route
+    data class AdminOrder(val books: Boolean) : Route
+    data object AdminStats : Route
     data object Downloads : Route
-    data class Category(val name: String) : Route
+    data class Category(val name: String, val books: Boolean = false) : Route
     data class LibPage(val kind: Int) : Route
 }
 
@@ -239,7 +243,7 @@ fun Root() {
                             when (t) {
                                 0 -> HomeScreen()
                                 1 -> ExploreScreen()
-                                2 -> AudiobooksScreen()
+                                2 -> ExploreScreen(books = true)
                                 else -> LibraryScreen()
                             }
                         }
@@ -253,7 +257,11 @@ fun Root() {
                         Route.AdminMessage -> AnnouncementScreen()
                         Route.AdminUsers -> AdminUsersScreen()
                         Route.Downloads -> DownloadsScreen()
-                        is Route.Category -> CategoryScreen(r.name)
+                        is Route.Category -> CategoryScreen(r.name, r.books)
+                        is Route.AppSettings -> AppSettingsScreen()
+                        is Route.AdminOrder -> AdminOrderScreen(r.books)
+                        is Route.AdminStats -> AdminStatsScreen()
+                        is Route.About -> AboutScreen()
                         is Route.LibPage -> LibraryPage(r.kind)
                     }
                     }

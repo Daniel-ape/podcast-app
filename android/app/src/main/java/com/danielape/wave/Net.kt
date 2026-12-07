@@ -100,7 +100,33 @@ object Net {
 }
 
 object FeedParser {
-    data class Result(val podcast: Podcast, val episodes: List<Episode>)
+    data class Result(val podcast: Podcast, val episodes: List<Episode>) {
+        /** Flödet ser ut som en ljudbok (se looksLikeAudiobook) */
+        val isAudiobook: Boolean get() = podcast.isAudiobook
+    }
+
+    /** Ord som bara brukar finnas hos ljudböcker och kända ljudbokssajter */
+    private val bookWords = listOf("ljudbok", "ljudböcker", "uppläsning", "audiobook", "audio book", "äänikirja",
+        "hörbuch", "lydbok", "lydbog", "livre audio", "audiolibro", "librivox", "loyalbooks", "lit2go", "storynory")
+    /** Avsnitt som heter "Kapitel 3", "Chapter 12", "Luku 4" … */
+    private val chapterRegex = Regex("""(?i)(^|[\s\-–:|(])(kapitel|kap\.|chapter|ch\.|luku|kapittel)\s*\d+""")
+    /** "Del 2", "Part 3", "Osa 1" – bara när flödet säger att det är en serie */
+    private val partRegex = Regex("""(?i)(^|[\s\-–:|(])(del|part|osa)\s*\d+""")
+
+    /** Gissar om ett flöde är en ljudbok, samma regler som i iPhone-appen */
+    fun looksLikeAudiobook(meta: List<String>, type: String, episodeTitles: List<String>): Boolean {
+        val text = meta.joinToString(" ").lowercase()
+        if (bookWords.any { text.contains(it) }) return true
+        val n = episodeTitles.size
+        if (n < 3) return false
+        val chapters = episodeTitles.count { chapterRegex.containsMatchIn(it) }
+        if (chapters >= n * 0.6) return true
+        if (type == "serial" && n <= 60) {
+            val parts = episodeTitles.count { partRegex.containsMatchIn(it) }
+            if (chapters + parts >= n * 0.9) return true
+        }
+        return false
+    }
 
     class FeedException(message: String) : Exception(message)
 
@@ -195,6 +221,10 @@ object FeedParser {
         var channelImage: String? = null
         var channelSummary = ""
         var channelCategory: String? = null
+        val channelCategories = mutableListOf<String>()
+        var channelType = ""
+        var channelLink = ""
+        var channelGenerator = ""
         val episodes = mutableListOf<Episode>()
 
         var inItem = false
@@ -235,7 +265,10 @@ object FeedParser {
                                 if (inItem) itemImage = itemImage ?: it else channelImage = channelImage ?: it
                             }
                             "image" -> if (!inItem) depthInImage = true
-                            "itunes:category" -> if (!inItem && channelCategory == null) channelCategory = p.getAttributeValue(null, "text")
+                            "itunes:category" -> if (!inItem) p.getAttributeValue(null, "text")?.let {
+                                if (channelCategory == null) channelCategory = it
+                                channelCategories += it
+                            }
                             else -> if (name == "logo" && !inItem) depthInImage = true
                         }
                     }
@@ -271,6 +304,9 @@ object FeedParser {
                                 "itunes:author", "author", "name" -> if (channelAuthor.isEmpty() && value.isNotEmpty()) channelAuthor = value
                                 "description", "itunes:summary", "subtitle" -> if (channelSummary.isEmpty() && !depthInImage) channelSummary = value
                                 "url" -> if (depthInImage && channelImage == null && value.isNotEmpty()) channelImage = value
+                                "itunes:type" -> channelType = value.lowercase()
+                                "link" -> if (channelLink.isEmpty() && !depthInImage) channelLink = value
+                                "generator" -> channelGenerator = value
                                 "logo", "icon" -> if (channelImage == null && value.startsWith("http")) channelImage = value
                                 "image" -> depthInImage = false
                             }
@@ -290,6 +326,9 @@ object FeedParser {
         val podcast = Podcast(
             feedUrl = feedUrl, title = title, author = channelAuthor, artworkUrl = channelImage,
             summary = stripHtml(channelSummary), category = channelCategory,
+            kind = if (looksLikeAudiobook(
+                    listOf(channelTitle, channelSummary, channelAuthor, channelLink, channelGenerator, feedUrl) + channelCategories,
+                    channelType, episodes.map { it.title })) "audiobook" else "podcast",
         )
         val eps = episodes
             .map { it.copy(podcastTitle = title, artworkUrl = it.artworkUrl ?: channelImage) }

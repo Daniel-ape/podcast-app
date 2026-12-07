@@ -49,6 +49,35 @@ PY
   sleep 2
 }
 
+# Trycker på första texten under en rubrik (t.ex. första podden under "Poddar i Athena").
+# Sparar texten i $TAPPED så samma sak kan öppnas igen senare.
+tap_below() {
+  dismiss_anr
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  out=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+anchor = sys.argv[1]
+nodes = []
+for n in ET.parse('ui.xml').iter('node'):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+    nodes.append((n.get('text') or '', x1, y1, x2, y2))
+top = None
+for t, x1, y1, x2, y2 in nodes:
+    if t and re.search(anchor, t):
+        top = y2; break
+if top is not None:
+    for t, x1, y1, x2, y2 in nodes:
+        if t.strip() and y1 >= top and x1 < 700 and y2 - y1 < 200:
+            print((x1 + x2) // 2, (y1 + y2) // 2, t.replace('\n', ' ')[:60]); break
+PY
+)
+  if [ -n "$out" ]; then
+    set -- $out; adb shell input tap $1 $2; TAP_POS="$1 $2"; shift 2; TAPPED="$*"; echo "tap under -> $TAPPED"
+  else echo "HITTADE INTE NÅGOT UNDER '$1'"; fi
+  sleep 2
+}
+
 # Skriver text i fältet som har fokus
 type_text() {
   esc=$(python3 -c 'import sys,shlex; t=sys.argv[1].replace(" ","%s"); print("".join("\\"+c if c in "()<>|;&*~\"'"'"'$`\\" else c for c in t))' "$1")
@@ -78,11 +107,9 @@ adb shell input swipe 540 1900 540 700 400; sleep 2
 shot 04b-kategorier 2
 adb shell input swipe 540 700 540 1900 400; sleep 1
 adb shell input swipe 540 700 540 1900 400; sleep 2
-# Topplistan visar bara första kolumnen – sök fram podden
-tap "Sök bland poddarna"
-adb shell input text Restaurang; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "Hänt På Restaurang"
+# Öppna första podden i topplistan (katalogen ändras, så inget fast namn)
+tap_below "Poddar i Athena"
+POD="$TAPPED"
 shot 05-podd 8
 tap "Följ"
 shot 06-foljer 2
@@ -92,7 +119,7 @@ shot 07-hem 12
 tap "Spela"
 shot 08-spelar 8
 tap "Ljudböcker" last
-shot 09b-ljudbocker 3
+shot 09b-ljudbocker 4
 tap "Bibliotek" last
 shot 09-bibliotek 3
 # Öppna spelaren via miniaspelaren
@@ -123,19 +150,75 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Kö"
 shot 14-ko 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "Hänt På Restaurang"
+tap "$POD"
 shot 15-podd 6
 tap "Ospelade"
 shot 16-podd-ospelade 2
-tap "Nyast först"
-adb shell input swipe 540 1900 540 900 300; sleep 2
-tap "HPR"
+tap "Ospelade"
+tap_below "Ospelade"
 shot 17-avsnitt 3
 tap "Fler val" last
 shot 18-meny 2
 tap "Lägg sist i kön"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# --- Video: kallstart och navigering ---
+# Först en "torrkörning" som tar reda på var knapparna sitter, sedan spelas allt in utan
+# uiautomator-dumpar emellan (de gör emulatorn seg och videon hackig).
+pos_of() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  python3 - "$1" "${2:-first}" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want, which = sys.argv[1], sys.argv[2]
+hits = []
+for n in ET.parse('ui.xml').iter('node'):
+    if want in (n.get('text') or '') or want == (n.get('content-desc') or ''):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+if hits:
+    x, y = hits[-1] if which == 'last' else hits[0]
+    print(x, y)
+PY
+}
+tap "Hem" last; sleep 3
+T_HOME=$(pos_of "Hem" last); T_POD=$(pos_of "Podcast" last); T_BOOK=$(pos_of "Ljudböcker" last); T_LIB=$(pos_of "Bibliotek" last)
+adb shell input tap $T_POD; sleep 3
+tap_below "Poddar i Athena"; sleep 4
+P_FIRST="$TAP_POS"
+E_FIRST=$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+nodes = []
+for n in ET.parse('ui.xml').iter('node'):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+    nodes.append((n.get('text') or '', x1, y1, x2, y2))
+top = next((y2 for t, x1, y1, x2, y2 in nodes if t == 'Ospelade'), None)
+if top:
+    for t, x1, y1, x2, y2 in nodes:
+        if t.strip() and y1 >= top and x1 < 700 and y2 - y1 < 200:
+            print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+echo "Video-positioner: hem=$T_HOME podd=$T_POD bok=$T_BOOK bib=$T_LIB forsta=$P_FIRST avsnitt=$E_FIRST"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input tap $T_HOME; sleep 2
+adb shell am force-stop $PKG; sleep 2
+adb shell screenrecord --bit-rate 8000000 --time-limit 50 /sdcard/navigering.mp4 &
+sleep 2
+adb shell am start -n $PKG/.ui.MainActivity
+sleep 11
+adb shell input tap $T_POD; sleep 2.5
+[ -n "$P_FIRST" ] && adb shell input tap $P_FIRST; sleep 3
+[ -n "$E_FIRST" ] && adb shell input tap $E_FIRST; sleep 3.5
+adb shell input keyevent KEYCODE_BACK; sleep 2.5
+adb shell input keyevent KEYCODE_BACK; sleep 2.5
+adb shell input tap $T_BOOK; sleep 2.5
+adb shell input tap $T_LIB; sleep 2.5
+adb shell input tap $T_HOME; sleep 3
+adb shell pkill -INT screenrecord || true
+sleep 3
+adb pull /sdcard/navigering.mp4 shots/navigering.mp4 || true
 
 # --- Profil och admin-inloggning ---
 tap "Hem" last

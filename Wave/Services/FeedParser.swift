@@ -5,6 +5,8 @@ final class FeedParser: NSObject, XMLParserDelegate {
     struct Result {
         var podcast: Podcast
         var episodes: [Episode]
+        /// Flödet ser ut som en ljudbok (se `looksLikeAudiobook`)
+        var isAudiobook: Bool { podcast.isAudiobook }
     }
 
     private let feedURL: String
@@ -13,6 +15,10 @@ final class FeedParser: NSObject, XMLParserDelegate {
     private var channelImage: String?
     private var channelSummary = ""
     private var channelCategory: String?
+    private var channelCategories: [String] = []
+    private var channelType = ""
+    private var channelLink = ""
+    private var channelGenerator = ""
     private var episodes: [Episode] = []
 
     private var inItem = false
@@ -55,7 +61,7 @@ final class FeedParser: NSObject, XMLParserDelegate {
         if channelTitle.isEmpty && episodes.isEmpty {
             throw URLError(.cannotParseResponse)
         }
-        let podcast = Podcast(
+        var podcast = Podcast(
             feedURL: feedURL,
             title: channelTitle.isEmpty ? "Podcast" : channelTitle,
             author: channelAuthor,
@@ -63,6 +69,11 @@ final class FeedParser: NSObject, XMLParserDelegate {
             summary: channelSummary.strippedHTML,
             category: channelCategory
         )
+        let meta = [channelTitle, channelSummary, channelAuthor, channelLink, channelGenerator, feedURL]
+            + channelCategories
+        if Self.looksLikeAudiobook(meta: meta, type: channelType, episodeTitles: episodes.map(\.title)) {
+            podcast.kind = "audiobook"
+        }
         let eps = episodes.map { e -> Episode in
             var e = e
             e.podcastTitle = podcast.title
@@ -96,7 +107,10 @@ final class FeedParser: NSObject, XMLParserDelegate {
         case "image":
             if !inItem { inImageTag = true }
         case "itunes:category":
-            if !inItem, channelCategory == nil { channelCategory = attributeDict["text"] }
+            if !inItem, let t = attributeDict["text"] {
+                if channelCategory == nil { channelCategory = t }
+                channelCategories.append(t)
+            }
         default:
             break
         }
@@ -142,6 +156,12 @@ final class FeedParser: NSObject, XMLParserDelegate {
                 if channelTitle.isEmpty && !inImageTag { channelTitle = value }
             case "itunes:author":
                 if channelAuthor.isEmpty { channelAuthor = value }
+            case "itunes:type":
+                channelType = value.lowercased()
+            case "link":
+                if channelLink.isEmpty && !inImageTag { channelLink = value }
+            case "generator":
+                channelGenerator = value
             case "description", "itunes:summary":
                 if channelSummary.isEmpty && !inImageTag { channelSummary = value }
             case "url":
@@ -153,6 +173,40 @@ final class FeedParser: NSObject, XMLParserDelegate {
             }
         }
         text = ""
+    }
+
+    // MARK: Ljudbok eller podd?
+
+    /// Ord som bara brukar finnas hos ljudböcker (på svenska, finska, engelska m.fl.) och kända ljudbokssajter
+    private static let bookWords = ["ljudbok", "ljudböcker", "uppläsning", "audiobook", "audio book", "äänikirja",
+                                    "hörbuch", "lydbok", "lydbog", "livre audio", "audiolibro",
+                                    "librivox", "loyalbooks", "lit2go", "storynory"]
+
+    /// Avsnitt som heter "Kapitel 3", "Chapter 12", "Luku 4" …
+    private static let chapterRegex = try! NSRegularExpression(
+        pattern: #"(?i)(^|[\s\-–:|(])(kapitel|kap\.|chapter|ch\.|luku|kapittel|kapitel)\s*\d+"#)
+    /// "Del 2", "Part 3", "Osa 1" – används bara när flödet säger att det är en serie
+    private static let partRegex = try! NSRegularExpression(
+        pattern: #"(?i)(^|[\s\-–:|(])(del|part|osa)\s*\d+"#)
+
+    /// Gissar om ett flöde är en ljudbok: ljudboksord i titeln/beskrivningen, eller att de flesta
+    /// avsnitten heter "Kapitel 1", "Kapitel 2" … (eller "Del 1" om flödet är en serie).
+    static func looksLikeAudiobook(meta: [String], type: String, episodeTitles: [String]) -> Bool {
+        let text = meta.joined(separator: " ").lowercased()
+        if bookWords.contains(where: { text.contains($0) }) { return true }
+        let n = episodeTitles.count
+        guard n >= 3 else { return false }
+        func count(_ r: NSRegularExpression) -> Int {
+            episodeTitles.filter { r.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }.count
+        }
+        let chapters = count(chapterRegex)
+        if Double(chapters) >= Double(n) * 0.6 { return true }
+        // En serie där nästan alla avsnitt heter "Del 1", "Del 2" … och som inte är för lång
+        if type == "serial" && n <= 60 {
+            let parts = count(partRegex)
+            if Double(chapters + parts) >= Double(n) * 0.9 { return true }
+        }
+        return false
     }
 
     // MARK: Hjälpare

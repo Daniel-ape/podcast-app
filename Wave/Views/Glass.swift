@@ -69,11 +69,8 @@ struct ZoomDestination: ViewModifier {
     let id: String
 
     func body(content: Content) -> some View {
-        if let ns {
-            content.navigationTransition(.zoom(sourceID: id, in: ns))
-        } else {
-            content
-        }
+        // Sidor glider in från höger (vanlig iOS-push) i stället för att zooma fram
+        content
     }
 }
 

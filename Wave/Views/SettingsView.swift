@@ -47,28 +47,45 @@ struct AirPlayButton: UIViewRepresentable {
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
 
+/// Inställningarna, som öppnas i helskärm från kugghjulet på Hem
 struct SettingsView: View {
-    @EnvironmentObject var library: Library
-    @EnvironmentObject var player: Player
     @Environment(\.dismiss) private var dismiss
 
-    @AppStorage("userName") private var userName = ""
+    var body: some View {
+        NavigationStack {
+            AppSettingsView(onReset: { dismiss() })
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Klar") { dismiss() }.fontWeight(.bold)
+                    }
+                }
+        }
+    }
+}
+
+/// Inställningar: uppspelning, nedladdningar, bibliotek, admin, data och Om Athena
+struct AppSettingsView: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var catalog: CatalogService
+    /// Stänger hela profilen (efter att appen återställts)
+    var onReset: () -> Void = {}
+
     @AppStorage("skipBack") private var skipBack = 15
     @AppStorage("skipForward") private var skipForward = 30
     @AppStorage("autoNext") private var autoNext = true
     @AppStorage("autoDownload") private var autoDownload = false
     @AppStorage("deleteAfterPlay") private var deleteAfterPlay = false
 
-    @EnvironmentObject var catalog: CatalogService
     @State private var showLogin = false
     @State private var showAdmin = false
     @State private var confirmClear = false
     @State private var confirmReset = false
     @State private var message: String?
+    @AppStorage("userName") private var userName = ""
 
     var body: some View {
-        NavigationStack {
-            List {
+        List {
                 // Profilkort som i Apple: bild, namn och statistik
                 Section {
                     HStack(spacing: 14) {
@@ -89,7 +106,9 @@ struct SettingsView: View {
                         Divider().frame(height: 30).overlay(Color.white.opacity(0.1))
                         StatColumn(value: "\(library.finishedCount)", label: "avsnitt klara")
                         Divider().frame(height: 30).overlay(Color.white.opacity(0.1))
-                        StatColumn(value: "\(library.subscriptions.count)", label: "poddar")
+                        StatColumn(value: "\(library.subscriptions.filter { !$0.isAudiobook }.count)", label: "poddar")
+                        Divider().frame(height: 30).overlay(Color.white.opacity(0.1))
+                        StatColumn(value: "\(library.subscriptions.filter(\.isAudiobook).count)", label: "ljudböcker")
                     }
                     .padding(.vertical, 4)
                 }
@@ -219,58 +238,129 @@ struct SettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
-                Section {
-                    Text("Athena 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
+                Section("Om appen") {
+                    NavigationLink {
+                        AboutView()
+                    } label: {
+                        Label("Om Athena", systemImage: "info.circle")
+                    }
+                    Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/#integritet")!) {
+                        Label("Integritetspolicy", systemImage: "hand.raised")
+                    }
+                    Link(destination: URL(string: "https://github.com/Daniel-ape/podcast-app/issues")!) {
+                        Label("Kontakt och support", systemImage: "envelope")
+                    }
+                    LabeledContent("Version", value: AboutView.version)
+                }
+                .listRowBackground(Theme.card)
+        }
+        .tint(Theme.accent)
+        .scrollContentBackground(.hidden)
+        .background(ScreenBackground())
+        .navigationTitle("Inställningar")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: skipBack) { _, _ in player.applySkipIntervals() }
+        .onChange(of: skipForward) { _, _ in player.applySkipIntervals() }
+        .sheet(isPresented: $showLogin) {
+            AdminLoginView(onSuccess: { message = "Inloggad som admin" })
+                .environmentObject(catalog).preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showAdmin) {
+            AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
+        }
+        .confirmationDialog("Rensa lyssningshistoriken?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Rensa", role: .destructive) {
+                library.clearHistory()
+                library.clearHistoryList()
+                message = "Historiken rensad"
+            }
+        } message: {
+            Text("Var du slutade och vad du har spelat tas bort. Det går inte att ångra.")
+        }
+        .confirmationDialog("Återställa appen?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Återställ", role: .destructive) {
+                player.stopAndClear()
+                library.resetAll()
+                catalog.logout()
+                UserDefaults.standard.set(false, forKey: "onboarded")
+                onReset()
+            }
+        } message: {
+            Text("Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra.")
+        }
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+/// Om Athena: version, hemsida, integritet, kontakt och upphovsrätt
+struct AboutView: View {
+    static var version: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(v) (\(b))"
+    }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 10) {
+                    Image("Mark").resizable().scaledToFit()
+                        .frame(width: 72, height: 72)
+                        .accessibilityHidden(true)
+                    Text("Athena").font(.title.weight(.heavy))
+                    Text("The home of voices").font(.subheadline).italic().foregroundStyle(Theme.accent)
+                    Text("Version \(Self.version)").font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                Text("Athena är en lugn app för poddar och ljudböcker. Upptäck nya, följ dem du gillar och fortsätt där du slutade. Gratis, utan konto och utan reklam.")
+                    .font(.subheadline)
+            }
+            .listRowBackground(Theme.card)
+
+            Section("Länkar") {
+                Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/")!) {
+                    Label("Hemsida", systemImage: "globe")
+                }
+                Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/#integritet")!) {
+                    Label("Integritetspolicy", systemImage: "hand.raised")
+                }
+                Link(destination: URL(string: "https://github.com/Daniel-ape/podcast-app/issues")!) {
+                    Label("Kontakt och support", systemImage: "envelope")
                 }
             }
-            .tint(Theme.accent)
-            .scrollContentBackground(.hidden)
-            .background(ScreenBackground())
-            .navigationTitle("Profil")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Klar") { dismiss() }.fontWeight(.bold)
-                }
+            .listRowBackground(Theme.card)
+
+            Section("Integritet") {
+                Text("Du behöver inget konto. Vad du följer, var du är i ett avsnitt, din kö och dina nedladdningar sparas bara på den här telefonen. Appen har ingen reklam och ingen spårning.")
+                    .font(.footnote).foregroundStyle(Theme.secondary)
             }
-            .onChange(of: skipBack) { _, _ in player.applySkipIntervals() }
-            .onChange(of: skipForward) { _, _ in player.applySkipIntervals() }
-            .sheet(isPresented: $showLogin) {
-                AdminLoginView(onSuccess: { message = "Inloggad som admin" })
-                    .environmentObject(catalog).preferredColorScheme(.dark)
+            .listRowBackground(Theme.card)
+
+            Section("Upphovsrätt") {
+                Text("Poddarna och ljudböckerna tillhör sina upphovsmän och spelas direkt från deras egna flöden. Ljudböcker från LibriVox är fria att lyssna på (public domain). Omslagen visas i mindre storlek via bildtjänsten wsrv.nl.")
+                    .font(.footnote).foregroundStyle(Theme.secondary)
             }
-            .sheet(isPresented: $showAdmin) {
-                AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
-            }
-            .confirmationDialog("Rensa lyssningshistoriken?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Rensa", role: .destructive) {
-                    library.clearHistory()
-                    library.clearHistoryList()
-                    message = "Historiken rensad"
-                }
-            } message: {
-                Text("Var du slutade och vad du har spelat tas bort. Det går inte att ångra.")
-            }
-            .confirmationDialog("Återställa appen?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Återställ", role: .destructive) {
-                    player.stopAndClear()
-                    library.resetAll()
-                    catalog.logout()
-                    UserDefaults.standard.set(false, forKey: "onboarded")
-                    dismiss()
-                }
-            } message: {
-                Text("Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra.")
-            }
-            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-                Button("OK", role: .cancel) {}
+            .listRowBackground(Theme.card)
+
+            Section {
+                Text("© 2026 Athena")
+                    .font(.footnote).foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
             }
         }
+        .tint(Theme.accent)
+        .scrollContentBackground(.hidden)
+        .background(ScreenBackground())
+        .navigationTitle("Om Athena")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

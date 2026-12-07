@@ -105,18 +105,121 @@ struct AdminView: View {
     @State private var message: String?
     @State private var showImporter = false
     @State private var importProgress: (done: Int, total: Int)?
+    @State private var scanProgress: (done: Int, total: Int)?
+    @State private var foundBooks: [Podcast] = []
+    @State private var confirmBooks = false
     @State private var query = ""
     @State private var editing: Podcast?
+    /// Vilken del av katalogen admin sköter just nu
+    @State private var books = false
+    @State private var brokenProgress: (done: Int, total: Int)?
+    @State private var broken: [Podcast] = []
+    @State private var showBroken = false
+    @State private var showOrder = false
+    @State private var showStats = false
+    @State private var working = false
+
+    private var items: [Podcast] { books ? catalog.adminAudiobooks : catalog.adminPodcasts }
+    private var featuredItems: [Podcast] { items.filter { $0.featured == true } }
+    private var noun: String { books ? "ljudböcker" : "poddar" }
+
+    /// Kollar alla flöden i den del man tittar på och visar de som inte svarar
+    private func checkBroken() {
+        let list = items
+        brokenProgress = (0, list.count)
+        Task {
+            let found = await catalog.findBrokenFeeds(list) { done, total in brokenProgress = (done, total) }
+            brokenProgress = nil
+            if found.isEmpty {
+                message = "Alla \(list.count) flöden fungerar."
+            } else {
+                broken = found
+                showBroken = true
+            }
+        }
+    }
+
+    /// Ändrar alla markerade på en gång
+    private func bulk(_ text: String, _ change: @escaping (inout Podcast) -> Void) {
+        let list = items.filter { selected.contains($0.feedURL) }
+        working = true
+        Task {
+            do {
+                try await catalog.updateMany(list, change)
+                message = "\(text): \(list.count) st."
+                withAnimation { selecting = false; selected.removeAll() }
+            } catch { message = error.localizedDescription }
+            working = false
+        }
+    }
+
+    private var bulkMenu: some View {
+        Menu {
+            Button { bulk("Utvalda") { $0.featured = true } } label: { Label("Gör utvalda", systemImage: "star.fill") }
+            Button { bulk("Inte utvalda") { $0.featured = false } } label: { Label("Ta bort från utvalda", systemImage: "star.slash") }
+            Menu {
+                ForEach(SearchView.browseCategories.map(\.0), id: \.self) { c in
+                    Button(c) { bulk("Kategori \(c)") { $0.category = c } }
+                }
+            } label: { Label("Byt kategori", systemImage: "square.grid.2x2") }
+            if books {
+                Button { bulk("Flyttade till Podcast") { $0.kind = "podcast" } } label: { Label("Flytta till Podcast", systemImage: "mic") }
+            } else {
+                Button { bulk("Flyttade till Ljudböcker") { $0.kind = "audiobook" } } label: { Label("Flytta till Ljudböcker", systemImage: "book") }
+            }
+            Button { bulk("Dolda") { $0.hidden = true } } label: { Label("Dölj", systemImage: "eye.slash") }
+            Button { bulk("Visas igen") { $0.hidden = false } } label: { Label("Visa igen", systemImage: "eye") }
+        } label: {
+            HStack(spacing: 8) {
+                if working { ProgressView().tint(Theme.onAccent) } else { Image(systemName: "slider.horizontal.3") }
+                Text("Ändra \(selected.count)")
+            }
+            .font(.headline)
+            .foregroundStyle(Theme.onAccent)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+        }
+        .disabled(working)
+    }
+
+    /// Går igenom alla poddar och föreslår de som ser ut som ljudböcker
+    private func scanBooks() {
+        scanProgress = (0, catalog.podcasts.count)
+        Task {
+            let found = await catalog.scanForAudiobooks { done, total in scanProgress = (done, total) }
+            scanProgress = nil
+            if found.isEmpty {
+                message = "Hittade inga ljudböcker bland poddarna."
+            } else {
+                foundBooks = found
+                confirmBooks = true
+            }
+        }
+    }
 
     private var filtered: [Podcast] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return catalog.all }
-        return catalog.all.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
+        guard !q.isEmpty else { return items }
+        return items.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
     }
 
     var body: some View {
         NavigationStack {
             List {
+                // Podcast eller ljudböcker
+                Section {
+                    Picker("Katalog", selection: $books) {
+                        Text("Podcast").tag(false)
+                        Text("Ljudböcker").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: books) { _, _ in selecting = false; selected.removeAll(); query = "" }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+
                 // Översikt
                 Section {
                     HStack(spacing: 14) {
@@ -126,8 +229,8 @@ struct AdminView: View {
                             .frame(width: 50, height: 50)
                             .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(catalog.all.count) poddar").font(.title3.weight(.bold))
-                            Text(catalog.adminEmail.isEmpty ? "\(catalog.featured.count) utvalda" : "\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
+                            Text("\(items.count) \(noun)").font(.title3.weight(.bold))
+                            Text(catalog.adminEmail.isEmpty ? "\(featuredItems.count) utvalda" : "\(featuredItems.count) utvalda · \(catalog.adminEmail)")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
@@ -141,12 +244,42 @@ struct AdminView: View {
                 // Snabbval
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        AdminTile(icon: "plus", title: "Lägg till podd", gold: true) { showAdd = true }
+                        AdminTile(icon: "plus", title: books ? "Lägg till ljudbok" : "Lägg till podd", gold: true) { showAdd = true }
                         AdminTile(icon: "square.and.arrow.down", title: importProgress == nil ? "Importera OPML" : "Importerar…") {
                             if importProgress == nil { showImporter = true }
                         }
                         AdminTile(icon: "megaphone", title: catalog.announcement?.active == true ? "Meddelande (på)" : "Meddelande") { showAnnouncement = true }
                         AdminTile(icon: "person.2", title: "Admins") { showAdmins = true }
+                        if !books {
+                            AdminTile(icon: "book", title: scanProgress == nil ? "Hitta ljudböcker" : "Letar…") {
+                                if scanProgress == nil { scanBooks() }
+                            }
+                        }
+                        AdminTile(icon: "exclamationmark.triangle", title: brokenProgress == nil ? "Trasiga flöden" : "Kollar…") {
+                            if brokenProgress == nil { checkBroken() }
+                        }
+                        AdminTile(icon: "arrow.up.arrow.down", title: "Ändra ordning") { showOrder = true }
+                        AdminTile(icon: "chart.bar", title: "Statistik") { showStats = true }
+                    }
+                    if let brokenProgress {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Kollar flöden: \(brokenProgress.done) av \(brokenProgress.total)…")
+                                .font(.subheadline.weight(.semibold))
+                            ProgressView(value: Double(brokenProgress.done), total: Double(max(brokenProgress.total, 1)))
+                                .tint(Theme.accent)
+                        }
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    if let scanProgress {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Letar efter ljudböcker: \(scanProgress.done) av \(scanProgress.total) poddar…")
+                                .font(.subheadline.weight(.semibold))
+                            ProgressView(value: Double(scanProgress.done), total: Double(max(scanProgress.total, 1)))
+                                .tint(Theme.accent)
+                        }
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     if let importProgress {
                         VStack(alignment: .leading, spacing: 8) {
@@ -164,14 +297,14 @@ struct AdminView: View {
 
                 // Utvalda
                 Section {
-                    if catalog.featured.isEmpty {
+                    if featuredItems.isEmpty {
                         Text("Tryck på stjärnan vid en podd så visas den överst under Podcast för alla.")
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 12) {
-                                ForEach(catalog.featured) { p in
+                                ForEach(featuredItems) { p in
                                     Button { editing = p } label: {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Artwork(url: p.artworkURL, size: 84, radius: 10)
@@ -211,8 +344,9 @@ struct AdminView: View {
                                 .foregroundStyle(Theme.accent)
                         }
                     }
-                    if catalog.all.isEmpty {
-                        Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
+                    if items.isEmpty {
+                        Text(books ? "Inga ljudböcker än. Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." : "Inga poddar än. Tryck på ”Lägg till podd”.")
+                            .foregroundStyle(Theme.secondary)
                     }
                     ForEach(filtered) { p in
                         AdminPodcastRow(podcast: p, selecting: selecting, isOn: selected.contains(p.feedURL),
@@ -226,9 +360,9 @@ struct AdminView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Alla poddar (\(catalog.all.count))")
+                        Text("Alla \(noun) (\(items.count))")
                         Spacer()
-                        if !catalog.all.isEmpty {
+                        if !items.isEmpty {
                             Button(selecting ? "Avbryt" : "Välj flera") {
                                 withAnimation(.easeInOut(duration: 0.2)) { selecting.toggle(); selected.removeAll() }
                             }
@@ -256,12 +390,14 @@ struct AdminView: View {
             .background(Theme.bg)
             .safeAreaInset(edge: .bottom) {
                 if selecting && !selected.isEmpty {
+                    HStack(spacing: 10) {
+                    bulkMenu
                     Button {
                         confirmBulk = true
                     } label: {
                         HStack(spacing: 8) {
                             if removing { ProgressView().tint(.white) } else { Image(systemName: "trash") }
-                            Text(removing ? "Tar bort…" : "Ta bort \(selected.count) \(selected.count == 1 ? "podd" : "poddar")")
+                            Text(removing ? "Tar bort…" : "Ta bort \(selected.count)")
                         }
                         .font(.headline)
                         .foregroundStyle(.white)
@@ -272,6 +408,7 @@ struct AdminView: View {
                     }
                     .buttonStyle(PressableStyle())
                     .disabled(removing)
+                    }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -308,8 +445,17 @@ struct AdminView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) }
             }
+            .sheet(isPresented: $showOrder) {
+                AdminOrderView(books: books).environmentObject(catalog).preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showStats) {
+                AdminStatsView().environmentObject(catalog).preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showBroken) {
+                AdminBrokenView(list: broken).environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
+            }
             .sheet(isPresented: $showAdd) {
-                AdminAddView().environmentObject(catalog).preferredColorScheme(.dark)
+                AdminAddView(startAsBook: books).environmentObject(catalog).preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showAnnouncement) {
                 AnnouncementEditor().environmentObject(catalog).preferredColorScheme(.dark)
@@ -324,6 +470,20 @@ struct AdminView: View {
                           allowedContentTypes: [UTType(filenameExtension: "opml"), .xml, .data].compactMap { $0 }) { result in
                 guard case .success(let url) = result else { return }
                 Task { await runImport(url) }
+            }
+            .confirmationDialog("Hittade \(foundBooks.count) \(foundBooks.count == 1 ? "ljudbok" : "ljudböcker")", isPresented: $confirmBooks, titleVisibility: .visible) {
+                Button("Flytta till Ljudböcker") {
+                    let list = foundBooks
+                    Task {
+                        do {
+                            try await catalog.setKind(list, audiobook: true)
+                            message = "\(list.count) flyttade till Ljudböcker."
+                        } catch { message = error.localizedDescription }
+                    }
+                }
+                Button("Avbryt", role: .cancel) {}
+            } message: {
+                Text(foundBooks.prefix(12).map(\.title).joined(separator: "\n") + (foundBooks.count > 12 ? "\n…" : ""))
             }
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -347,7 +507,7 @@ struct AdminView: View {
         importProgress = (0, 0)
         defer { importProgress = nil }
         do {
-            let r = try await catalog.importOPML(data) { done, total in
+            let r = try await catalog.importOPML(data, asBook: books) { done, total in
                 Task { @MainActor in importProgress = (done, total) }
             }
             if r.total == 0 {
@@ -413,7 +573,18 @@ private struct AdminPodcastRow: View {
             }
             Artwork(url: podcast.artworkURL, size: 48, radius: 8)
             VStack(alignment: .leading, spacing: 2) {
-                Text(podcast.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(podcast.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if podcast.isHidden {
+                        Label("Dold", systemImage: "eye.slash")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Theme.secondary)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.white.opacity(0.08), in: Capsule())
+                    }
+                }
+                .opacity(podcast.isHidden ? 0.6 : 1)
                 Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(Theme.secondary)
@@ -449,6 +620,7 @@ struct AdminEditView: View {
     @State private var saving = false
     @State private var error: String?
     @State private var confirmDelete = false
+    @State private var fetchingArt = false
 
     init(original: Podcast) {
         self.original = original
@@ -484,7 +656,21 @@ struct AdminEditView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.footnote)
-                } header: { Text("Omslag") } footer: { Text("Klistra in en bildlänk för att byta omslag.") }
+                    Button {
+                        Task {
+                            fetchingArt = true
+                            if let a = await catalog.artworkFromFeed(p) { p.artworkURL = a } else { error = "Hittade inget omslag i flödet." }
+                            fetchingArt = false
+                        }
+                    } label: {
+                        HStack {
+                            Label("Hämta omslaget från flödet", systemImage: "arrow.down.circle")
+                            Spacer()
+                            if fetchingArt { ProgressView() }
+                        }
+                    }
+                    .disabled(fetchingArt)
+                } header: { Text("Omslag") } footer: { Text("Klistra in en bildlänk, eller hämta omslaget som podden själv har just nu.") }
                 .listRowBackground(Theme.card)
                 Section {
                     Toggle(isOn: Binding(get: { p.featured ?? false }, set: { p.featured = $0 })) {
@@ -499,6 +685,13 @@ struct AdminEditView: View {
                     }
                     .tint(Theme.accent)
                 } footer: { Text("Ljudböcker visas under fliken Ljudböcker i stället för bland poddarna.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Toggle(isOn: Binding(get: { p.isHidden }, set: { p.hidden = $0 })) {
+                        Label("Dold", systemImage: "eye.slash")
+                    }
+                    .tint(Theme.accent)
+                } footer: { Text("Dolda syns inte i appen, men finns kvar här i adminpanelen. Bra om ett flöde är trasigt en tid.") }
                 .listRowBackground(Theme.card)
                 Section {
                     Button("Ta bort podden", role: .destructive) { confirmDelete = true }
@@ -753,6 +946,7 @@ struct AdminAddView: View {
     @State private var errorText: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var asBook = false
+    var startAsBook = false
 
     var body: some View {
         NavigationStack {
@@ -775,6 +969,7 @@ struct AdminAddView: View {
             .padding(16)
             .background(Theme.bg)
             .navigationTitle(asBook ? "Lägg till ljudbok" : "Lägg till podd")
+            .onAppear { asBook = startAsBook }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Stäng") { dismiss() } }
@@ -972,6 +1167,212 @@ struct AdminAddView: View {
             try await catalog.add(p)
         } catch {
             errorText = error.localizedDescription.contains("duplicate") ? "Podden finns redan i Athena." : "Kunde inte lägga till: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Ändra ordning: dra för att flytta. Överst i listan = först i topplistan i appen.
+struct AdminOrderView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @Environment(\.dismiss) private var dismiss
+    let books: Bool
+    @State private var list: [Podcast] = []
+    @State private var onlyFeatured = false
+    @State private var saving = false
+    @State private var error: String?
+
+    private var shown: [Podcast] { onlyFeatured ? list.filter { $0.featured == true } : list }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Visa", selection: $onlyFeatured) {
+                        Text("Alla").tag(false)
+                        Text("Utvalda").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                } footer: {
+                    Text("Dra i raderna för att ändra ordning. Det som ligger överst visas först i appen.")
+                }
+                .listRowBackground(Color.clear)
+
+                Section {
+                    ForEach(shown) { p in
+                        HStack(spacing: 12) {
+                            Artwork(url: p.artworkURL, size: 40, radius: 7)
+                            Text(p.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            Spacer()
+                            if p.featured == true { Image(systemName: "star.fill").foregroundStyle(Theme.accent).font(.caption) }
+                        }
+                    }
+                    .onMove(perform: move)
+                }
+                .listRowBackground(Theme.card)
+            }
+            .environment(\.editMode, .constant(.active))
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle(books ? "Ordning: ljudböcker" : "Ordning: poddar")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if saving { ProgressView() } else {
+                        Button("Spara") { save() }.fontWeight(.bold)
+                    }
+                }
+            }
+            .onAppear { list = books ? catalog.adminAudiobooks : catalog.adminPodcasts }
+            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+
+    /// Flyttar i den lista som visas och för över det till hela listan
+    private func move(from: IndexSet, to: Int) {
+        var visible = shown
+        visible.move(fromOffsets: from, toOffset: to)
+        if onlyFeatured {
+            // Utvalda byter plats sinsemellan, de andra ligger kvar där de var
+            var it = visible.makeIterator()
+            list = list.map { $0.featured == true ? (it.next() ?? $0) : $0 }
+        } else {
+            list = visible
+        }
+    }
+
+    private func save() {
+        saving = true
+        Task {
+            do {
+                try await catalog.setOrder(list)
+                dismiss()
+            } catch { self.error = error.localizedDescription }
+            saving = false
+        }
+    }
+}
+
+/// Siffror om katalogen
+struct AdminStatsView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @Environment(\.dismiss) private var dismiss
+
+    private var weekAgo: Date { Date().addingTimeInterval(-7 * 24 * 3600) }
+
+    private func isNew(_ p: Podcast) -> Bool {
+        guard let s = p.createdAt else { return false }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let d = f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
+        return (d ?? .distantPast) > weekAgo
+    }
+
+    var body: some View {
+        let pods = catalog.adminPodcasts
+        let books = catalog.adminAudiobooks
+        let all = pods + books
+        let cats = Dictionary(grouping: all) { Theme.categoryName($0.category) ?? "Ingen kategori" }
+            .map { ($0.key, $0.value.count) }
+            .sorted { $0.1 > $1.1 }
+        NavigationStack {
+            List {
+                Section {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        StatBox(value: "\(pods.count)", label: "poddar")
+                        StatBox(value: "\(books.count)", label: "ljudböcker")
+                        StatBox(value: "\(all.filter(isNew).count)", label: "nya senaste veckan")
+                        StatBox(value: "\(all.filter { $0.featured == true }.count)", label: "utvalda")
+                        StatBox(value: "\(all.filter(\.isHidden).count)", label: "dolda")
+                        StatBox(value: "\(cats.count)", label: "kategorier")
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                Section("Per kategori") {
+                    ForEach(cats, id: \.0) { c in
+                        HStack {
+                            Text(c.0)
+                            Spacer()
+                            Text("\(c.1)").foregroundStyle(Theme.secondary).monospacedDigit()
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Statistik")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) } }
+        }
+    }
+}
+
+/// Flöden som inte gick att läsa: dölj eller ta bort dem
+struct AdminBrokenView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @EnvironmentObject var library: Library
+    @Environment(\.dismiss) private var dismiss
+    @State var list: [Podcast]
+    @State private var working = false
+    @State private var error: String?
+    @State private var confirmDelete = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(list) { p in
+                        HStack(spacing: 12) {
+                            Artwork(url: p.artworkURL, size: 44, radius: 8)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(p.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text(p.feedURL).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                } footer: {
+                    Text("De här flödena svarade inte eller saknar avsnitt just nu. Ibland är det tillfälligt, då är det bättre att dölja än att ta bort.")
+                }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    Button {
+                        run { try await catalog.updateMany(list) { $0.hidden = true } }
+                    } label: { Label("Dölj alla \(list.count)", systemImage: "eye.slash") }
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: { Label("Ta bort alla \(list.count)", systemImage: "trash") }
+                }
+                .listRowBackground(Theme.card)
+                .disabled(working)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Trasiga flöden (\(list.count))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    if working { ProgressView() } else { Button("Klar") { dismiss() }.fontWeight(.bold) }
+                }
+            }
+            .confirmationDialog("Ta bort \(list.count) från Athena?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Ta bort", role: .destructive) { run { try await catalog.removeMany(list, library: library) } }
+            } message: { Text("De försvinner för alla användare. Det går inte att ångra.") }
+            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+
+    private func run(_ action: @escaping () async throws -> Void) {
+        working = true
+        Task {
+            do { try await action(); dismiss() } catch { self.error = error.localizedDescription }
+            working = false
         }
     }
 }

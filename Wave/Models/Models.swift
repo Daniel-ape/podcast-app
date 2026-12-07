@@ -15,8 +15,13 @@ struct Podcast: Codable, Identifiable, Hashable {
     var featured: Bool? = nil
     /// "audiobook" för ljudböcker, annars en vanlig podd
     var kind: String? = nil
+    /// Admin har gömt den: finns kvar men visas inte i appen
+    var hidden: Bool? = nil
+    /// När den lades till i Athena (från databasen)
+    var createdAt: String? = nil
 
     var isAudiobook: Bool { kind == "audiobook" }
+    var isHidden: Bool { hidden == true }
 }
 
 struct Episode: Codable, Identifiable, Hashable {

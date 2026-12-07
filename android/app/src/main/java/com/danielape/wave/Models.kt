@@ -24,6 +24,10 @@ data class Podcast(
     val featured: Boolean = false,
     /** "audiobook" för ljudböcker, annars en vanlig podd */
     val kind: String = "podcast",
+    /** Admin har gömt den: finns kvar men visas inte i appen */
+    val hidden: Boolean = false,
+    /** När den lades till i Athena (från databasen) */
+    val createdAt: String? = null,
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
 
@@ -31,7 +35,7 @@ data class Podcast(
         put("feedUrl", feedUrl); put("title", title); put("author", author)
         putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
         putOpt("category", category); putOpt("catalogId", catalogId)
-        put("featured", featured); put("kind", kind)
+        put("featured", featured); put("kind", kind); put("hidden", hidden); putOpt("createdAt", createdAt)
     }
 
     companion object {
@@ -45,6 +49,8 @@ data class Podcast(
             catalogId = o.optStr("catalogId"),
             featured = o.optBoolean("featured", false),
             kind = o.optString("kind", "podcast").ifEmpty { "podcast" },
+            hidden = o.optBoolean("hidden", false),
+            createdAt = o.optStr("createdAt"),
         )
     }
 }

@@ -10,8 +10,11 @@ final class CatalogService: ObservableObject {
     /// Allt i katalogen: både poddar och ljudböcker
     @Published private(set) var all: [Podcast] = []
     /// Bara poddar (ljudböcker har en egen flik)
-    var podcasts: [Podcast] { all.filter { !$0.isAudiobook } }
-    var audiobooks: [Podcast] { all.filter(\.isAudiobook) }
+    var podcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isHidden } }
+    var audiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isHidden } }
+    /// För adminpanelen: med de dolda
+    var adminPodcasts: [Podcast] { all.filter { !$0.isAudiobook } }
+    var adminAudiobooks: [Podcast] { all.filter(\.isAudiobook) }
     var featuredBooks: [Podcast] { audiobooks.filter { $0.featured == true } }
     @Published private(set) var state: State = .loading
     @Published private(set) var isAdmin = false
@@ -28,6 +31,7 @@ final class CatalogService: ObservableObject {
         let created_at: String?
         let featured: Bool?
         let kind: String?
+        let hidden: Bool?
     }
 
     /// Meddelande som admin visar för alla överst på Hem
@@ -106,7 +110,8 @@ final class CatalogService: ObservableObject {
 
     private func toPodcast(_ r: Row) -> Podcast {
         Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
-                summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind)
+                summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind,
+                hidden: r.hidden, createdAt: r.created_at)
     }
 
     var featured: [Podcast] { podcasts.filter { $0.featured == true } }
@@ -114,6 +119,9 @@ final class CatalogService: ObservableObject {
     /// Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än
     private func explain(_ error: Error) -> Error {
         let m = error.localizedDescription
+        if m.contains("hidden") || m.contains("admin_set_order") {
+            return APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
+        }
         if m.contains("kind") {
             return APIError(status: 0, message: "Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
         }
@@ -154,6 +162,7 @@ final class CatalogService: ObservableObject {
                                      "category": p.category ?? NSNull(), "artwork_url": p.artworkURL ?? NSNull()]
         if let f = p.featured { fields["featured"] = f }
         if let k = p.kind { fields["kind"] = k }
+        if let h = p.hidden { fields["hidden"] = h }
         let body = try JSONSerialization.data(withJSONObject: fields)
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
         do {
@@ -339,6 +348,96 @@ final class CatalogService: ObservableObject {
         }
     }
 
+    /// Läser flödet för varje podd i katalogen och returnerar dem som ser ut som ljudböcker
+    func scanForAudiobooks(progress: @escaping @MainActor (Int, Int) -> Void) async -> [Podcast] {
+        let list = podcasts
+        let total = list.count
+        var found: [Podcast] = []
+        var done = 0
+        progress(0, total)
+        for start in stride(from: 0, to: total, by: 6) {
+            let chunk = Array(list[start..<min(start + 6, total)])
+            let hits = await withTaskGroup(of: Podcast?.self) { group -> [Podcast] in
+                for p in chunk {
+                    group.addTask {
+                        guard let r = try? await FeedParser.fetch(feedURL: p.feedURL), r.isAudiobook else { return nil }
+                        return p
+                    }
+                }
+                var out: [Podcast] = []
+                for await r in group { if let r { out.append(r) } }
+                return out
+            }
+            found += hits
+            done += chunk.count
+            progress(done, total)
+        }
+        return found
+    }
+
+    // MARK: Fler adminverktyg
+
+    /// Sparar ordningen: första i listan hamnar överst i appen
+    func setOrder(_ list: [Podcast]) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let ids = list.compactMap(\.catalogID)
+        let body = try JSONSerialization.data(withJSONObject: ["p_ids": ids])
+        do {
+            _ = try await request("/rest/v1/rpc/admin_set_order", method: "POST", body: body, token: token)
+        } catch { throw explain(error) }
+        // Samma ordning lokalt direkt, resten av katalogen efter
+        let moved = Set(list.map(\.feedURL))
+        all = list.compactMap { p in all.first { $0.feedURL == p.feedURL } } + all.filter { !moved.contains($0.feedURL) }
+        saveCache()
+    }
+
+    /// Ändrar flera på en gång (kategori, utvald, typ, dold)
+    func updateMany(_ list: [Podcast], _ change: (inout Podcast) -> Void) async throws {
+        for var p in list {
+            change(&p)
+            try await update(p)
+        }
+    }
+
+    /// Kollar alla flöden och returnerar de som inte går att läsa (eller saknar avsnitt)
+    func findBrokenFeeds(_ list: [Podcast], progress: @escaping @MainActor (Int, Int) -> Void) async -> [Podcast] {
+        let total = list.count
+        var broken: [Podcast] = []
+        var done = 0
+        progress(0, total)
+        for start in stride(from: 0, to: total, by: 6) {
+            let chunk = Array(list[start..<min(start + 6, total)])
+            let bad = await withTaskGroup(of: Podcast?.self) { group -> [Podcast] in
+                for p in chunk {
+                    group.addTask {
+                        guard let r = try? await FeedParser.fetch(feedURL: p.feedURL), !r.episodes.isEmpty else { return p }
+                        return nil
+                    }
+                }
+                var out: [Podcast] = []
+                for await r in group { if let r { out.append(r) } }
+                return out
+            }
+            broken += bad
+            done += chunk.count
+            progress(done, total)
+        }
+        return broken
+    }
+
+    /// Hämtar omslaget på nytt från flödet
+    func artworkFromFeed(_ p: Podcast) async -> String? {
+        try? await FeedParser.fetch(feedURL: p.feedURL).podcast.artworkURL
+    }
+
+    /// Flyttar poddar till Ljudböcker (eller tillbaka)
+    func setKind(_ list: [Podcast], audiobook: Bool) async throws {
+        for var p in list {
+            p.kind = audiobook ? "audiobook" : "podcast"
+            try await update(p)
+        }
+    }
+
     struct OPMLImportResult {
         var total = 0
         var added = 0
@@ -347,7 +446,7 @@ final class CatalogService: ObservableObject {
     }
 
     /// Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar flera flöden samtidigt.
-    func importOPML(_ data: Data, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
+    func importOPML(_ data: Data, asBook: Bool = false, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
         guard await validToken() != nil else { throw LoginError.notAdmin }
         var seen = Set<String>()
         let found = OPMLParser.parse(data)
@@ -374,7 +473,8 @@ final class CatalogService: ObservableObject {
                 return out
             }
             for (title, pod) in fetched {
-                if let pod {
+                if var pod {
+                    if asBook { pod.kind = "audiobook" }
                     do {
                         if !contains(pod.feedURL) { try await add(pod) }
                         result.added += 1

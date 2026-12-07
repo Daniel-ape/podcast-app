@@ -170,7 +170,7 @@ struct HomeView: View {
             .podcastDestinations()
             .task { await library.refreshAll() }
             .onReceive(NotificationCenter.default.publisher(for: Shot.openSettings)) { _ in showSettings = true }
-            .sheet(isPresented: $showSettings) {
+            .fullScreenCover(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(library)
                     .environmentObject(player)
@@ -200,10 +200,14 @@ struct HomeView: View {
             Button {
                 showSettings = true
             } label: {
-                ProfileAvatar(name: userName, size: 40, busy: library.isRefreshing)
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.card2, in: Circle())
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Profil och inställningar")
+            .accessibilityLabel("Inställningar")
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
@@ -243,23 +247,6 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                Image("Mark").resizable().scaledToFit()
-                    .frame(width: 38, height: 38)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Välkommen till Athena").font(.headline)
-                    Text("Följ några poddar så fylls startsidan med nya avsnitt.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-
             if catalog.podcasts.isEmpty {
                 SectionHeader("Populärt i Athena")
                 SkeletonRows(count: 3)

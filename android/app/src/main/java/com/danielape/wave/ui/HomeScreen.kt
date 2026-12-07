@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,7 +125,13 @@ fun HomeScreen() {
                             }
                         }
                     }
-                    ProfileAvatar(40.dp) { Nav.push(Route.Settings) }
+                    // Kugghjul: öppnar inställningarna
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(W.card2).pressable { Nav.push(Route.Settings) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Rounded.Settings, "Inställningar", tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
 
@@ -225,7 +233,7 @@ fun HomeScreen() {
                             modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 2.dp))
                     }
                 }
-                item(key = "l" + e.id) { EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
+                item(key = "l" + e.id) { EpisodeRow(e) { playAndOpen(e) } }
             }
         }
     }
@@ -237,7 +245,7 @@ private fun HeroCard(e: Episode) {
     val lib = WaveApp.library
     Box(
         Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))
-            .pressable { Nav.push(Route.Ep(e)) },
+            .pressable { playAndOpen(e) },
     ) {
         BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
         Artwork(e.artworkUrl, 106.dp, 12.dp, Modifier.align(Alignment.TopEnd).padding(16.dp))
@@ -280,20 +288,6 @@ private fun ContinueCard(e: Episode) {
 /** Startsidan innan man följer något: kort välkomsttext och poddar att börja med (som Apple Podcasts) */
 private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
     val all = WaveApp.catalog.podcasts.toList()
-    item {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(W.card).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(painterResource(R.drawable.mark), contentDescription = null, modifier = Modifier.size(38.dp))
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("Välkommen till Athena", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Text("Följ några poddar så fylls startsidan med nya avsnitt.", fontSize = 13.sp, color = W.secondary)
-            }
-        }
-    }
     if (all.isEmpty()) {
         item { SectionHeader("Populärt i Athena") }
         item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(color = W.accent) } }

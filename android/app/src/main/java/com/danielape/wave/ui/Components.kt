@@ -408,6 +408,7 @@ fun EpisodeMenu(e: Episode, color: Color = W.secondary, extra: List<Pair<String,
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = W.card2) {
             val items = buildList<Pair<String, () -> Unit>> {
+                add("Om avsnittet" to { Nav.push(Route.Ep(e)) })
                 add("Spela härnäst" to { lib.playNext(e); WaveApp.toast("Spelas härnäst") })
                 add("Lägg sist i kön" to { lib.enqueue(e); WaveApp.toast("Tillagd i kön") })
                 add((if (lib.isSaved(e)) "Ta bort från sparade" else "Spara avsnitt") to { lib.toggleSaved(e) })
@@ -486,3 +487,10 @@ fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
  */
 /** Raderna visas direkt (ingen intoning), så inget ser tomt ut medan man scrollar */
 fun Modifier.appear(): Modifier = this
+
+/** Trycker man på ett avsnitt spelas det (om det inte redan är igång) och spelaren glider upp nerifrån */
+fun playAndOpen(e: Episode) {
+    val player = WaveApp.player
+    if (player.current?.id != e.id) player.play(e)
+    Nav.nowPlaying = true
+}

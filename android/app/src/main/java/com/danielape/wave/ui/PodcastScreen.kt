@@ -182,7 +182,7 @@ fun PodcastScreen(initial: Podcast) {
                     if (listed.isEmpty()) {
                         item { Text(if (q.isEmpty()) "Inga ospelade avsnitt." else "Inga avsnitt matchar sökningen.", color = W.secondary, modifier = Modifier.padding(24.dp)) }
                     }
-                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false) { Nav.push(Route.Ep(e)) } }
+                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false) { playAndOpen(e) } }
                     if (listed.size > shown) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {

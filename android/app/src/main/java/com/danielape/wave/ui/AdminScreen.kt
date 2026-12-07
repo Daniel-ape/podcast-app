@@ -53,6 +53,24 @@ fun AdminScreen() {
     var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var scanning by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var foundBooks by remember { mutableStateOf<List<Podcast>>(emptyList()) }
+    var checking by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var broken by remember { mutableStateOf<List<Podcast>>(emptyList()) }
+    var bulkOpen by remember { mutableStateOf(false) }
+    var catOpen by remember { mutableStateOf(false) }
+    var working by remember { mutableStateOf(false) }
+    fun bulk(text: String, change: (Podcast) -> Podcast) {
+        val list = catalog.all.filter { it.feedUrl in selected }
+        working = true
+        scope.launch {
+            try {
+                catalog.updateMany(list, change)
+                WaveApp.toast("$text: ${list.size} st.")
+                selected.clear(); selecting = false
+            } catch (e: Exception) { message = e.message } finally { working = false }
+        }
+    }
 
     LaunchedEffect(Unit) { catalog.loadAnnouncement() }
 
@@ -67,7 +85,7 @@ fun AdminScreen() {
             if (data == null) { message = "Kunde inte öppna filen."; return@launch }
             importing = 0 to 0
             try {
-                val r = catalog.importOpml(data) { d, t -> importing = d to t }
+                val r = catalog.importOpml(data, asBook = AdminMode.books) { d, t -> importing = d to t }
                 message = if (r.total == 0) "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil." else buildString {
                     append("${r.added} nya poddar lades till.")
                     if (r.existed > 0) append("\n${r.existed} fanns redan i Athena.")
@@ -94,7 +112,9 @@ fun AdminScreen() {
         return
     }
 
-    val all = catalog.all.toList()
+    val books = AdminMode.books
+    val noun = if (books) "ljudböcker" else "poddar"
+    val all = if (books) catalog.adminAudiobooks else catalog.adminPodcasts
     val featured = all.filter { it.featured }
     val q = query.trim().lowercase()
     val filtered = if (q.isEmpty()) all else all.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
@@ -102,6 +122,26 @@ fun AdminScreen() {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
             item { BackBar("Adminpanel") }
+
+            // Podcast eller ljudböcker
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(W.card2).padding(3.dp),
+                ) {
+                    listOf(false to "Podcast", true to "Ljudböcker").forEach { (b, label) ->
+                        Box(
+                            Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(9.dp))
+                                .background(if (books == b) W.accent else Color.Transparent)
+                                .clickable { AdminMode.books = b; selecting = false; selected.clear(); query = "" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                                color = if (books == b) W.bg else Color.White)
+                        }
+                    }
+                }
+            }
 
             // Översikt
             item {
@@ -115,7 +155,7 @@ fun AdminScreen() {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${all.size} poddar", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("${all.size} $noun", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text("${featured.size} utvalda · ${catalog.adminEmail}", color = W.secondary, fontSize = 13.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -126,7 +166,7 @@ fun AdminScreen() {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AdminTile(Icons.Rounded.Add, "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
+                        AdminTile(Icons.Rounded.Add, if (books) "Lägg till ljudbok" else "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
                         AdminTile(Icons.Rounded.UploadFile, if (importing == null) "Importera OPML" else "Importerar…", Modifier.weight(1f)) {
                             if (importing == null) picker.launch(arrayOf("*/*"))
                         }
@@ -136,6 +176,57 @@ fun AdminScreen() {
                             Nav.push(Route.AdminMessage)
                         }
                         AdminTile(Icons.Rounded.Group, "Admins", Modifier.weight(1f)) { Nav.push(Route.AdminUsers) }
+                    }
+                    if (!books) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.AutoStories, if (scanning == null) "Hitta ljudböcker" else "Letar…", Modifier.weight(1f)) {
+                            if (scanning == null) {
+                                scanning = 0 to catalog.podcasts.size
+                                scope.launch {
+                                    val found = catalog.scanForAudiobooks { d, t -> scanning = d to t }
+                                    scanning = null
+                                    if (found.isEmpty()) message = "Hittade inga ljudböcker bland poddarna." else foundBooks = found
+                                }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.Warning, if (checking == null) "Trasiga flöden" else "Kollar…", Modifier.weight(1f)) {
+                            if (checking == null) {
+                                val list = all
+                                checking = 0 to list.size
+                                scope.launch {
+                                    val found = catalog.findBrokenFeeds(list) { d, t -> checking = d to t }
+                                    checking = null
+                                    if (found.isEmpty()) message = "Alla ${list.size} flöden fungerar." else broken = found
+                                }
+                            }
+                        }
+                        AdminTile(Icons.Rounded.SwapVert, "Ändra ordning", Modifier.weight(1f)) { Nav.push(Route.AdminOrder(books)) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.BarChart, "Statistik", Modifier.weight(1f)) { Nav.push(Route.AdminStats) }
+                        Spacer(Modifier.weight(1f))
+                    }
+                    checking?.let { prog ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
+                            Text("Kollar flöden: ${prog.first} av ${prog.second}…", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { if (prog.second == 0) 0f else prog.first.toFloat() / prog.second },
+                                modifier = Modifier.fillMaxWidth(), color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                            )
+                        }
+                    }
+                    scanning?.let { prog ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
+                            Text("Letar efter ljudböcker: ${prog.first} av ${prog.second} poddar…", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { if (prog.second == 0) 0f else prog.first.toFloat() / prog.second },
+                                modifier = Modifier.fillMaxWidth(), color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                            )
+                        }
                     }
                     importing?.let { prog ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
@@ -179,7 +270,7 @@ fun AdminScreen() {
             // Alla poddar
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Alla poddar (${all.size})", color = W.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text("Alla $noun (${all.size})", color = W.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     if (all.isNotEmpty()) {
                         Text(if (selecting) "Avbryt" else "Välj flera", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                             modifier = Modifier.clip(CircleShape).clickable { selecting = !selecting; selected.clear() }
@@ -217,7 +308,10 @@ fun AdminScreen() {
                 }
             }
             if (all.isEmpty()) {
-                item { EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.") }
+                item {
+                    if (books) EmptyState(Icons.Rounded.AutoStories, "Inga ljudböcker än", "Tryck på ”Lägg till ljudbok” eller importera en OPML-fil.")
+                    else EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.")
+                }
             }
             items(filtered, key = { it.feedUrl }) { p ->
                 val isOn = p.feedUrl in selected
@@ -235,8 +329,9 @@ fun AdminScreen() {
                     Artwork(p.artworkUrl, 48.dp, 8.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
+                        Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (p.hidden) W.secondary else Color.White)
+                        val sub = listOfNotNull(if (p.hidden) "Dold" else null, p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
                         Text(sub, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!selecting) {
@@ -279,17 +374,43 @@ fun AdminScreen() {
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
         ) {
-            Row(
-                Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().height(52.dp)
-                    .clip(RoundedCornerShape(14.dp)).background(DangerRed)
-                    .clickable(enabled = !removing) { confirmBulk = true },
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (removing) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                else Icon(Icons.Rounded.Delete, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (removing) "Tar bort…" else "Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"}",
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Row(Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) {
+                    Row(
+                        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(W.accent)
+                            .clickable(enabled = !working) { bulkOpen = true },
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (working) CircularProgressIndicator(color = W.bg, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        else Icon(Icons.Rounded.Tune, null, tint = W.bg, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ändra ${selected.size}", color = W.bg, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                    DropdownMenu(expanded = bulkOpen, onDismissRequest = { bulkOpen = false }, containerColor = W.card2) {
+                        DropdownMenuItem(text = { Text("Gör utvalda") }, onClick = { bulkOpen = false; bulk("Utvalda") { it.copy(featured = true) } })
+                        DropdownMenuItem(text = { Text("Ta bort från utvalda") }, onClick = { bulkOpen = false; bulk("Inte utvalda") { it.copy(featured = false) } })
+                        DropdownMenuItem(text = { Text("Byt kategori…") }, onClick = { bulkOpen = false; catOpen = true })
+                        if (books) DropdownMenuItem(text = { Text("Flytta till Podcast") }, onClick = { bulkOpen = false; bulk("Flyttade till Podcast") { it.copy(kind = "podcast") } })
+                        else DropdownMenuItem(text = { Text("Flytta till Ljudböcker") }, onClick = { bulkOpen = false; bulk("Flyttade till Ljudböcker") { it.copy(kind = "audiobook") } })
+                        DropdownMenuItem(text = { Text("Dölj") }, onClick = { bulkOpen = false; bulk("Dolda") { it.copy(hidden = true) } })
+                        DropdownMenuItem(text = { Text("Visa igen") }, onClick = { bulkOpen = false; bulk("Visas igen") { it.copy(hidden = false) } })
+                    }
+                    DropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }, containerColor = W.card2) {
+                        CategoryChoices.forEach { c ->
+                            DropdownMenuItem(text = { Text(c) }, onClick = { catOpen = false; bulk("Kategori $c") { it.copy(category = c) } })
+                        }
+                    }
+                }
+                Row(
+                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).background(DangerRed)
+                        .clickable(enabled = !removing) { confirmBulk = true },
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (removing) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    else Icon(Icons.Rounded.Delete, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (removing) "Tar bort…" else "Ta bort ${selected.size}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
             }
         }
     }
@@ -319,6 +440,58 @@ fun AdminScreen() {
                 }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
             },
             dismissButton = { TextButton(onClick = { confirmBulk = false }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+
+    if (broken.isNotEmpty()) {
+        val list = broken
+        AlertDialog(
+            onDismissRequest = { broken = emptyList() },
+            containerColor = W.card2,
+            title = { Text("${list.size} trasiga flöden") },
+            text = {
+                Text("Svarar inte eller saknar avsnitt just nu:\n\n" + list.take(12).joinToString("\n") { it.title } +
+                    (if (list.size > 12) "\n…" else "") + "\n\nÄr det tillfälligt är det bättre att dölja än att ta bort.")
+            },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = {
+                        broken = emptyList()
+                        scope.launch {
+                            try { catalog.removeMany(list); message = "${list.size} togs bort." } catch (e: Exception) { message = e.message }
+                        }
+                    }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
+                    TextButton(onClick = {
+                        broken = emptyList()
+                        scope.launch {
+                            try { catalog.updateMany(list) { it.copy(hidden = true) }; message = "${list.size} doldes." } catch (e: Exception) { message = e.message }
+                        }
+                    }) { Text("Dölj", color = W.accent) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { broken = emptyList() }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+
+    if (foundBooks.isNotEmpty()) {
+        val list = foundBooks
+        AlertDialog(
+            onDismissRequest = { foundBooks = emptyList() },
+            containerColor = W.card2,
+            title = { Text("Hittade ${list.size} ${if (list.size == 1) "ljudbok" else "ljudböcker"}") },
+            text = { Text(list.take(12).joinToString("\n") { it.title } + if (list.size > 12) "\n…" else "") },
+            confirmButton = {
+                TextButton(onClick = {
+                    foundBooks = emptyList()
+                    scope.launch {
+                        try {
+                            catalog.setKind(list, audiobook = true)
+                            message = "${list.size} flyttade till Ljudböcker."
+                        } catch (e: Exception) { message = e.message ?: "Kunde inte flytta" }
+                    }
+                }) { Text("Flytta till Ljudböcker", color = W.accent) }
+            },
+            dismissButton = { TextButton(onClick = { foundBooks = emptyList() }) { Text("Avbryt", color = Color.White) } },
         )
     }
 
@@ -382,13 +555,15 @@ fun AdminEditScreen(original: Podcast) {
     var artwork by remember { mutableStateOf(original.artworkUrl ?: "") }
     var featured by remember { mutableStateOf(original.featured) }
     var book by remember { mutableStateOf(original.isAudiobook) }
+    var hidden by remember { mutableStateOf(original.hidden) }
+    var fetchingArt by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var catOpen by remember { mutableStateOf(false) }
 
     val changed = title != original.title || author != original.author || artwork != (original.artworkUrl ?: "") ||
-        featured != original.featured || book != original.isAudiobook || category != (Categories.name(original.category) ?: "")
+        featured != original.featured || book != original.isAudiobook || hidden != original.hidden || category != (Categories.name(original.category) ?: "")
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
@@ -401,7 +576,7 @@ fun AdminEditScreen(original: Podcast) {
                             try {
                                 catalog.update(original.copy(title = title.trim(), author = author.trim(),
                                     category = category.ifBlank { null }, artworkUrl = artwork.trim().ifBlank { null }, featured = featured,
-                                    kind = if (book) "audiobook" else "podcast"))
+                                    kind = if (book) "audiobook" else "podcast", hidden = hidden))
                                 WaveApp.toast("Sparat")
                                 Nav.pop()
                             } catch (e: Exception) {
@@ -448,6 +623,25 @@ fun AdminEditScreen(original: Podcast) {
         item { Field(artwork, { artwork = it }, "https://…", singleLine = false, keyboard = KeyboardType.Uri) }
         item {
             Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card)
+                    .clickable(enabled = !fetchingArt) {
+                        fetchingArt = true
+                        scope.launch {
+                            val a = catalog.artworkFromFeed(original)
+                            if (a != null) artwork = a else error = "Hittade inget omslag i flödet."
+                            fetchingArt = false
+                        }
+                    }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Download, null, tint = W.accent)
+                Spacer(Modifier.width(12.dp))
+                Text("Hämta omslaget från flödet", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (fetchingArt) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            }
+        }
+        item {
+            Row(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
                     .clickable { featured = !featured }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -475,6 +669,22 @@ fun AdminEditScreen(original: Podcast) {
                     Text("Visas under Ljudböcker i stället för bland poddarna", color = W.secondary, fontSize = 12.sp)
                 }
                 Switch(checked = book, onCheckedChange = { book = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
+            }
+        }
+        item {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                    .clickable { hidden = !hidden }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.VisibilityOff, null, tint = W.accent)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Dold", fontWeight = FontWeight.SemiBold)
+                    Text("Syns inte i appen men finns kvar här. Bra om flödet är trasigt en tid.", color = W.secondary, fontSize = 12.sp)
+                }
+                Switch(checked = hidden, onCheckedChange = { hidden = it },
                     colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
             }
         }
@@ -675,5 +885,116 @@ fun AdminUsersScreen() {
     info?.let { m ->
         AlertDialog(onDismissRequest = { info = null }, containerColor = W.card2, text = { Text(m) },
             confirmButton = { TextButton(onClick = { info = null }) { Text("OK", color = W.accent) } })
+    }
+}
+
+/** Om adminpanelen visar poddar eller ljudböcker just nu (delas med Lägg till-sidan) */
+object AdminMode {
+    var books by androidx.compose.runtime.mutableStateOf(false)
+}
+
+/** Ändra ordning: flytta upp och ner. Överst = först i topplistan i appen. */
+@Composable
+fun AdminOrderScreen(books: Boolean) {
+    val catalog = WaveApp.catalog
+    val scope = rememberCoroutineScope()
+    val list = remember { mutableStateListOf<Podcast>().apply { addAll(if (books) catalog.adminAudiobooks else catalog.adminPodcasts) } }
+    var onlyFeatured by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val shown = if (onlyFeatured) list.filter { it.featured } else list.toList()
+
+    fun move(p: Podcast, dir: Int) {
+        val i = shown.indexOf(p); val j = i + dir
+        if (j !in shown.indices) return
+        val a = list.indexOf(shown[i]); val b = list.indexOf(shown[j])
+        val tmp = list[a]; list[a] = list[b]; list[b] = tmp
+    }
+
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+        item {
+            BackBar(if (books) "Ordning: ljudböcker" else "Ordning: poddar") {
+                if (saving) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                else Text("Spara", color = W.accent, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).clickable {
+                        saving = true
+                        scope.launch {
+                            try { catalog.setOrder(list.toList()); WaveApp.toast("Ordningen sparad"); Nav.pop() }
+                            catch (e: Exception) { error = e.message } finally { saving = false }
+                        }
+                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+        item {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card2).padding(3.dp)) {
+                listOf(false to "Alla", true to "Utvalda").forEach { (f, label) ->
+                    Box(
+                        Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(9.dp))
+                            .background(if (onlyFeatured == f) W.accent else Color.Transparent).clickable { onlyFeatured = f },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, fontWeight = FontWeight.SemiBold, color = if (onlyFeatured == f) W.bg else Color.White) }
+                }
+            }
+        }
+        item {
+            Text("Flytta med pilarna. Det som ligger överst visas först i appen.", color = W.secondary, fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        items(shown, key = { "o" + it.feedUrl }) { p ->
+            val i = shown.indexOf(p)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(W.card)
+                .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}", color = W.secondary, fontSize = 13.sp, modifier = Modifier.width(28.dp))
+                Artwork(p.artworkUrl, 40.dp, 7.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = i > 0) { move(p, -1) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.KeyboardArrowUp, "Flytta upp", tint = if (i > 0) Color.White else Color.White.copy(alpha = 0.2f))
+                }
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = i < shown.size - 1) { move(p, 1) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.KeyboardArrowDown, "Flytta ner", tint = if (i < shown.size - 1) Color.White else Color.White.copy(alpha = 0.2f))
+                }
+            }
+        }
+    }
+    error?.let { m ->
+        AlertDialog(onDismissRequest = { error = null }, containerColor = W.card2, text = { Text(m) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text("OK", color = W.accent) } })
+    }
+}
+
+/** Siffror om katalogen */
+@Composable
+fun AdminStatsScreen() {
+    val catalog = WaveApp.catalog
+    val pods = catalog.adminPodcasts
+    val books = catalog.adminAudiobooks
+    val all = pods + books
+    val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+    val newCount = all.count { p -> p.createdAt?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }?.let { it > weekAgo } == true }
+    val cats = all.groupBy { Categories.name(it.category) ?: "Ingen kategori" }.map { it.key to it.value.size }.sortedByDescending { it.second }
+    val boxes = listOf("${pods.size}" to "poddar", "${books.size}" to "ljudböcker", "$newCount" to "nya senaste veckan",
+        "${all.count { it.featured }}" to "utvalda", "${all.count { it.hidden }}" to "dolda", "${cats.size}" to "kategorier")
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+        item { BackBar("Statistik") }
+        boxes.chunked(2).forEach { row ->
+            item {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (v, l) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
+                            Text(v, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = W.accent)
+                            Text(l, color = W.secondary, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item { Text("Per kategori", color = W.secondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp)) }
+        items(cats, key = { "k" + it.first }) { (c, n) ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+                Text(c, modifier = Modifier.weight(1f))
+                Text("$n", color = W.secondary)
+            }
+        }
     }
 }

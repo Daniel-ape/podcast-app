@@ -159,7 +159,7 @@ fun LibraryPage(kind: Int) {
                 if (saved.isEmpty()) {
                     item { EmptyState(Icons.Rounded.FavoriteBorder, "Inga sparade avsnitt", "Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn.") }
                 } else {
-                    items(saved, key = { "s" + it.id }) { e -> EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
+                    items(saved, key = { "s" + it.id }) { e -> EpisodeRow(e) { playAndOpen(e) } }
                 }
             }
             else -> {
@@ -167,7 +167,7 @@ fun LibraryPage(kind: Int) {
                 if (hist.isEmpty()) {
                     item { EmptyState(Icons.Rounded.History, "Ingen historik än", "Avsnitt du lyssnar på hamnar här.") }
                 } else {
-                    items(hist, key = { "h" + it.id }) { e -> EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
+                    items(hist, key = { "h" + it.id }) { e -> EpisodeRow(e) { playAndOpen(e) } }
                 }
             }
         }
@@ -250,6 +250,6 @@ fun DownloadsScreen() {
         if (list.isEmpty()) {
             item { EmptyState(Icons.Rounded.DownloadForOffline, "Inga nedladdningar", "Ladda ner avsnitt för att lyssna utan internet.") }
         }
-        items(list, key = { "d" + it.id }) { e -> EpisodeRow(e) { Nav.push(Route.Ep(e)) } }
+        items(list, key = { "d" + it.id }) { e -> EpisodeRow(e) { playAndOpen(e) } }
     }
 }

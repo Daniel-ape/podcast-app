@@ -52,7 +52,7 @@ fun AdminAddScreen() {
     val catalog = WaveApp.catalog
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(0) }
-    var asBook by remember { mutableStateOf(false) }
+    var asBook by remember { mutableStateOf(AdminMode.books) }
     var query by remember { mutableStateOf("") }
     val hits = remember { mutableStateListOf<PodcastApi.Hit>() }
     var searching by remember { mutableStateOf(false) }
@@ -73,7 +73,7 @@ fun AdminAddScreen() {
                 author = full?.author?.ifBlank { p.author } ?: p.author,
                 artworkUrl = p.artworkUrl ?: full?.artworkUrl,
                 category = genre ?: full?.category ?: p.category,
-                kind = if (asBook) "audiobook" else "podcast",
+                kind = if (asBook || (full ?: p).isAudiobook) "audiobook" else "podcast",
             )
             catalog.add(merged)
             WaveApp.toast("${merged.title} är tillagd")
