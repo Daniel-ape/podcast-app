@@ -207,7 +207,12 @@ final class CatalogService: ObservableObject {
             let rows = try JSONDecoder().decode([Row].self, from: data)
             podcasts = rows.map(toPodcast)
             // Hämta de små omslagen i förväg så listorna visas direkt
-            ImageCache.shared.prefetch(podcasts.prefix(60).compactMap(\.artworkURL), maxPixel: 180)
+            // De första (det som syns på Hem och Utforska) direkt i minnet, resten sparas på disk
+            let art = podcasts.compactMap(\.artworkURL)
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 180)
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 420)
+            ImageCache.shared.prefetch(art, maxPixel: 180, toMemory: false)
+            ImageCache.shared.prefetch(art, maxPixel: 420, toMemory: false)
             state = .ok
             saveCache()
             library.syncWithCatalog(podcasts)

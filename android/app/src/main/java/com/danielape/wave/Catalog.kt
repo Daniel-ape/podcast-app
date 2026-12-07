@@ -170,8 +170,14 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             podcasts.addAll(list)
             // Hämta de små omslagen i förväg så listorna visas direkt
             val loader = coil.Coil.imageLoader(ctx)
-            list.take(60).mapNotNull { it.artworkUrl }.forEach { u ->
-                loader.enqueue(coil.request.ImageRequest.Builder(ctx).data(com.danielape.wave.ui.smallArtworkUrl(u, 220)).size(220).memoryCacheKey("$u#220").build())
+            // De första (det som syns på Hem och Utforska) direkt i minnet, resten bara till disken
+            list.mapNotNull { it.artworkUrl }.forEachIndexed { i, u ->
+                for (b in intArrayOf(220, 480)) {
+                    val r = coil.request.ImageRequest.Builder(ctx)
+                        .data(com.danielape.wave.ui.smallArtworkUrl(u, b)).size(b).memoryCacheKey("$u#$b")
+                    if (i >= 40) r.memoryCachePolicy(coil.request.CachePolicy.DISABLED)
+                    loader.enqueue(r.build())
+                }
             }
             state = State.OK
             saveCache()

@@ -63,9 +63,11 @@ struct RemoteImage<Placeholder: View>: View {
     private var key: String { "\(url ?? "")#\(Int(maxPixel))" }
 
     var body: some View {
+        // Finns bilden redan i minnet visas den direkt i första bildrutan, utan platshållare
+        let shown = image ?? url.flatMap { ImageCache.shared.cached($0, maxPixel: maxPixel) }
         ZStack {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+            if let shown {
+                Image(uiImage: shown).resizable().scaledToFill()
                     .transition(.opacity)
             } else {
                 placeholder()
@@ -102,7 +104,8 @@ final class ImageCache: @unchecked Sendable {
     }()
 
     init() {
-        memory.countLimit = 400
+        memory.countLimit = 900
+        memory.totalCostLimit = 160 << 20
         let config = URLSessionConfiguration.default
         config.urlCache = URLCache(memoryCapacity: 20 << 20, diskCapacity: 200 << 20)
         config.requestCachePolicy = .returnCacheDataElseLoad
@@ -136,12 +139,43 @@ final class ImageCache: @unchecked Sendable {
     }
 
     /// Hämtar små omslag i förväg (t.ex. katalogen), så listorna är klara när man öppnar dem
-    func prefetch(_ urls: [String], maxPixel: CGFloat) {
-        Task.detached(priority: .utility) { [self] in
-            for u in urls where cached(u, maxPixel: maxPixel) == nil {
-                _ = await load(u, maxPixel: maxPixel)
+    static func cost(_ img: UIImage) -> Int {
+        guard let cg = img.cgImage else { return 1 }
+        return cg.bytesPerRow * cg.height
+    }
+
+    /// Hämtar omslag i förväg, flera åt gången.
+    /// toMemory: lägg dem i minnet så de syns direkt; annars sparas de bara på disk (snabbt att läsa senare).
+    func prefetch(_ urls: [String], maxPixel: CGFloat, toMemory: Bool = true) {
+        let bucket = Self.bucket(maxPixel)
+        let list = Array(NSOrderedSet(array: urls).array as! [String])
+        Task.detached(priority: toMemory ? .userInitiated : .utility) { [self] in
+            await withTaskGroup(of: Void.self) { group in
+                var running = 0
+                for u in list {
+                    if toMemory, cached(u, maxPixel: maxPixel) != nil { continue }
+                    if !toMemory, FileManager.default.fileExists(atPath: diskFile(key(u, maxPixel)).path) { continue }
+                    if running >= 6 { await group.next(); running -= 1 }
+                    running += 1
+                    group.addTask { [self] in
+                        if toMemory { _ = await load(u, maxPixel: maxPixel) }
+                        else { await saveToDisk(u, bucket: bucket, key: key(u, maxPixel)) }
+                    }
+                }
             }
         }
+    }
+
+    /// Laddar ner den förminskade kopian och sparar den på disk utan att avkoda den
+    private func saveToDisk(_ urlString: String, bucket: Int, key k: String) async {
+        var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("//") { s = "https:" + s }
+        guard let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let url = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=82"),
+              let result = try? await session.data(from: url),
+              (result.1 as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
+              result.0.count > 200 else { return }
+        try? result.0.write(to: diskFile(k), options: .atomic)
     }
 
     private func diskFile(_ k: String) -> URL {
@@ -154,7 +188,7 @@ final class ImageCache: @unchecked Sendable {
         // 2. Egen diskcache
         let file = diskFile(k)
         if let data = try? Data(contentsOf: file), let img = Self.downsample(data, maxPixel: px) {
-            memory.setObject(img, forKey: k as NSString)
+            memory.setObject(img, forKey: k as NSString, cost: Self.cost(img))
             return img
         }
         var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -178,7 +212,7 @@ final class ImageCache: @unchecked Sendable {
                     let (data, resp) = try await session.data(for: req)
                     if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { break }
                     guard let img = Self.downsample(data, maxPixel: px) else { break }
-                    memory.setObject(img, forKey: k as NSString)
+                    memory.setObject(img, forKey: k as NSString, cost: Self.cost(img))
                     // Spara en liten kopia på disk
                     let small = url == original ? (img.jpegData(compressionQuality: 0.85) ?? data) : data
                     try? small.write(to: file, options: .atomic)
@@ -310,19 +344,9 @@ struct RoundPlayButton: View {
 }
 
 /// Tonar in och glider upp när något visas första gången
+/// Raderna visas direkt (ingen intoning), så inget ser tomt ut medan man scrollar
 struct AppearAnimation: ViewModifier {
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown || reduceMotion ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 14)
-            .onAppear {
-                guard !shown else { return }
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { shown = true }
-            }
-    }
+    func body(content: Content) -> some View { content }
 }
 
 extension View {
