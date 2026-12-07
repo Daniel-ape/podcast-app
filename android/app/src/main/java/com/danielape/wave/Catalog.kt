@@ -28,8 +28,11 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Allt i katalogen: både poddar och ljudböcker */
     val all = mutableStateListOf<Podcast>()
     /** Bara poddar (ljudböcker har en egen flik) */
-    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook }
-    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook }
+    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.hidden }
+    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.hidden }
+    /** För adminpanelen: med de dolda */
+    val adminPodcasts: List<Podcast> get() = all.filter { !it.isAudiobook }
+    val adminAudiobooks: List<Podcast> get() = all.filter { it.isAudiobook }
     val featuredBooks: List<Podcast> get() = audiobooks.filter { it.featured }
     var state by mutableStateOf(State.LOADING)
         private set
@@ -79,6 +82,8 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         catalogId = o.optStr("id"),
         featured = o.optBoolean("featured", false),
         kind = o.optStr("kind") ?: "podcast",
+        hidden = o.optBoolean("hidden", false),
+        createdAt = o.optStr("created_at"),
     )
 
     val featured: List<Podcast> get() = podcasts.filter { it.featured }
@@ -102,6 +107,45 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         found
     }
 
+    /** Sparar ordningen: första i listan hamnar överst i appen */
+    suspend fun setOrder(list: List<Podcast>) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val ids = JSONArray(list.mapNotNull { it.catalogId })
+        try {
+            request("/rest/v1/rpc/admin_set_order", "POST", JSONObject().put("p_ids", ids).toString(), token)
+        } catch (e: Exception) { throw explain(e) }
+        val moved = list.map { it.feedUrl }.toSet()
+        val reordered = list.mapNotNull { p -> all.firstOrNull { it.feedUrl == p.feedUrl } } + all.filter { it.feedUrl !in moved }
+        all.clear(); all.addAll(reordered)
+        saveCache()
+    }
+
+    /** Ändrar flera på en gång (kategori, utvald, typ, dold) */
+    suspend fun updateMany(list: List<Podcast>, change: (Podcast) -> Podcast) {
+        list.forEach { update(change(it)) }
+    }
+
+    /** Kollar alla flöden och returnerar de som inte går att läsa (eller saknar avsnitt) */
+    suspend fun findBrokenFeeds(list: List<Podcast>, progress: (Int, Int) -> Unit): List<Podcast> = kotlinx.coroutines.coroutineScope {
+        val broken = mutableListOf<Podcast>()
+        var done = 0
+        progress(0, list.size)
+        list.chunked(6).forEach { chunk ->
+            broken += chunk.map { p ->
+                async(kotlinx.coroutines.Dispatchers.IO) {
+                    val ok = runCatching { FeedParser.fetch(p.feedUrl).episodes.isNotEmpty() }.getOrDefault(false)
+                    if (ok) null else p
+                }
+            }.awaitAll().filterNotNull()
+            done += chunk.size
+            progress(done, list.size)
+        }
+        broken
+    }
+
+    /** Hämtar omslaget på nytt från flödet */
+    suspend fun artworkFromFeed(p: Podcast): String? = runCatching { FeedParser.fetch(p.feedUrl).podcast.artworkUrl }.getOrNull()
+
     /** Flyttar poddar till Ljudböcker (eller tillbaka) */
     suspend fun setKind(list: List<Podcast>, audiobook: Boolean) {
         list.forEach { update(it.copy(kind = if (audiobook) "audiobook" else "podcast")) }
@@ -117,6 +161,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än */
     private fun explain(e: Exception): Exception {
         val m = e.message ?: ""
+        if (m.contains("hidden") || m.contains("admin_set_order")) return Exception("Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
         if (m.contains("kind")) return Exception("Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
         val keys = listOf("featured", "announcement", "admin_list", "admin_add", "admin_remove", "schema cache", "Could not find")
         return if (keys.any { m.contains(it) }) Exception("Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).") else e
@@ -149,6 +194,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             .put("featured", p.featured)
             // Skicka bara med typen när det gäller en ljudbok, så det fungerar även innan ljudbocker.sql körts
             .apply { if (p.isAudiobook || all.firstOrNull { it.feedUrl == p.feedUrl }?.isAudiobook == true) put("kind", p.kind) }
+            .apply { if (p.hidden || all.firstOrNull { it.feedUrl == p.feedUrl }?.hidden == true) put("hidden", p.hidden) }
             .toString()
         try {
             request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "PATCH", body, token)
