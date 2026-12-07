@@ -339,6 +339,41 @@ final class CatalogService: ObservableObject {
         }
     }
 
+    /// Läser flödet för varje podd i katalogen och returnerar dem som ser ut som ljudböcker
+    func scanForAudiobooks(progress: @escaping @MainActor (Int, Int) -> Void) async -> [Podcast] {
+        let list = podcasts
+        let total = list.count
+        var found: [Podcast] = []
+        var done = 0
+        progress(0, total)
+        for start in stride(from: 0, to: total, by: 6) {
+            let chunk = Array(list[start..<min(start + 6, total)])
+            let hits = await withTaskGroup(of: Podcast?.self) { group -> [Podcast] in
+                for p in chunk {
+                    group.addTask {
+                        guard let r = try? await FeedParser.fetch(feedURL: p.feedURL), r.isAudiobook else { return nil }
+                        return p
+                    }
+                }
+                var out: [Podcast] = []
+                for await r in group { if let r { out.append(r) } }
+                return out
+            }
+            found += hits
+            done += chunk.count
+            progress(done, total)
+        }
+        return found
+    }
+
+    /// Flyttar poddar till Ljudböcker (eller tillbaka)
+    func setKind(_ list: [Podcast], audiobook: Bool) async throws {
+        for var p in list {
+            p.kind = audiobook ? "audiobook" : "podcast"
+            try await update(p)
+        }
+    }
+
     struct OPMLImportResult {
         var total = 0
         var added = 0

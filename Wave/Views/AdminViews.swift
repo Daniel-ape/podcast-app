@@ -105,8 +105,26 @@ struct AdminView: View {
     @State private var message: String?
     @State private var showImporter = false
     @State private var importProgress: (done: Int, total: Int)?
+    @State private var scanProgress: (done: Int, total: Int)?
+    @State private var foundBooks: [Podcast] = []
+    @State private var confirmBooks = false
     @State private var query = ""
     @State private var editing: Podcast?
+
+    /// Går igenom alla poddar och föreslår de som ser ut som ljudböcker
+    private func scanBooks() {
+        scanProgress = (0, catalog.podcasts.count)
+        Task {
+            let found = await catalog.scanForAudiobooks { done, total in scanProgress = (done, total) }
+            scanProgress = nil
+            if found.isEmpty {
+                message = "Hittade inga ljudböcker bland poddarna."
+            } else {
+                foundBooks = found
+                confirmBooks = true
+            }
+        }
+    }
 
     private var filtered: [Podcast] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -147,6 +165,19 @@ struct AdminView: View {
                         }
                         AdminTile(icon: "megaphone", title: catalog.announcement?.active == true ? "Meddelande (på)" : "Meddelande") { showAnnouncement = true }
                         AdminTile(icon: "person.2", title: "Admins") { showAdmins = true }
+                        AdminTile(icon: "book", title: scanProgress == nil ? "Hitta ljudböcker" : "Letar…") {
+                            if scanProgress == nil { scanBooks() }
+                        }
+                    }
+                    if let scanProgress {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Letar efter ljudböcker: \(scanProgress.done) av \(scanProgress.total) poddar…")
+                                .font(.subheadline.weight(.semibold))
+                            ProgressView(value: Double(scanProgress.done), total: Double(max(scanProgress.total, 1)))
+                                .tint(Theme.accent)
+                        }
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     if let importProgress {
                         VStack(alignment: .leading, spacing: 8) {
@@ -324,6 +355,20 @@ struct AdminView: View {
                           allowedContentTypes: [UTType(filenameExtension: "opml"), .xml, .data].compactMap { $0 }) { result in
                 guard case .success(let url) = result else { return }
                 Task { await runImport(url) }
+            }
+            .confirmationDialog("Hittade \(foundBooks.count) \(foundBooks.count == 1 ? "ljudbok" : "ljudböcker")", isPresented: $confirmBooks, titleVisibility: .visible) {
+                Button("Flytta till Ljudböcker") {
+                    let list = foundBooks
+                    Task {
+                        do {
+                            try await catalog.setKind(list, audiobook: true)
+                            message = "\(list.count) flyttade till Ljudböcker."
+                        } catch { message = error.localizedDescription }
+                    }
+                }
+                Button("Avbryt", role: .cancel) {}
+            } message: {
+                Text(foundBooks.prefix(12).map(\.title).joined(separator: "\n") + (foundBooks.count > 12 ? "\n…" : ""))
             }
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}

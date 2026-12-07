@@ -53,6 +53,8 @@ fun AdminScreen() {
     var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var scanning by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var foundBooks by remember { mutableStateOf<List<Podcast>>(emptyList()) }
 
     LaunchedEffect(Unit) { catalog.loadAnnouncement() }
 
@@ -136,6 +138,29 @@ fun AdminScreen() {
                             Nav.push(Route.AdminMessage)
                         }
                         AdminTile(Icons.Rounded.Group, "Admins", Modifier.weight(1f)) { Nav.push(Route.AdminUsers) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.AutoStories, if (scanning == null) "Hitta ljudböcker" else "Letar…", Modifier.weight(1f)) {
+                            if (scanning == null) {
+                                scanning = 0 to catalog.podcasts.size
+                                scope.launch {
+                                    val found = catalog.scanForAudiobooks { d, t -> scanning = d to t }
+                                    scanning = null
+                                    if (found.isEmpty()) message = "Hittade inga ljudböcker bland poddarna." else foundBooks = found
+                                }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                    scanning?.let { prog ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
+                            Text("Letar efter ljudböcker: ${prog.first} av ${prog.second} poddar…", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { if (prog.second == 0) 0f else prog.first.toFloat() / prog.second },
+                                modifier = Modifier.fillMaxWidth(), color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                            )
+                        }
                     }
                     importing?.let { prog ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
@@ -319,6 +344,28 @@ fun AdminScreen() {
                 }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
             },
             dismissButton = { TextButton(onClick = { confirmBulk = false }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+
+    if (foundBooks.isNotEmpty()) {
+        val list = foundBooks
+        AlertDialog(
+            onDismissRequest = { foundBooks = emptyList() },
+            containerColor = W.card2,
+            title = { Text("Hittade ${list.size} ${if (list.size == 1) "ljudbok" else "ljudböcker"}") },
+            text = { Text(list.take(12).joinToString("\n") { it.title } + if (list.size > 12) "\n…" else "") },
+            confirmButton = {
+                TextButton(onClick = {
+                    foundBooks = emptyList()
+                    scope.launch {
+                        try {
+                            catalog.setKind(list, audiobook = true)
+                            message = "${list.size} flyttade till Ljudböcker."
+                        } catch (e: Exception) { message = e.message ?: "Kunde inte flytta" }
+                    }
+                }) { Text("Flytta till Ljudböcker", color = W.accent) }
+            },
+            dismissButton = { TextButton(onClick = { foundBooks = emptyList() }) { Text("Avbryt", color = Color.White) } },
         )
     }
 

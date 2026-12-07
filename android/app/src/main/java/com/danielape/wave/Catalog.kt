@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -81,6 +82,30 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     )
 
     val featured: List<Podcast> get() = podcasts.filter { it.featured }
+
+    /** Läser flödet för varje podd i katalogen och returnerar dem som ser ut som ljudböcker */
+    suspend fun scanForAudiobooks(progress: (Int, Int) -> Unit): List<Podcast> = kotlinx.coroutines.coroutineScope {
+        val list = podcasts
+        val found = mutableListOf<Podcast>()
+        var done = 0
+        progress(0, list.size)
+        list.chunked(6).forEach { chunk ->
+            val hits = chunk.map { p ->
+                async(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { FeedParser.fetch(p.feedUrl) }.getOrNull()?.takeIf { it.isAudiobook }?.let { p }
+                }
+            }.awaitAll().filterNotNull()
+            found += hits
+            done += chunk.size
+            progress(done, list.size)
+        }
+        found
+    }
+
+    /** Flyttar poddar till Ljudböcker (eller tillbaka) */
+    suspend fun setKind(list: List<Podcast>, audiobook: Boolean) {
+        list.forEach { update(it.copy(kind = if (audiobook) "audiobook" else "podcast")) }
+    }
 
     /** Meddelande som admin visar för alla överst på Hem */
     data class Announcement(val message: String, val active: Boolean, val updatedAt: String?)
