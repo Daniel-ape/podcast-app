@@ -132,9 +132,33 @@ fun Artwork(url: String?, size: Dp, corner: Dp = 10.dp, modifier: Modifier = Mod
     ) {
         Icon(Icons.Rounded.GraphicEq, null, tint = W.onAccent.copy(alpha = 0.6f), modifier = Modifier.size(size * 0.3f))
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.toPx() }
+            SmartImage(url, px, Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * Laddar ett omslag snabbt: först en förminskad kopia via bildtjänsten wsrv.nl (ca 30 kB i stället
+ * för flera MB), och originalbilden om tjänsten inte svarar. Storlekarna avrundas till några få steg
+ * så samma bild återanvänds mellan skärmarna.
+ */
+@Composable
+fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
+    var useOriginal by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    val bucket = if (px <= 220f) 220 else if (px <= 480f) 480 else 900
+    val model = if (useOriginal) url else smallArtworkUrl(url, bucket)
+    AsyncImage(
+        model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+            .data(model).size(bucket).memoryCacheKey("$url#$bucket").build(),
+        contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+        onError = { if (!useOriginal) useOriginal = true },
+    )
+}
+
+fun smallArtworkUrl(url: String, bucket: Int): String {
+    val u = url.trim().let { if (it.startsWith("//")) "https:$it" else it }
+    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=jpg&q=82"
 }
 
 /** Suddig och mörkad omslagsbild som bakgrund */
@@ -143,11 +167,8 @@ fun BlurredArtwork(url: String?, modifier: Modifier = Modifier, dim: Float = 0.5
     // clipToBounds: suddigheten får inte rinna ut utanför rutan
     Box(modifier.clipToBounds().background(W.card)) {
         if (url != null) {
-            AsyncImage(
-                model = url, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().scale(1.3f)
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier),
-            )
+            SmartImage(url, 200f, Modifier.fillMaxSize().scale(1.3f)
+                .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier))
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (Build.VERSION.SDK_INT >= 31) dim else 0.75f)))
     }

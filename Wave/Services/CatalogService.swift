@@ -95,6 +95,8 @@ final class CatalogService: ObservableObject {
             let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
             let rows = try JSONDecoder().decode([Row].self, from: data)
             podcasts = rows.map(toPodcast)
+            // Hämta de små omslagen i förväg så listorna visas direkt
+            ImageCache.shared.prefetch(podcasts.prefix(60).compactMap(\.artworkURL), maxPixel: 180)
             state = .ok
             saveCache()
             library.syncWithCatalog(podcasts)

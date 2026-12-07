@@ -19,6 +19,7 @@ import java.net.URLEncoder
 class Catalog(context: Context, private val prefs: Prefs, private val library: Library) {
     enum class State { LOADING, OK, ERROR }
 
+    private val ctx = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val cacheFile = File(context.filesDir, "catalog.json")
     private val base = Config.SUPABASE_URL.trim().trimEnd('/')
@@ -82,6 +83,11 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             val list = JSONArray(json).objects().map(::toPodcast)
             podcasts.clear()
             podcasts.addAll(list)
+            // Hämta de små omslagen i förväg så listorna visas direkt
+            val loader = coil.Coil.imageLoader(ctx)
+            list.take(60).mapNotNull { it.artworkUrl }.forEach { u ->
+                loader.enqueue(coil.request.ImageRequest.Builder(ctx).data(com.danielape.wave.ui.smallArtworkUrl(u, 220)).size(220).memoryCacheKey("$u#220").build())
+            }
             state = State.OK
             saveCache()
             library.syncWithCatalog(list)
