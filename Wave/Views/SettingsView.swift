@@ -264,11 +264,11 @@ struct AppSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: skipBack) { _, _ in player.applySkipIntervals() }
         .onChange(of: skipForward) { _, _ in player.applySkipIntervals() }
-        .sheet(isPresented: $showLogin) {
+        .fullScreenCover(isPresented: $showLogin) {
             AdminLoginView(onSuccess: { message = "Inloggad som admin" })
                 .environmentObject(catalog).preferredColorScheme(.dark)
         }
-        .sheet(isPresented: $showAdmin) {
+        .fullScreenCover(isPresented: $showAdmin) {
             AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
         }
         .confirmationDialog("Rensa lyssningshistoriken?", isPresented: $confirmClear, titleVisibility: .visible) {

@@ -55,7 +55,10 @@ struct AdminLoginView: View {
             .navigationTitle("Admin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }
+                        .accessibilityLabel("Tillbaka")
+                }
             }
             .onChange(of: email) { _, _ in errorText = nil }
             .onChange(of: password) { _, _ in errorText = nil }
@@ -443,7 +446,10 @@ struct AdminView: View {
             .navigationTitle("Adminpanel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }
+                        .accessibilityLabel("Tillbaka")
+                }
             }
             .sheet(isPresented: $showOrder) {
                 AdminOrderView(books: books).environmentObject(catalog).preferredColorScheme(.dark)
