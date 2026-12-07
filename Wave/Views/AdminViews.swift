@@ -233,6 +233,7 @@ struct AdminView: View {
                 } footer: {
                     Text("Alla användare ser poddarna här. Tryck på ”Välj flera” för att ta bort många på en gång.")
                 }
+                .listRowBackground(Theme.card)
             }
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
@@ -249,7 +250,8 @@ struct AdminView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Color(red: 0.85, green: 0.27, blue: 0.23), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
                     }
                     .buttonStyle(PressableStyle())
                     .disabled(removing)
