@@ -339,7 +339,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     data class OpmlResult(val total: Int, val added: Int, val existed: Int, val failed: List<String>)
 
     /** Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar fyra flöden åt gången. */
-    suspend fun importOpml(data: ByteArray, progress: (Int, Int) -> Unit): OpmlResult {
+    suspend fun importOpml(data: ByteArray, asBook: Boolean = false, progress: (Int, Int) -> Unit): OpmlResult {
         validToken() ?: throw Exception("Du är inte inloggad som admin.")
         val seen = HashSet<String>()
         val found = Opml.parse(data)
@@ -354,7 +354,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         for (chunk in todo.chunked(4)) {
             val fetched = kotlinx.coroutines.coroutineScope {
                 chunk.map { (title, feed) ->
-                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull() }
+                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull()?.let { if (asBook) it.copy(kind = "audiobook") else it } }
                 }.map { it.await() }
             }
             for ((title, pod) in fetched) {

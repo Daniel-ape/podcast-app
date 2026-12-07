@@ -52,7 +52,7 @@ fun AdminAddScreen() {
     val catalog = WaveApp.catalog
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(0) }
-    var asBook by remember { mutableStateOf(false) }
+    var asBook by remember { mutableStateOf(AdminMode.books) }
     var query by remember { mutableStateOf("") }
     val hits = remember { mutableStateListOf<PodcastApi.Hit>() }
     var searching by remember { mutableStateOf(false) }

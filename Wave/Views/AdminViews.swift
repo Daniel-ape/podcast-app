@@ -110,6 +110,12 @@ struct AdminView: View {
     @State private var confirmBooks = false
     @State private var query = ""
     @State private var editing: Podcast?
+    /// Vilken del av katalogen admin sköter just nu
+    @State private var books = false
+
+    private var items: [Podcast] { books ? catalog.audiobooks : catalog.podcasts }
+    private var featuredItems: [Podcast] { books ? catalog.featuredBooks : catalog.featured }
+    private var noun: String { books ? "ljudböcker" : "poddar" }
 
     /// Går igenom alla poddar och föreslår de som ser ut som ljudböcker
     private func scanBooks() {
@@ -128,13 +134,25 @@ struct AdminView: View {
 
     private var filtered: [Podcast] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return catalog.all }
-        return catalog.all.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
+        guard !q.isEmpty else { return items }
+        return items.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
     }
 
     var body: some View {
         NavigationStack {
             List {
+                // Podcast eller ljudböcker
+                Section {
+                    Picker("Katalog", selection: $books) {
+                        Text("Podcast").tag(false)
+                        Text("Ljudböcker").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: books) { _, _ in selecting = false; selected.removeAll(); query = "" }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+
                 // Översikt
                 Section {
                     HStack(spacing: 14) {
@@ -144,8 +162,8 @@ struct AdminView: View {
                             .frame(width: 50, height: 50)
                             .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(catalog.all.count) poddar").font(.title3.weight(.bold))
-                            Text(catalog.adminEmail.isEmpty ? "\(catalog.featured.count) utvalda" : "\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
+                            Text("\(items.count) \(noun)").font(.title3.weight(.bold))
+                            Text(catalog.adminEmail.isEmpty ? "\(featuredItems.count) utvalda" : "\(featuredItems.count) utvalda · \(catalog.adminEmail)")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
@@ -159,14 +177,16 @@ struct AdminView: View {
                 // Snabbval
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        AdminTile(icon: "plus", title: "Lägg till podd", gold: true) { showAdd = true }
+                        AdminTile(icon: "plus", title: books ? "Lägg till ljudbok" : "Lägg till podd", gold: true) { showAdd = true }
                         AdminTile(icon: "square.and.arrow.down", title: importProgress == nil ? "Importera OPML" : "Importerar…") {
                             if importProgress == nil { showImporter = true }
                         }
                         AdminTile(icon: "megaphone", title: catalog.announcement?.active == true ? "Meddelande (på)" : "Meddelande") { showAnnouncement = true }
                         AdminTile(icon: "person.2", title: "Admins") { showAdmins = true }
-                        AdminTile(icon: "book", title: scanProgress == nil ? "Hitta ljudböcker" : "Letar…") {
-                            if scanProgress == nil { scanBooks() }
+                        if !books {
+                            AdminTile(icon: "book", title: scanProgress == nil ? "Hitta ljudböcker" : "Letar…") {
+                                if scanProgress == nil { scanBooks() }
+                            }
                         }
                     }
                     if let scanProgress {
@@ -195,14 +215,14 @@ struct AdminView: View {
 
                 // Utvalda
                 Section {
-                    if catalog.featured.isEmpty {
+                    if featuredItems.isEmpty {
                         Text("Tryck på stjärnan vid en podd så visas den överst under Podcast för alla.")
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 12) {
-                                ForEach(catalog.featured) { p in
+                                ForEach(featuredItems) { p in
                                     Button { editing = p } label: {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Artwork(url: p.artworkURL, size: 84, radius: 10)
@@ -242,8 +262,9 @@ struct AdminView: View {
                                 .foregroundStyle(Theme.accent)
                         }
                     }
-                    if catalog.all.isEmpty {
-                        Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
+                    if items.isEmpty {
+                        Text(books ? "Inga ljudböcker än. Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." : "Inga poddar än. Tryck på ”Lägg till podd”.")
+                            .foregroundStyle(Theme.secondary)
                     }
                     ForEach(filtered) { p in
                         AdminPodcastRow(podcast: p, selecting: selecting, isOn: selected.contains(p.feedURL),
@@ -257,9 +278,9 @@ struct AdminView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Alla poddar (\(catalog.all.count))")
+                        Text("Alla \(noun) (\(items.count))")
                         Spacer()
-                        if !catalog.all.isEmpty {
+                        if !items.isEmpty {
                             Button(selecting ? "Avbryt" : "Välj flera") {
                                 withAnimation(.easeInOut(duration: 0.2)) { selecting.toggle(); selected.removeAll() }
                             }
@@ -340,7 +361,7 @@ struct AdminView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) }
             }
             .sheet(isPresented: $showAdd) {
-                AdminAddView().environmentObject(catalog).preferredColorScheme(.dark)
+                AdminAddView(startAsBook: books).environmentObject(catalog).preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showAnnouncement) {
                 AnnouncementEditor().environmentObject(catalog).preferredColorScheme(.dark)
@@ -392,7 +413,7 @@ struct AdminView: View {
         importProgress = (0, 0)
         defer { importProgress = nil }
         do {
-            let r = try await catalog.importOPML(data) { done, total in
+            let r = try await catalog.importOPML(data, asBook: books) { done, total in
                 Task { @MainActor in importProgress = (done, total) }
             }
             if r.total == 0 {
@@ -798,6 +819,7 @@ struct AdminAddView: View {
     @State private var errorText: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var asBook = false
+    var startAsBook = false
 
     var body: some View {
         NavigationStack {
@@ -820,6 +842,7 @@ struct AdminAddView: View {
             .padding(16)
             .background(Theme.bg)
             .navigationTitle(asBook ? "Lägg till ljudbok" : "Lägg till podd")
+            .onAppear { asBook = startAsBook }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Stäng") { dismiss() } }

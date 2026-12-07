@@ -69,7 +69,7 @@ fun AdminScreen() {
             if (data == null) { message = "Kunde inte öppna filen."; return@launch }
             importing = 0 to 0
             try {
-                val r = catalog.importOpml(data) { d, t -> importing = d to t }
+                val r = catalog.importOpml(data, asBook = AdminMode.books) { d, t -> importing = d to t }
                 message = if (r.total == 0) "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil." else buildString {
                     append("${r.added} nya poddar lades till.")
                     if (r.existed > 0) append("\n${r.existed} fanns redan i Athena.")
@@ -96,7 +96,9 @@ fun AdminScreen() {
         return
     }
 
-    val all = catalog.all.toList()
+    val books = AdminMode.books
+    val noun = if (books) "ljudböcker" else "poddar"
+    val all = if (books) catalog.audiobooks else catalog.podcasts
     val featured = all.filter { it.featured }
     val q = query.trim().lowercase()
     val filtered = if (q.isEmpty()) all else all.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
@@ -104,6 +106,26 @@ fun AdminScreen() {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
             item { BackBar("Adminpanel") }
+
+            // Podcast eller ljudböcker
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(W.card2).padding(3.dp),
+                ) {
+                    listOf(false to "Podcast", true to "Ljudböcker").forEach { (b, label) ->
+                        Box(
+                            Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(9.dp))
+                                .background(if (books == b) W.accent else Color.Transparent)
+                                .clickable { AdminMode.books = b; selecting = false; selected.clear(); query = "" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                                color = if (books == b) W.bg else Color.White)
+                        }
+                    }
+                }
+            }
 
             // Översikt
             item {
@@ -117,7 +139,7 @@ fun AdminScreen() {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${all.size} poddar", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("${all.size} $noun", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text("${featured.size} utvalda · ${catalog.adminEmail}", color = W.secondary, fontSize = 13.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -128,7 +150,7 @@ fun AdminScreen() {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AdminTile(Icons.Rounded.Add, "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
+                        AdminTile(Icons.Rounded.Add, if (books) "Lägg till ljudbok" else "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
                         AdminTile(Icons.Rounded.UploadFile, if (importing == null) "Importera OPML" else "Importerar…", Modifier.weight(1f)) {
                             if (importing == null) picker.launch(arrayOf("*/*"))
                         }
@@ -139,7 +161,7 @@ fun AdminScreen() {
                         }
                         AdminTile(Icons.Rounded.Group, "Admins", Modifier.weight(1f)) { Nav.push(Route.AdminUsers) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!books) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminTile(Icons.Rounded.AutoStories, if (scanning == null) "Hitta ljudböcker" else "Letar…", Modifier.weight(1f)) {
                             if (scanning == null) {
                                 scanning = 0 to catalog.podcasts.size
@@ -204,7 +226,7 @@ fun AdminScreen() {
             // Alla poddar
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Alla poddar (${all.size})", color = W.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text("Alla $noun (${all.size})", color = W.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     if (all.isNotEmpty()) {
                         Text(if (selecting) "Avbryt" else "Välj flera", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                             modifier = Modifier.clip(CircleShape).clickable { selecting = !selecting; selected.clear() }
@@ -242,7 +264,10 @@ fun AdminScreen() {
                 }
             }
             if (all.isEmpty()) {
-                item { EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.") }
+                item {
+                    if (books) EmptyState(Icons.Rounded.AutoStories, "Inga ljudböcker än", "Tryck på ”Lägg till ljudbok” eller importera en OPML-fil.")
+                    else EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.")
+                }
             }
             items(filtered, key = { it.feedUrl }) { p ->
                 val isOn = p.feedUrl in selected
@@ -723,4 +748,9 @@ fun AdminUsersScreen() {
         AlertDialog(onDismissRequest = { info = null }, containerColor = W.card2, text = { Text(m) },
             confirmButton = { TextButton(onClick = { info = null }) { Text("OK", color = W.accent) } })
     }
+}
+
+/** Om adminpanelen visar poddar eller ljudböcker just nu (delas med Lägg till-sidan) */
+object AdminMode {
+    var books by androidx.compose.runtime.mutableStateOf(false)
 }

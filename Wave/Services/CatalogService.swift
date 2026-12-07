@@ -382,7 +382,7 @@ final class CatalogService: ObservableObject {
     }
 
     /// Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar flera flöden samtidigt.
-    func importOPML(_ data: Data, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
+    func importOPML(_ data: Data, asBook: Bool = false, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
         guard await validToken() != nil else { throw LoginError.notAdmin }
         var seen = Set<String>()
         let found = OPMLParser.parse(data)
@@ -409,7 +409,8 @@ final class CatalogService: ObservableObject {
                 return out
             }
             for (title, pod) in fetched {
-                if let pod {
+                if var pod {
+                    if asBook { pod.kind = "audiobook" }
                     do {
                         if !contains(pod.feedURL) { try await add(pod) }
                         result.added += 1
