@@ -163,21 +163,62 @@ tap "Lägg sist i kön"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
-# --- Video av navigeringen: podden glider in från höger, avsnittet öppnar spelaren nerifrån, spelaren stängs nedåt ---
+# --- Video: kallstart och navigering ---
+# Först en "torrkörning" som tar reda på var knapparna sitter, sedan spelas allt in utan
+# uiautomator-dumpar emellan (de gör emulatorn seg och videon hackig).
+pos_of() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  python3 - "$1" "${2:-first}" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want, which = sys.argv[1], sys.argv[2]
+hits = []
+for n in ET.parse('ui.xml').iter('node'):
+    if want in (n.get('text') or '') or want == (n.get('content-desc') or ''):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+if hits:
+    x, y = hits[-1] if which == 'last' else hits[0]
+    print(x, y)
+PY
+}
 tap "Hem" last; sleep 3
-adb shell screenrecord --time-limit 40 /sdcard/navigering.mp4 &
-sleep 2
-tap "Podcast" last; sleep 3
+T_HOME=$(pos_of "Hem" last); T_POD=$(pos_of "Podcast" last); T_BOOK=$(pos_of "Ljudböcker" last); T_LIB=$(pos_of "Bibliotek" last)
+adb shell input tap $T_POD; sleep 3
 tap_below "Poddar i Athena"; sleep 4
-tap_below "Ospelade"; sleep 5
-adb shell input keyevent KEYCODE_BACK; sleep 3
-adb shell input keyevent KEYCODE_BACK; sleep 3
-tap "Ljudböcker" last; sleep 3
-tap "Hem" last; sleep 3
+P_FIRST=$(pos_of "$TAPPED")
+E_FIRST=$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+nodes = []
+for n in ET.parse('ui.xml').iter('node'):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+    nodes.append((n.get('text') or '', x1, y1, x2, y2))
+top = next((y2 for t, x1, y1, x2, y2 in nodes if t == 'Ospelade'), None)
+if top:
+    for t, x1, y1, x2, y2 in nodes:
+        if t.strip() and y1 >= top and x1 < 700 and y2 - y1 < 200:
+            print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+echo "Video-positioner: hem=$T_HOME podd=$T_POD bok=$T_BOOK bib=$T_LIB forsta=$P_FIRST avsnitt=$E_FIRST"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input tap $T_HOME; sleep 2
+adb shell am force-stop $PKG; sleep 2
+adb shell screenrecord --bit-rate 8000000 --time-limit 45 /sdcard/navigering.mp4 &
+sleep 2
+adb shell am start -n $PKG/.ui.MainActivity
+sleep 7
+adb shell input tap $T_POD; sleep 2.5
+[ -n "$P_FIRST" ] && adb shell input tap $P_FIRST; sleep 3
+[ -n "$E_FIRST" ] && adb shell input tap $E_FIRST; sleep 3.5
+adb shell input keyevent KEYCODE_BACK; sleep 2.5
+adb shell input keyevent KEYCODE_BACK; sleep 2.5
+adb shell input tap $T_BOOK; sleep 2.5
+adb shell input tap $T_LIB; sleep 2.5
+adb shell input tap $T_HOME; sleep 3
 adb shell pkill -INT screenrecord || true
 sleep 3
 adb pull /sdcard/navigering.mp4 shots/navigering.mp4 || true
-tap "Hem" last; sleep 2
 
 # --- Profil och admin-inloggning ---
 tap "Hem" last
