@@ -47,6 +47,7 @@ shot playing 25
 shot player 25
 shot settings 18
 shot admin 15
+shot adminselect 15
 ls -la shots-ios
 
 # Film av uppstarten (kallstart)

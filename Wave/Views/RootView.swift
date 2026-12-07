@@ -135,7 +135,7 @@ extension RootView {
             }
         case "settings":
             NotificationCenter.default.post(name: Shot.openSettings, object: nil)
-        case "admin":
+        case "admin", "adminselect":
             showAdminShot = true
         default: break
         }

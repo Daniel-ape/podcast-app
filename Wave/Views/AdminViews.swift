@@ -277,6 +277,12 @@ struct AdminView: View {
             } message: {
                 Text("Poddarna försvinner för alla användare. Det går inte att ångra.")
             }
+            .onAppear {
+                if Shot.screen == "adminselect" {
+                    selecting = true
+                    selected = Set(catalog.podcasts.prefix(3).map(\.feedURL))
+                }
+            }
             .navigationTitle("Adminpanel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
