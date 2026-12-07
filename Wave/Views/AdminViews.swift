@@ -127,7 +127,7 @@ struct AdminView: View {
                             .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(catalog.podcasts.count) poddar").font(.title3.weight(.bold))
-                            Text("\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
+                            Text(catalog.adminEmail.isEmpty ? "\(catalog.featured.count) utvalda" : "\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)

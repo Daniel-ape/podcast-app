@@ -1,5 +1,11 @@
 package com.danielape.wave.ui
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.RowScope
@@ -183,9 +189,14 @@ fun Root() {
         }
     }
 
+    // Flikraden och miniaspelaren ligger ovanpå innehållet, med en mjuk övertoning upptill
+    var dockHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val fade = 40.dp
+
     Box(Modifier.fillMaxSize().background(W.bg)) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(bottom = with(density) { (dockHeight.toDp() - fade).coerceAtLeast(0.dp) })) {
                 AnimatedContent(
                     targetState = Nav.stack.toList(),
                     transitionSpec = {
@@ -236,14 +247,25 @@ fun Root() {
                     }
                 }
             }
-            AnimatedVisibility(
-                visible = player.current != null,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { dockHeight = it.height }
+                    .drawBehind {
+                        val f = fade.toPx()
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.bg.copy(alpha = 0.9f)), startY = 0f, endY = f))
+                        drawRect(W.bg.copy(alpha = 0.9f), topLeft = Offset(0f, f), size = Size(size.width, size.height - f))
+                    },
             ) {
-                MiniPlayer()
+                Spacer(Modifier.height(fade))
+                AnimatedVisibility(
+                    visible = player.current != null,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    MiniPlayer()
+                }
+                BottomBar()
             }
-            BottomBar()
         }
 
         AnimatedVisibility(
@@ -268,30 +290,28 @@ fun Root() {
 }
 
 /**
- * Vanlig flikrad längst ner (inte flytande). Den går ända ut till kanterna och fortsätter bakom
- * systemets navigeringsfält, så den passar både gester och de tre knapparna längst ner.
+ * Flikrad längst ner som i Spotify: halvgenomskinlig med övertoning upptill (bakgrunden ritas av
+ * behållaren), ikoner utan ringar. Fliken man är på lyser i guld. Följer systemets navigeringsfält,
+ * så den passar både gester och de tre knapparna.
  */
 @Composable
 private fun BottomBar() {
-    Column(Modifier.fillMaxWidth().background(Color(0xFF0B1124))) {
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp).padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
-            TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
-            TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 2)
-        }
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().height(60.dp).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
+        TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
+        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 2)
     }
 }
 
 @Composable
 private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int) {
     val selected = Nav.tab == index
-    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.7f), tween(200), label = "tab")
-    val pill by androidx.compose.animation.animateColorAsState(if (selected) W.accent.copy(alpha = 0.16f) else Color.Transparent, tween(200), label = "pill")
+    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent2 else Color.White.copy(alpha = 0.55f), tween(220), label = "tab")
+    val glow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "glow")
     Column(
         Modifier.weight(1f).fillMaxHeight()
             .pressable(haptic = true) { Nav.selectTab(index) }
@@ -299,8 +319,17 @@ private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: Str
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(width = 60.dp, height = 30.dp).clip(RoundedCornerShape(50)).background(pill), contentAlignment = Alignment.Center) {
-            Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(24.dp))
+        Box(
+            Modifier.size(30.dp).drawBehind {
+                // Mjukt guldsken bakom ikonen på fliken man är på
+                if (glow > 0f) drawCircle(
+                    Brush.radialGradient(listOf(W.accent.copy(alpha = 0.45f * glow), Color.Transparent), center, size.minDimension),
+                    radius = size.minDimension,
+                )
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(3.dp))
         // Fast textstorlek så att stor systemtext inte spräcker raden
@@ -309,36 +338,37 @@ private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: Str
     }
 }
 
-/** Miniaspelaren ovanför flikraden, som på iPhone */
+/** Miniaspelaren ovanför flikraden, som i Spotify: bred ruta med omslag, titel och en tunn tidslinje i botten */
 @Composable
 private fun MiniPlayer() {
     val player = WaveApp.player
     val e = player.current ?: return
     val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
-    Box(Modifier.fillMaxWidth().background(W.bg).padding(horizontal = 16.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
     Box(
-        Modifier.widthIn(max = 440.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(50)).background(Color(0xFF151C33))
-            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(50))
+        Modifier.padding(horizontal = 8.dp).widthIn(max = 600.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B2442).copy(alpha = 0.97f))
             .clickable { Nav.nowPlaying = true },
     ) {
-        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(e.artworkUrl, 34.dp, 7.dp)
-            Spacer(Modifier.width(10.dp))
+        Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(e.artworkUrl, 42.dp, 6.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(e.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(e.podcastTitle, fontSize = 11.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.podcastTitle, fontSize = 13.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.size(38.dp).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).pressable(haptic = true) { player.skip(WaveApp.prefs.skipForward) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Forward30, "Framåt", tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+            Box(Modifier.size(44.dp).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
                 Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
-                    tint = Color.White, modifier = Modifier.size(26.dp))
-            }
-            Box(Modifier.size(38.dp).pressable(haptic = true) { player.skip(WaveApp.prefs.skipForward) }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Forward30, "Framåt", tint = Color.White, modifier = Modifier.size(24.dp))
+                    tint = Color.White, modifier = Modifier.size(32.dp))
             }
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).fillMaxWidth(fraction).height(2.dp).background(W.accent))
-    }
+        // Tidslinje längst ner i rutan
+        Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 10.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp))
+            .background(Color.White.copy(alpha = 0.15f))) {
+            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
+        }
     }
 }
 
