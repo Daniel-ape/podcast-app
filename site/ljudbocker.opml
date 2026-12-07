@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Svenska ljudböcker – LibriVox</title></head>
+  <body>
+    <outline text="Svenska ljudböcker (LibriVox)">
+      <outline type="rss" text="Valda berättelser – Selma Lagerlöf" xmlUrl="https://librivox.org/rss/17645"/>
+      <outline type="rss" text="Walthers äfventyr – Zacharias Topelius" xmlUrl="https://librivox.org/rss/1114"/>
+      <outline type="rss" text="De Vandrande Djäknarne – Viktor Rydberg" xmlUrl="https://librivox.org/rss/3086"/>
+      <outline type="rss" text="En nyckfull kvinna del 1: Den obundna flickan – Emilie Flygare-Carlén" xmlUrl="https://librivox.org/rss/742"/>
+      <outline type="rss" text="En nyckfull kvinna del 2: Fästmön – Emilie Flygare-Carlén" xmlUrl="https://librivox.org/rss/6119"/>
+      <outline type="rss" text="En nyckfull kvinna del 3: Hustrun – Emilie Flygare-Carlén" xmlUrl="https://librivox.org/rss/6353"/>
+      <outline type="rss" text="En nyckfull kvinna del 4: Modern – Emilie Flygare-Carlén" xmlUrl="https://librivox.org/rss/7026"/>
+      <outline type="rss" text="Ja och Nej – Helena Nyblom" xmlUrl="https://librivox.org/rss/2911"/>
+      <outline type="rss" text="Baron Olson och andra historier – Sigge Strömberg" xmlUrl="https://librivox.org/rss/7655"/>
+      <outline type="rss" text="Göteborgsflickor – Sigge Strömberg" xmlUrl="https://librivox.org/rss/4327"/>
+      <outline type="rss" text="Från barnaår till silfverhår, första afdelningen – Anders Ramsay" xmlUrl="https://librivox.org/rss/1270"/>
+      <outline type="rss" text="Sockerpullor och Pepparkorn – Henrik Wranér" xmlUrl="https://librivox.org/rss/6542"/>
+      <outline type="rss" text="Jordens Inre – Otto Witt" xmlUrl="https://librivox.org/rss/6719"/>
+    </outline>
+    <outline text="Samlingar med några svenska delar (LibriVox)">
+      <outline type="rss" text="Skandinaviska äventyr (svenska och norska)" xmlUrl="https://librivox.org/rss/7327"/>
+      <outline type="rss" text="Christmas Short Works Collection 2014" xmlUrl="https://librivox.org/rss/9145"/>
+      <outline type="rss" text="Multilingual Short Works Collection 001" xmlUrl="https://librivox.org/rss/4766"/>
+      <outline type="rss" text="Multilingual Short Works Collection 002" xmlUrl="https://librivox.org/rss/6701"/>
+      <outline type="rss" text="Multilingual Short Works Collection 013" xmlUrl="https://librivox.org/rss/8695"/>
+      <outline type="rss" text="Multilingual Short Works Collection 031" xmlUrl="https://librivox.org/rss/17369"/>
+      <outline type="rss" text="Multilingual Short Works Collection 032" xmlUrl="https://librivox.org/rss/17784"/>
+      <outline type="rss" text="Multilingual Poetry Collection 007" xmlUrl="https://librivox.org/rss/2060"/>
+      <outline type="rss" text="Multilingual Poetry Collection 014" xmlUrl="https://librivox.org/rss/3418"/>
+      <outline type="rss" text="Multilingual Poetry Collection 017" xmlUrl="https://librivox.org/rss/4837"/>
+      <outline type="rss" text="Multilingual Poetry Collection 018" xmlUrl="https://librivox.org/rss/5364"/>
+      <outline type="rss" text="Multilingual Poetry Collection 020" xmlUrl="https://librivox.org/rss/6245"/>
+    </outline>
+    <outline text="Uppläsningar &amp; klassiker (poddar)">
+      <outline type="rss" text="Högläsningspodden" xmlUrl="https://anchor.fm/s/32907f04/podcast/rss"/>
+      <outline type="rss" text="Levande Klassiker" xmlUrl="https://levandeklassiker.com/podcast.xml"/>
+      <outline type="rss" text="Vår svenska diktskatt" xmlUrl="https://feed.podbean.com/svenne55/feed.xml"/>
+      <outline type="rss" text="Folksagopodden" xmlUrl="https://feed.pod.space/folksagopodden"/>
+      <outline type="rss" text="Sagor kring härden" xmlUrl="https://feeds.acast.com/public/shows/64b52d4859542d001114dcbc"/>
+      <outline type="rss" text="Mytologipodden" xmlUrl="https://feeds.acast.com/public/shows/5ddbab53fcc4c2b472c767b5"/>
+      <outline type="rss" text="Svensk Myt och Mystik" xmlUrl="https://api.substack.com/feed/podcast/2954295.rss"/>
+      <outline type="rss" text="Min vän Sällsam (ljudboksdrama)" xmlUrl="https://anchor.fm/s/8ffddd1c/podcast/rss"/>
+    </outline>
+    <outline text="Sagor för barn (poddar)">
+      <outline type="rss" text="Magiska Godnattsagor" xmlUrl="https://anchor.fm/s/d49ab0d0/podcast/rss"/>
+      <outline type="rss" text="Gunnar och Elvis – Magiska sagostunder" xmlUrl="https://anchor.fm/s/100852dc4/podcast/rss"/>
+      <outline type="rss" text="Barnens Sagovärld" xmlUrl="https://anchor.fm/s/10e6c3edc/podcast/rss"/>
+      <outline type="rss" text="Lyktskogen: godnattsagor för barn" xmlUrl="https://anchor.fm/s/118614608/podcast/rss"/>
+      <outline type="rss" text="Sagomosaik – Sagor för barn" xmlUrl="https://www.spreaker.com/show/7567921/episodes/feed"/>
+      <outline type="rss" text="Upptäckarlyktan – Äventyrssagor för barn" xmlUrl="https://www.spreaker.com/show/7567922/episodes/feed"/>
+      <outline type="rss" text="Drömstigen med Karin" xmlUrl="https://anchor.fm/s/e96bade8/podcast/rss"/>
+      <outline type="rss" text="Vardagsdjuren – Godnattsagor för barn" xmlUrl="https://anchor.fm/s/118f3889c/podcast/rss"/>
+      <outline type="rss" text="Godnattsagor om Björnen My" xmlUrl="https://anchor.fm/s/f46dc71c/podcast/rss"/>
+      <outline type="rss" text="Ljudbok barn" xmlUrl="https://feeds.soundcloud.com/users/soundcloud:users:1182985045/sounds.rss"/>
+    </outline>
+  </body>
+</opml>
