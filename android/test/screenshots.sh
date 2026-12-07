@@ -73,7 +73,7 @@ if top is not None:
 PY
 )
   if [ -n "$out" ]; then
-    set -- $out; adb shell input tap $1 $2; shift 2; TAPPED="$*"; echo "tap under -> $TAPPED"
+    set -- $out; adb shell input tap $1 $2; TAP_POS="$1 $2"; shift 2; TAPPED="$*"; echo "tap under -> $TAPPED"
   else echo "HITTADE INTE NÅGOT UNDER '$1'"; fi
   sleep 2
 }
@@ -186,7 +186,7 @@ tap "Hem" last; sleep 3
 T_HOME=$(pos_of "Hem" last); T_POD=$(pos_of "Podcast" last); T_BOOK=$(pos_of "Ljudböcker" last); T_LIB=$(pos_of "Bibliotek" last)
 adb shell input tap $T_POD; sleep 3
 tap_below "Poddar i Athena"; sleep 4
-P_FIRST=$(pos_of "$TAPPED")
+P_FIRST="$TAP_POS"
 E_FIRST=$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 nodes = []
@@ -204,10 +204,10 @@ echo "Video-positioner: hem=$T_HOME podd=$T_POD bok=$T_BOOK bib=$T_LIB forsta=$P
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input tap $T_HOME; sleep 2
 adb shell am force-stop $PKG; sleep 2
-adb shell screenrecord --bit-rate 8000000 --time-limit 45 /sdcard/navigering.mp4 &
+adb shell screenrecord --bit-rate 8000000 --time-limit 50 /sdcard/navigering.mp4 &
 sleep 2
 adb shell am start -n $PKG/.ui.MainActivity
-sleep 7
+sleep 11
 adb shell input tap $T_POD; sleep 2.5
 [ -n "$P_FIRST" ] && adb shell input tap $P_FIRST; sleep 3
 [ -n "$E_FIRST" ] && adb shell input tap $E_FIRST; sleep 3.5
