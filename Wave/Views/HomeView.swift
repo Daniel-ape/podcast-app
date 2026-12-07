@@ -200,10 +200,14 @@ struct HomeView: View {
             Button {
                 showSettings = true
             } label: {
-                ProfileAvatar(name: userName, size: 40, busy: library.isRefreshing)
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.card2, in: Circle())
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Profil och inställningar")
+            .accessibilityLabel("Inställningar")
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)

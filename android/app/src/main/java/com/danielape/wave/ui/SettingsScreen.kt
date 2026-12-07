@@ -1,5 +1,10 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.History
@@ -155,23 +160,33 @@ private fun SmallSegmented(options: List<Int>, selected: Int, onSelect: (Int) ->
 }
 
 /** Profil och inställningar – samma upplägg som på iPhone */
+/** Inställningarna öppnas från kugghjulet på Hem, i helskärm */
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen() = AppSettingsScreen(fullPage = true)
+
+/** Inställningar: uppspelning, nedladdningar, bibliotek, admin, data och Om Athena */
+@Composable
+fun AppSettingsScreen(fullPage: Boolean = false) {
     val prefs = WaveApp.prefs
+    var name by remember { mutableStateOf(prefs.name) }
     val lib = WaveApp.library
     val catalog = WaveApp.catalog
     var confirm by remember { mutableStateOf<String?>(null) }
     var pickRate by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf(prefs.name) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
 
-    Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Profil", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            Text(
-                "Klar", fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.CenterEnd).clip(CircleShape).background(W.card2)
-                    .clickable { prefs.updateName(name.trim()); Nav.pop() }.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+    Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
+        if (fullPage) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text("Inställningar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+                Text(
+                    "Klar", fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.CenterEnd).clip(CircleShape).background(W.card2)
+                        .clickable { prefs.updateName(name.trim()); Nav.pop() }.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        } else {
+            BackBar("Inställningar")
         }
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
             item {
@@ -199,7 +214,9 @@ fun SettingsScreen() {
                         Box(Modifier.width(0.5.dp).height(30.dp).background(Color.White.copy(alpha = 0.1f)))
                         Stat("${lib.finishedCount}", "avsnitt klara", Modifier.weight(1f))
                         Box(Modifier.width(0.5.dp).height(30.dp).background(Color.White.copy(alpha = 0.1f)))
-                        Stat("${lib.subscriptions.size}", "poddar", Modifier.weight(1f))
+                        Stat("${lib.subscriptions.count { !it.isAudiobook }}", "poddar", Modifier.weight(1f))
+                        Box(Modifier.width(0.5.dp).height(30.dp).background(Color.White.copy(alpha = 0.1f)))
+                        Stat("${lib.subscriptions.count { it.isAudiobook }}", "ljudböcker", Modifier.weight(1f))
                     }
                 }
             }
@@ -243,11 +260,12 @@ fun SettingsScreen() {
                 }
             }
             item {
-                Text(
-                    "Athena 1.0\nDet du följer och lyssnar på sparas bara på den här telefonen.",
-                    color = W.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                )
+                Group("Om appen") {
+                    SettingRow("Om Athena", icon = Icons.Rounded.Info, onClick = { Nav.push(Route.About) })
+                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/#integritet") })
+                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { openUrl(ctx, "https://github.com/Daniel-ape/podcast-app/issues") })
+                    SettingRow("Version", value = appVersion(ctx))
+                }
             }
         }
     }
@@ -276,7 +294,7 @@ fun SettingsScreen() {
                         lib.resetAll()
                         catalog.logout()
                         prefs.updateOnboarded(false)
-                        Nav.pop()
+                        Nav.stack.clear()
                     } else {
                         lib.clearProgress()
                         lib.clearHistoryList()
@@ -287,6 +305,65 @@ fun SettingsScreen() {
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Avbryt", color = Color.White) } },
         )
+    }
+}
+
+
+fun openUrl(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+}
+
+fun appVersion(context: android.content.Context): String = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    "${info.versionName} (${if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()})"
+}.getOrDefault("1.0")
+
+/** Om Athena: version, hemsida, integritet, kontakt och upphovsrätt */
+@Composable
+fun AboutScreen() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        BackBar("Om Athena")
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark), null, Modifier.size(72.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Athena", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("The home of voices", color = W.accent, fontSize = 15.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                    Text("Version ${appVersion(ctx)}", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            item {
+                Group {
+                    Text("Athena är en lugn app för poddar och ljudböcker. Upptäck nya, följ dem du gillar och fortsätt där du slutade. Gratis, utan konto och utan reklam.",
+                        fontSize = 15.sp, modifier = Modifier.padding(16.dp))
+                }
+            }
+            item {
+                Group("Länkar") {
+                    SettingRow("Hemsida", icon = Icons.Rounded.Language, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/") })
+                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/#integritet") })
+                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { openUrl(ctx, "https://github.com/Daniel-ape/podcast-app/issues") })
+                }
+            }
+            item {
+                Group("Integritet") {
+                    Text("Du behöver inget konto. Vad du följer, var du är i ett avsnitt, din kö och dina nedladdningar sparas bara på den här telefonen. Appen har ingen reklam och ingen spårning.",
+                        color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                }
+            }
+            item {
+                Group("Upphovsrätt") {
+                    Text("Poddarna och ljudböckerna tillhör sina upphovsmän och spelas direkt från deras egna flöden. Ljudböcker från LibriVox är fria att lyssna på (public domain). Omslagen visas i mindre storlek via bildtjänsten wsrv.nl.",
+                        color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                }
+            }
+            item {
+                Text("© 2026 Athena", color = W.secondary, fontSize = 13.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
+            }
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,7 +125,13 @@ fun HomeScreen() {
                             }
                         }
                     }
-                    ProfileAvatar(40.dp) { Nav.push(Route.Settings) }
+                    // Kugghjul: öppnar inställningarna
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(W.card2).pressable { Nav.push(Route.Settings) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Rounded.Settings, "Inställningar", tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
 

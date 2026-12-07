@@ -100,6 +100,8 @@ sealed interface Route {
     data class Pod(val podcast: Podcast) : Route
     data class Ep(val episode: Episode) : Route
     data object Settings : Route
+    data object AppSettings : Route
+    data object About : Route
     data object Login : Route
     data object Admin : Route
     data object AdminAdd : Route
@@ -254,6 +256,8 @@ fun Root() {
                         Route.AdminUsers -> AdminUsersScreen()
                         Route.Downloads -> DownloadsScreen()
                         is Route.Category -> CategoryScreen(r.name, r.books)
+                        is Route.AppSettings -> AppSettingsScreen()
+                        is Route.About -> AboutScreen()
                         is Route.LibPage -> LibraryPage(r.kind)
                     }
                     }
