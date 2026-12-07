@@ -10,12 +10,14 @@ struct SplashView: View {
     @State private var start = Date()
     @State private var done = false
 
-    static let total: Double = 1.85
+    /// Hela animationen tar 2,85 s (samma rörelser som v3, bara lugnare)
+    static let total: Double = 2.85
+    static let slow: Double = 2.85 / 1.85
     static let light = Color(red: 0xF3 / 255, green: 0xEE / 255, blue: 0xE2 / 255)
 
     var body: some View {
         TimelineView(.animation(paused: done)) { ctx in
-            let t = Shot.screen == "splash" ? 0.75 : ctx.date.timeIntervalSince(start)
+            let t = Shot.screen == "splash" ? 0.75 : ctx.date.timeIntervalSince(start) / Self.slow
             SplashFrame(t: t)
         }
         .ignoresSafeArea()

@@ -255,6 +255,7 @@ final class Library: ObservableObject {
             if c.category != nil { n.category = c.category }
             if n.artworkURL == nil { n.artworkURL = c.artworkURL }
             n.catalogID = c.catalogID
+            n.kind = c.kind
             return n
         }
         if updated != subscriptions {

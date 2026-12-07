@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.rounded.AutoStories
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -235,6 +237,7 @@ fun Root() {
                             when (t) {
                                 0 -> HomeScreen()
                                 1 -> ExploreScreen()
+                                2 -> AudiobooksScreen()
                                 else -> LibraryScreen()
                             }
                         }
@@ -306,7 +309,8 @@ private fun BottomBar() {
     ) {
         TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
         TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
-        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 2)
+        TabItem(Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "Ljudböcker", 2)
+        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 3)
     }
 }
 

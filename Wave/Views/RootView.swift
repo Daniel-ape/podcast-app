@@ -1,12 +1,13 @@
 import SwiftUI
 
 enum AppTab: CaseIterable {
-    case home, search, library
+    case home, search, books, library
 
     var title: String {
         switch self {
         case .home: return "Hem"
         case .search: return "Utforska"
+        case .books: return "Ljudböcker"
         case .library: return "Bibliotek"
         }
     }
@@ -15,6 +16,7 @@ enum AppTab: CaseIterable {
         switch self {
         case .home: return "house.fill"
         case .search: return "safari"
+        case .books: return "book.fill"
         case .library: return "books.vertical.fill"
         }
     }
@@ -122,6 +124,7 @@ extension RootView {
         switch screen {
         case "explore", "explore2": tab = .search
         case "library": tab = .library
+        case "books": tab = .books
         case "queue":
             for e in library.latestEpisodes.prefix(3) { library.enqueue(e) }
             libSegment = .queue
@@ -152,6 +155,10 @@ extension RootView {
             Tab(AppTab.search.title, systemImage: AppTab.search.icon, value: AppTab.search) {
                 SearchView()
                     .tabEntrance(active: tab == .search)
+            }
+            Tab(AppTab.books.title, systemImage: AppTab.books.icon, value: AppTab.books) {
+                AudiobooksView()
+                    .tabEntrance(active: tab == .books)
             }
             Tab(AppTab.library.title, systemImage: AppTab.library.icon, value: AppTab.library) {
                 LibraryView(segment: $libSegment)

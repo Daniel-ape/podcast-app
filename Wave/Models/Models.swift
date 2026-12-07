@@ -13,6 +13,10 @@ struct Podcast: Codable, Identifiable, Hashable {
     var catalogID: String? = nil
     /// Admin har valt att visa podden överst
     var featured: Bool? = nil
+    /// "audiobook" för ljudböcker, annars en vanlig podd
+    var kind: String? = nil
+
+    var isAudiobook: Bool { kind == "audiobook" }
 }
 
 struct Episode: Codable, Identifiable, Hashable {

@@ -130,7 +130,7 @@ fun NowPlayingScreen() {
                     Text(e.podcastTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable {
                             val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed }
-                                ?: WaveApp.catalog.podcasts.firstOrNull { it.feedUrl == e.podcastFeed }
+                                ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
                             if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) }
                         })
                 }

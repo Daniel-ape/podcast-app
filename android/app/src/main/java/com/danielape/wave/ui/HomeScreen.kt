@@ -78,8 +78,10 @@ fun ScreenHeader(title: String, trailing: @Composable (() -> Unit)? = null) {
 @Composable
 fun HomeScreen() {
     val lib = WaveApp.library
-    val subs = lib.subscriptions.toList()
-    val latest = lib.latestEpisodes
+    // Ljudböcker visas i en egen rad, inte bland poddarna och de senaste avsnitten
+    val bookFeeds = lib.subscriptions.filter { it.isAudiobook }.map { it.feedUrl }.toSet()
+    val subs = lib.subscriptions.filter { !it.isAudiobook }
+    val latest = lib.latestEpisodes.filter { it.podcastFeed !in bookFeeds }
     val newTotal = subs.sumOf { lib.newCount(it.feedUrl) }
 
     // Upp till fem nya avsnitt, ett per podd
@@ -175,7 +177,7 @@ fun HomeScreen() {
                 }
             }
 
-            item { SectionHeader("Dina poddar", "Visa alla") { Nav.selectTab(2) } }
+            item { SectionHeader("Dina poddar", "Visa alla") { Nav.selectTab(3) } }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(subs, key = { it.feedUrl }) { p ->
@@ -194,6 +196,15 @@ fun HomeScreen() {
                         items(fresh, key = { "f" + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
                     }
                 }
+            }
+
+            // Ljudböcker: de man lyssnar på först, sedan nya
+            val books = WaveApp.catalog.audiobooks
+            if (books.isNotEmpty()) {
+                val mine = lib.subscriptions.filter { it.isAudiobook }
+                val rest = books.filter { !lib.isSubscribed(it.feedUrl) }
+                item { SectionHeader(if (mine.isEmpty()) "Nya ljudböcker" else "Ljudböcker", "Visa alla") { Nav.selectTab(2) } }
+                item { BookRow((mine + rest).take(12), "hb") }
             }
 
             item { SectionHeader("Senaste avsnitt") }
@@ -290,6 +301,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
     }
     item { SectionHeader("Populärt i Athena", "Visa alla") { Nav.selectTab(1) } }
     item { ChartPager(all.filter { it.featured } + all.filter { !it.featured }, showFollow = true) }
+    val books = WaveApp.catalog.audiobooks
+    if (books.isNotEmpty()) {
+        item { SectionHeader("Nya ljudböcker", "Visa alla") { Nav.selectTab(2) } }
+        item { BookRow(books.take(12), "wb") }
+    }
     val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }
         .entries.sortedByDescending { it.value.size }.take(3)

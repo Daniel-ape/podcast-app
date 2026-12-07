@@ -8,7 +8,10 @@ struct PodcastView: View {
     @State private var loading = false
     @State private var failed = false
     @State private var shown = 40
-    @State private var oldestFirst = false
+    /// nil = standard: ljudböcker från början (kapitel 1 först), poddar nyast först
+    @State private var orderChoice: Bool?
+    private var oldestFirst: Bool { orderChoice ?? isBook }
+    private var isBook: Bool { podcast.isAudiobook || info.isAudiobook }
     @State private var onlyUnplayed = false
     @State private var episodeQuery = ""
     @State private var confirmRemove = false
@@ -108,10 +111,10 @@ struct PodcastView: View {
                                    text: "Flödet svarade inte. Dra nedåt för att försöka igen.")
                     }
                 } else {
-                    SectionHeader("\(episodes.count) avsnitt")
+                    SectionHeader("\(episodes.count) \(isBook ? "kapitel" : "avsnitt")")
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
-                        TextField("Sök bland avsnitten", text: $episodeQuery)
+                        TextField(isBook ? "Sök bland kapitlen" : "Sök bland avsnitten", text: $episodeQuery)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                         if !episodeQuery.isEmpty {
@@ -137,8 +140,8 @@ struct PodcastView: View {
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            FilterChip(title: "Nyast först", on: !oldestFirst) { oldestFirst = false }
-                            FilterChip(title: "Äldst först", on: oldestFirst) { oldestFirst = true }
+                            FilterChip(title: isBook ? "Senaste först" : "Nyast först", on: !oldestFirst) { orderChoice = false }
+                            FilterChip(title: isBook ? "Från början" : "Äldst först", on: oldestFirst) { orderChoice = true }
                             FilterChip(title: "Ospelade", on: onlyUnplayed) { onlyUnplayed.toggle() }
                         }
                         .padding(.horizontal, 16)
@@ -178,7 +181,7 @@ struct PodcastView: View {
         .confirmationDialog("Ta bort \(info.title) från Athena?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Ta bort", role: .destructive) {
                 Task {
-                    if let p = catalog.podcasts.first(where: { $0.feedURL == podcast.feedURL }) {
+                    if let p = catalog.all.first(where: { $0.feedURL == podcast.feedURL }) {
                         try? await catalog.remove(p, library: library)
                         dismiss()
                     }

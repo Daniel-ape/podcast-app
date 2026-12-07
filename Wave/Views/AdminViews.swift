@@ -110,8 +110,8 @@ struct AdminView: View {
 
     private var filtered: [Podcast] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return catalog.podcasts }
-        return catalog.podcasts.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
+        guard !q.isEmpty else { return catalog.all }
+        return catalog.all.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) }
     }
 
     var body: some View {
@@ -126,7 +126,7 @@ struct AdminView: View {
                             .frame(width: 50, height: 50)
                             .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(catalog.podcasts.count) poddar").font(.title3.weight(.bold))
+                            Text("\(catalog.all.count) poddar").font(.title3.weight(.bold))
                             Text(catalog.adminEmail.isEmpty ? "\(catalog.featured.count) utvalda" : "\(catalog.featured.count) utvalda · \(catalog.adminEmail)")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
@@ -211,7 +211,7 @@ struct AdminView: View {
                                 .foregroundStyle(Theme.accent)
                         }
                     }
-                    if catalog.podcasts.isEmpty {
+                    if catalog.all.isEmpty {
                         Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
                     }
                     ForEach(filtered) { p in
@@ -226,9 +226,9 @@ struct AdminView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Alla poddar (\(catalog.podcasts.count))")
+                        Text("Alla poddar (\(catalog.all.count))")
                         Spacer()
-                        if !catalog.podcasts.isEmpty {
+                        if !catalog.all.isEmpty {
                             Button(selecting ? "Avbryt" : "Välj flera") {
                                 withAnimation(.easeInOut(duration: 0.2)) { selecting.toggle(); selected.removeAll() }
                             }
@@ -280,7 +280,7 @@ struct AdminView: View {
             .confirmationDialog("Ta bort \(selected.count) \(selected.count == 1 ? "podd" : "poddar") från Athena?",
                                 isPresented: $confirmBulk, titleVisibility: .visible) {
                 Button("Ta bort \(selected.count)", role: .destructive) {
-                    let pods = catalog.podcasts.filter { selected.contains($0.feedURL) }
+                    let pods = catalog.all.filter { selected.contains($0.feedURL) }
                     removing = true
                     Task {
                         do {
@@ -299,7 +299,7 @@ struct AdminView: View {
             .onAppear {
                 if Shot.screen == "adminselect" {
                     selecting = true
-                    selected = Set(catalog.podcasts.prefix(3).map(\.feedURL))
+                    selected = Set(catalog.all.prefix(3).map(\.feedURL))
                 }
             }
             .task { await catalog.loadAnnouncement() }
@@ -492,6 +492,13 @@ struct AdminEditView: View {
                     }
                     .tint(Theme.accent)
                 } footer: { Text("Utvalda poddar visas överst i Utforska och på startsidan.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Toggle(isOn: Binding(get: { p.isAudiobook }, set: { p.kind = $0 ? "audiobook" : "podcast" })) {
+                        Label("Ljudbok", systemImage: "book.fill")
+                    }
+                    .tint(Theme.accent)
+                } footer: { Text("Ljudböcker visas under fliken Ljudböcker i stället för bland poddarna.") }
                 .listRowBackground(Theme.card)
                 Section {
                     Button("Ta bort podden", role: .destructive) { confirmDelete = true }
@@ -745,6 +752,7 @@ struct AdminAddView: View {
     @State private var adding: String?
     @State private var errorText: String?
     @State private var searchTask: Task<Void, Never>?
+    @State private var asBook = false
 
     var body: some View {
         NavigationStack {
@@ -755,12 +763,18 @@ struct AdminAddView: View {
                 }
                 .pickerStyle(.segmented)
 
+                Picker("Typ", selection: $asBook) {
+                    Label("Podd", systemImage: "mic.fill").tag(false)
+                    Label("Ljudbok", systemImage: "book.fill").tag(true)
+                }
+                .pickerStyle(.segmented)
+
                 if mode == .search { searchPane } else { rssPane }
                 Spacer(minLength: 0)
             }
             .padding(16)
             .background(Theme.bg)
-            .navigationTitle("Lägg till podd")
+            .navigationTitle(asBook ? "Lägg till ljudbok" : "Lägg till podd")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Stäng") { dismiss() } }
@@ -952,6 +966,8 @@ struct AdminAddView: View {
     private func add(_ p: Podcast) async {
         adding = p.feedURL
         defer { adding = nil }
+        var p = p
+        if asBook { p.kind = "audiobook" }
         do {
             try await catalog.add(p)
         } catch {

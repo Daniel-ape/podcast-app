@@ -89,10 +89,12 @@ fun PodcastScreen(initial: Podcast) {
     val player = WaveApp.player
     val scope = rememberCoroutineScope()
     val p = lib.subscriptions.firstOrNull { it.feedUrl == initial.feedUrl }
-        ?: catalog.podcasts.firstOrNull { it.feedUrl == initial.feedUrl } ?: initial
+        ?: catalog.all.firstOrNull { it.feedUrl == initial.feedUrl } ?: initial
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    var oldestFirst by rememberSaveable { mutableStateOf(false) }
+    // Ljudböcker visas från början (kapitel 1 först), poddar nyast först
+    val isBook = p.isAudiobook || initial.isAudiobook
+    var oldestFirst by rememberSaveable { mutableStateOf(isBook) }
     var onlyUnplayed by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var shown by remember { mutableIntStateOf(40) }
@@ -165,15 +167,15 @@ fun PodcastScreen(initial: Podcast) {
                     }
                 }
                 episodes.isNotEmpty() -> {
-                    item { SectionHeader("${episodes.size} avsnitt") }
-                    item { SearchField(query, "Sök bland avsnitten", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), height = 44) { query = it } }
+                    item { SectionHeader("${episodes.size} ${if (isBook) "kapitel" else "avsnitt"}") }
+                    item { SearchField(query, if (isBook) "Sök bland kapitlen" else "Sök bland avsnitten", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), height = 44) { query = it } }
                     lib.introSkip[p.feedUrl]?.let { intro ->
                         item { Text("Hoppar över de första $intro sekunderna", color = W.accent, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)) }
                     }
                     item {
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                            item { Pill("Nyast först", !oldestFirst) { oldestFirst = false } }
-                            item { Pill("Äldst först", oldestFirst) { oldestFirst = true } }
+                            item { Pill(if (isBook) "Senaste först" else "Nyast först", !oldestFirst) { oldestFirst = false } }
+                            item { Pill(if (isBook) "Från början" else "Äldst först", oldestFirst) { oldestFirst = true } }
                             item { Pill("Ospelade", onlyUnplayed) { onlyUnplayed = !onlyUnplayed } }
                         }
                     }
@@ -252,7 +254,7 @@ fun EpisodeScreen(e: Episode) {
                         e.podcastTitle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f),
                         modifier = Modifier.clickable {
                             val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed }
-                                ?: WaveApp.catalog.podcasts.firstOrNull { it.feedUrl == e.podcastFeed }
+                                ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
                             if (pod != null) Nav.push(Route.Pod(pod))
                         },
                     )
