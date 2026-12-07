@@ -56,5 +56,5 @@ xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots-ios/uppstart.mp4 
 REC=$!
 sleep 2
 xcrun simctl launch "$UDID" "$BUNDLE"
-sleep 5
+sleep 12
 kill -INT $REC; wait $REC || true
