@@ -165,7 +165,7 @@ struct AdminView: View {
                 // Utvalda
                 Section {
                     if catalog.featured.isEmpty {
-                        Text("Tryck på stjärnan vid en podd så visas den överst i Utforska för alla.")
+                        Text("Tryck på stjärnan vid en podd så visas den överst under Podcast för alla.")
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     } else {
@@ -491,7 +491,7 @@ struct AdminEditView: View {
                         Label("Utvald", systemImage: "star.fill")
                     }
                     .tint(Theme.accent)
-                } footer: { Text("Utvalda poddar visas överst i Utforska och på startsidan.") }
+                } footer: { Text("Utvalda poddar visas överst under Podcast och på startsidan.") }
                 .listRowBackground(Theme.card)
                 Section {
                     Toggle(isOn: Binding(get: { p.isAudiobook }, set: { p.kind = $0 ? "audiobook" : "podcast" })) {

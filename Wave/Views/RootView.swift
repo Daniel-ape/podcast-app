@@ -6,7 +6,7 @@ enum AppTab: CaseIterable {
     var title: String {
         switch self {
         case .home: return "Hem"
-        case .search: return "Utforska"
+        case .search: return "Podcast"
         case .books: return "Ljudböcker"
         case .library: return "Bibliotek"
         }
@@ -15,7 +15,7 @@ enum AppTab: CaseIterable {
     var icon: String {
         switch self {
         case .home: return "house.fill"
-        case .search: return "safari"
+        case .search: return "mic.fill"
         case .books: return "book.fill"
         case .library: return "books.vertical.fill"
         }

@@ -18,7 +18,7 @@ struct AudiobooksView: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
 
-                    if !catalog.audiobooks.isEmpty {
+                    Group {
                         HStack(spacing: 8) {
                             Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
                             TextField("Sök bland ljudböckerna", text: $query)

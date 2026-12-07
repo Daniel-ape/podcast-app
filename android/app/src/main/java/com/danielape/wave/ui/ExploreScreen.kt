@@ -130,7 +130,7 @@ fun ExploreScreen() {
     val lib = WaveApp.library
     var query by rememberSaveable { mutableStateOf("") }
 
-    // Hämta katalogen på nytt varje gång Utforska öppnas
+    // Hämta katalogen på nytt varje gång Podcast öppnas
     androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
     val all = catalog.podcasts.toList()
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
@@ -138,7 +138,7 @@ fun ExploreScreen() {
 
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
-            ScreenHeader("Utforska") {
+            ScreenHeader("Podcast") {
                 if (catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
             }
         }

@@ -87,9 +87,7 @@ fun AudiobooksScreen() {
 
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item { ScreenHeader("Ljudböcker") }
-        if (books.isNotEmpty()) {
-            item { SearchField(query, "Sök bland ljudböckerna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }
-        }
+        item { SearchField(query, "Sök bland ljudböckerna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }
 
         when {
             books.isEmpty() && catalog.state == Catalog.State.LOADING -> item {

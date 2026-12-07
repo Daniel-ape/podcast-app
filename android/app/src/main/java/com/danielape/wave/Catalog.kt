@@ -180,7 +180,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             all.addAll(list)
             // Hämta de små omslagen i förväg så listorna visas direkt
             val loader = coil.Coil.imageLoader(ctx)
-            // De första (det som syns på Hem och Utforska) direkt i minnet, resten bara till disken
+            // De första (det som syns på Hem och Podcast) direkt i minnet, resten bara till disken
             list.mapNotNull { it.artworkUrl }.forEachIndexed { i, u ->
                 for (b in intArrayOf(220, 480)) {
                     val r = coil.request.ImageRequest.Builder(ctx)

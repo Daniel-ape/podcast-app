@@ -217,7 +217,7 @@ final class CatalogService: ObservableObject {
             let rows = try JSONDecoder().decode([Row].self, from: data)
             all = rows.map(toPodcast)
             // Hämta de små omslagen i förväg så listorna visas direkt
-            // De första (det som syns på Hem och Utforska) direkt i minnet, resten sparas på disk
+            // De första (det som syns på Hem och Podcast) direkt i minnet, resten sparas på disk
             let art = all.compactMap(\.artworkURL)
             ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 180)
             ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 420)

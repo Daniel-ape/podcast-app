@@ -91,7 +91,7 @@ fun LibraryScreen() {
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text("Du följer inga poddar än", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("Tryck på Följ på en podd i Utforska så hamnar den här.", color = W.secondary, fontSize = 13.sp)
+                        Text("Tryck på Följ på en podd under Podcast så hamnar den här.", color = W.secondary, fontSize = 13.sp)
                     }
                 }
             }

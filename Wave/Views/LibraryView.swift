@@ -79,7 +79,7 @@ struct LibraryView: View {
                     .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Du följer inga poddar än").font(.subheadline.weight(.semibold))
-                    Text("Tryck på Följ på en podd i Utforska så hamnar den här.")
+                    Text("Tryck på Följ på en podd under Podcast så hamnar den här.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Podcasts
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.AutoStories
 import android.Manifest
 import android.os.Build
@@ -308,7 +310,7 @@ private fun BottomBar() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
-        TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
+        TabItem(Icons.Rounded.Podcasts, Icons.Outlined.Podcasts, "Podcast", 1)
         TabItem(Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "Ljudböcker", 2)
         TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 3)
     }

@@ -161,7 +161,7 @@ fun AdminScreen() {
             }
             item {
                 if (featured.isEmpty()) {
-                    Text("Tryck på stjärnan vid en podd så visas den överst i Utforska för alla.", color = W.secondary, fontSize = 13.sp,
+                    Text("Tryck på stjärnan vid en podd så visas den överst under Podcast för alla.", color = W.secondary, fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp))
                 } else {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -456,7 +456,7 @@ fun AdminEditScreen(original: Podcast) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Utvald", fontWeight = FontWeight.SemiBold)
-                    Text("Visas överst i Utforska och på startsidan", color = W.secondary, fontSize = 12.sp)
+                    Text("Visas överst under Podcast och på startsidan", color = W.secondary, fontSize = 12.sp)
                 }
                 Switch(checked = featured, onCheckedChange = { featured = it },
                     colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
