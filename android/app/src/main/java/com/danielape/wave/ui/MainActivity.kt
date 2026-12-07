@@ -291,7 +291,7 @@ fun Root() {
 
 /**
  * Flikrad längst ner som i Spotify: halvgenomskinlig med övertoning upptill (bakgrunden ritas av
- * behållaren), ikoner utan ringar. Fliken man är på lyser i guld. Följer systemets navigeringsfält,
+ * behållaren), ikoner utan ringar. Fliken man är på visas i guld. Följer systemets navigeringsfält,
  * så den passar både gester och de tre knapparna.
  */
 @Composable
@@ -310,8 +310,7 @@ private fun BottomBar() {
 @Composable
 private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int) {
     val selected = Nav.tab == index
-    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent2 else Color.White.copy(alpha = 0.55f), tween(220), label = "tab")
-    val glow by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "glow")
+    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.55f), tween(220), label = "tab")
     Column(
         Modifier.weight(1f).fillMaxHeight()
             .pressable(haptic = true) { Nav.selectTab(index) }
@@ -319,18 +318,7 @@ private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: Str
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            Modifier.size(30.dp).drawBehind {
-                // Mjukt guldsken bakom ikonen på fliken man är på
-                if (glow > 0f) drawCircle(
-                    Brush.radialGradient(listOf(W.accent.copy(alpha = 0.45f * glow), Color.Transparent), center, size.minDimension),
-                    radius = size.minDimension,
-                )
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(26.dp))
-        }
+        Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(3.dp))
         // Fast textstorlek så att stor systemtext inte spräcker raden
         Text(label, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
