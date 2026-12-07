@@ -160,8 +160,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.bookGrid(books: List<
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             rows[i].forEach { p ->
                 BoxWithConstraints(Modifier.weight(1f)) {
+                    val w = this.maxWidth
                     Column(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }) {
-                        Artwork(p.artworkUrl, maxWidth, 14.dp)
+                        Artwork(p.artworkUrl, w, 14.dp)
                         Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 8.dp))
                         Text(p.author, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
