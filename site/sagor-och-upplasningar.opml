@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Sagor och uppläsningar</title></head>
+  <body>
+    <outline text="Uppläsningar &amp; klassiker (poddar)">
+      <outline type="rss" text="Högläsningspodden" xmlUrl="https://anchor.fm/s/32907f04/podcast/rss"/>
+      <outline type="rss" text="Levande Klassiker" xmlUrl="https://levandeklassiker.com/podcast.xml"/>
+      <outline type="rss" text="Vår svenska diktskatt" xmlUrl="https://feed.podbean.com/svenne55/feed.xml"/>
+      <outline type="rss" text="Folksagopodden" xmlUrl="https://feed.pod.space/folksagopodden"/>
+      <outline type="rss" text="Sagor kring härden" xmlUrl="https://feeds.acast.com/public/shows/64b52d4859542d001114dcbc"/>
+      <outline type="rss" text="Mytologipodden" xmlUrl="https://feeds.acast.com/public/shows/5ddbab53fcc4c2b472c767b5"/>
+      <outline type="rss" text="Svensk Myt och Mystik" xmlUrl="https://api.substack.com/feed/podcast/2954295.rss"/>
+      <outline type="rss" text="Min vän Sällsam (ljudboksdrama)" xmlUrl="https://anchor.fm/s/8ffddd1c/podcast/rss"/>
+    </outline>
+    <outline text="Sagor för barn (poddar)">
+      <outline type="rss" text="Magiska Godnattsagor" xmlUrl="https://anchor.fm/s/d49ab0d0/podcast/rss"/>
+      <outline type="rss" text="Gunnar och Elvis – Magiska sagostunder" xmlUrl="https://anchor.fm/s/100852dc4/podcast/rss"/>
+      <outline type="rss" text="Barnens Sagovärld" xmlUrl="https://anchor.fm/s/10e6c3edc/podcast/rss"/>
+      <outline type="rss" text="Lyktskogen: godnattsagor för barn" xmlUrl="https://anchor.fm/s/118614608/podcast/rss"/>
+      <outline type="rss" text="Sagomosaik – Sagor för barn" xmlUrl="https://www.spreaker.com/show/7567921/episodes/feed"/>
+      <outline type="rss" text="Upptäckarlyktan – Äventyrssagor för barn" xmlUrl="https://www.spreaker.com/show/7567922/episodes/feed"/>
+      <outline type="rss" text="Drömstigen med Karin" xmlUrl="https://anchor.fm/s/e96bade8/podcast/rss"/>
+      <outline type="rss" text="Vardagsdjuren – Godnattsagor för barn" xmlUrl="https://anchor.fm/s/118f3889c/podcast/rss"/>
+      <outline type="rss" text="Godnattsagor om Björnen My" xmlUrl="https://anchor.fm/s/f46dc71c/podcast/rss"/>
+      <outline type="rss" text="Ljudbok barn" xmlUrl="https://feeds.soundcloud.com/users/soundcloud:users:1182985045/sounds.rss"/>
+    </outline>
+  </body>
+</opml>
