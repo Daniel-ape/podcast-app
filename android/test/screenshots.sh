@@ -167,12 +167,13 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Hem" last; sleep 3
 adb shell screenrecord --time-limit 40 /sdcard/navigering.mp4 &
 sleep 2
-tap "$POD"; sleep 3
-tap_below "Ospelade"; sleep 4
+tap "Podcast" last; sleep 3
+tap_below "Poddar i Athena"; sleep 4
+tap_below "Ospelade"; sleep 5
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap "Ljudböcker" last; sleep 3
-tap "Podcast" last; sleep 3
+tap "Hem" last; sleep 3
 adb shell pkill -INT screenrecord || true
 sleep 3
 adb pull /sdcard/navigering.mp4 shots/navigering.mp4 || true
