@@ -10,9 +10,9 @@ struct SplashView: View {
     @State private var start = Date()
     @State private var done = false
 
-    /// Hela animationen tar 2,85 s (samma rörelser som v3, bara lugnare)
-    static let total: Double = 2.85
-    static let slow: Double = 2.85 / 1.85
+    /// Hela animationen tar 3,5 s (samma rörelser som v3, bara lugnare)
+    static let total: Double = 3.5
+    static let slow: Double = 3.5 / 1.85
     static let light = Color(red: 0xF3 / 255, green: 0xEE / 255, blue: 0xE2 / 255)
 
     var body: some View {

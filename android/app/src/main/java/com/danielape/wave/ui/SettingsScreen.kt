@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Refresh
@@ -178,12 +179,12 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
         if (fullPage) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Box(
+                    Modifier.align(Alignment.CenterStart).size(40.dp).clip(CircleShape).background(W.card2)
+                        .clickable { prefs.updateName(name.trim()); Nav.pop() },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 Text("Inställningar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-                Text(
-                    "Klar", fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.CenterEnd).clip(CircleShape).background(W.card2)
-                        .clickable { prefs.updateName(name.trim()); Nav.pop() }.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
             }
         } else {
             BackBar("Inställningar")

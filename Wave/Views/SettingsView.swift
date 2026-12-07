@@ -55,8 +55,11 @@ struct SettingsView: View {
         NavigationStack {
             AppSettingsView(onReset: { dismiss() })
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Klar") { dismiss() }.fontWeight(.bold)
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.left").fontWeight(.semibold)
+                        }
+                        .accessibilityLabel("Tillbaka")
                     }
                 }
         }

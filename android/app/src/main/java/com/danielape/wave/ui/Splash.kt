@@ -39,8 +39,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Hela animationen tar 2,85 s (samma rörelser som v3, bara lugnare) */
-private const val SLOW = 2.85f / 1.85f
+/** Hela animationen tar 3,5 s (samma rörelser som v3, bara lugnare) */
+private const val SLOW = 3.5f / 1.85f
 val SplashLight = Color(0xFFF3EEE2)
 private val ExpoOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 private val PopOut = CubicBezierEasing(0.3f, 1.4f, 0.5f, 1f)
