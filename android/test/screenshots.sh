@@ -172,8 +172,10 @@ fi
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
 shot 30-dock-gester 2
-adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
-sleep 4; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
+adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton || adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+sleep 15; adb shell settings get secure navigation_mode > shots/navlage.txt || true
+adb shell dumpsys window | grep -i "navigationBar\|InsetsSource.*navigation" | head -5 >> shots/navlage.txt || true
+ adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
 shot 31-dock-tre-knappar 2
 adb shell wm size 720x1280; adb shell wm density 360
 sleep 4; adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 6
