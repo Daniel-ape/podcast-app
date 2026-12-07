@@ -153,7 +153,7 @@ fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
     AsyncImage(
         model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
             .data(model).size(bucket).memoryCacheKey("$url#$bucket").build(),
-        contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+        contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.background(W.card),
         onError = { if (!useOriginal) useOriginal = true },
     )
 }
@@ -484,17 +484,5 @@ fun ProfileAvatar(size: Dp = 40.dp, onClick: (() -> Unit)? = null) {
  * Tonar in och glider upp när något visas första gången (som på iPhone). Varje rad animeras bara
  * en gång, även om man scrollar bort och tillbaka.
  */
-fun Modifier.appear(): Modifier = composed {
-    var shown by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown) 1f else 0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (!shown) {
-            p.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 320f))
-            shown = true
-        }
-    }
-    graphicsLayer {
-        alpha = p.value.coerceIn(0f, 1f)
-        translationY = (1f - p.value) * 14.dp.toPx()
-    }
-}
+/** Raderna visas direkt (ingen intoning), så inget ser tomt ut medan man scrollar */
+fun Modifier.appear(): Modifier = this

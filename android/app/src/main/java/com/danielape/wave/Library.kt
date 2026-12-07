@@ -208,6 +208,7 @@ class Library(private val context: Context, private val prefs: Prefs) {
                 category = c.category ?: p.category,
                 artworkUrl = p.artworkUrl ?: c.artworkUrl,
                 catalogId = c.catalogId,
+                kind = c.kind,
             )
         }
         if (updated != subscriptions.toList()) {

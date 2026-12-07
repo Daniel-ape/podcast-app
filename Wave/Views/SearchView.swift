@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Utforska: poddarna som admin har lagt till i Wave
+/// Podcast: poddarna som admin har lagt till i Wave
 struct SearchView: View {
     @Namespace private var zoomNS
     @EnvironmentObject var library: Library
@@ -21,7 +21,7 @@ struct SearchView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("Utforska").font(.system(size: 28, weight: .heavy))
+                        Text("Podcast").font(.system(size: 28, weight: .heavy))
                         Spacer()
                         if catalog.isAdmin {
                             Button { showAdmin = true } label: {

@@ -94,7 +94,7 @@ fun AdminScreen() {
         return
     }
 
-    val all = catalog.podcasts.toList()
+    val all = catalog.all.toList()
     val featured = all.filter { it.featured }
     val q = query.trim().lowercase()
     val filtered = if (q.isEmpty()) all else all.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
@@ -161,7 +161,7 @@ fun AdminScreen() {
             }
             item {
                 if (featured.isEmpty()) {
-                    Text("Tryck på stjärnan vid en podd så visas den överst i Utforska för alla.", color = W.secondary, fontSize = 13.sp,
+                    Text("Tryck på stjärnan vid en podd så visas den överst under Podcast för alla.", color = W.secondary, fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp))
                 } else {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -303,7 +303,7 @@ fun AdminScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     confirmBulk = false
-                    val pods = catalog.podcasts.filter { it.feedUrl in selected }
+                    val pods = catalog.all.filter { it.feedUrl in selected }
                     removing = true
                     scope.launch {
                         try {
@@ -381,13 +381,14 @@ fun AdminEditScreen(original: Podcast) {
     var category by remember { mutableStateOf(Categories.name(original.category) ?: "") }
     var artwork by remember { mutableStateOf(original.artworkUrl ?: "") }
     var featured by remember { mutableStateOf(original.featured) }
+    var book by remember { mutableStateOf(original.isAudiobook) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var catOpen by remember { mutableStateOf(false) }
 
     val changed = title != original.title || author != original.author || artwork != (original.artworkUrl ?: "") ||
-        featured != original.featured || category != (Categories.name(original.category) ?: "")
+        featured != original.featured || book != original.isAudiobook || category != (Categories.name(original.category) ?: "")
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
@@ -399,7 +400,8 @@ fun AdminEditScreen(original: Podcast) {
                         scope.launch {
                             try {
                                 catalog.update(original.copy(title = title.trim(), author = author.trim(),
-                                    category = category.ifBlank { null }, artworkUrl = artwork.trim().ifBlank { null }, featured = featured))
+                                    category = category.ifBlank { null }, artworkUrl = artwork.trim().ifBlank { null }, featured = featured,
+                                    kind = if (book) "audiobook" else "podcast"))
                                 WaveApp.toast("Sparat")
                                 Nav.pop()
                             } catch (e: Exception) {
@@ -454,9 +456,25 @@ fun AdminEditScreen(original: Podcast) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Utvald", fontWeight = FontWeight.SemiBold)
-                    Text("Visas överst i Utforska och på startsidan", color = W.secondary, fontSize = 12.sp)
+                    Text("Visas överst under Podcast och på startsidan", color = W.secondary, fontSize = 12.sp)
                 }
                 Switch(checked = featured, onCheckedChange = { featured = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
+            }
+        }
+        item {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                    .clickable { book = !book }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.AutoStories, null, tint = W.accent)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Ljudbok", fontWeight = FontWeight.SemiBold)
+                    Text("Visas under Ljudböcker i stället för bland poddarna", color = W.secondary, fontSize = 12.sp)
+                }
+                Switch(checked = book, onCheckedChange = { book = it },
                     colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
             }
         }

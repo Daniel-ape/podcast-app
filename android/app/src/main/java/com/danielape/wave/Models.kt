@@ -22,12 +22,16 @@ data class Podcast(
     val catalogId: String? = null,
     /** Admin har valt att visa podden överst */
     val featured: Boolean = false,
+    /** "audiobook" för ljudböcker, annars en vanlig podd */
+    val kind: String = "podcast",
 ) {
+    val isAudiobook: Boolean get() = kind == "audiobook"
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("feedUrl", feedUrl); put("title", title); put("author", author)
         putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
         putOpt("category", category); putOpt("catalogId", catalogId)
-        put("featured", featured)
+        put("featured", featured); put("kind", kind)
     }
 
     companion object {
@@ -40,6 +44,7 @@ data class Podcast(
             category = o.optStr("category"),
             catalogId = o.optStr("catalogId"),
             featured = o.optBoolean("featured", false),
+            kind = o.optString("kind", "podcast").ifEmpty { "podcast" },
         )
     }
 }

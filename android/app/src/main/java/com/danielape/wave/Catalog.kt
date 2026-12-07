@@ -24,7 +24,12 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     private val cacheFile = File(context.filesDir, "catalog.json")
     private val base = Config.SUPABASE_URL.trim().trimEnd('/')
 
-    val podcasts = mutableStateListOf<Podcast>()
+    /** Allt i katalogen: både poddar och ljudböcker */
+    val all = mutableStateListOf<Podcast>()
+    /** Bara poddar (ljudböcker har en egen flik) */
+    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook }
+    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook }
+    val featuredBooks: List<Podcast> get() = audiobooks.filter { it.featured }
     var state by mutableStateOf(State.LOADING)
         private set
     var isAdmin by mutableStateOf(false)
@@ -39,15 +44,15 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     init {
         runCatching {
             if (cacheFile.exists()) {
-                JSONArray(cacheFile.readText()).objects().forEach { podcasts += Podcast.fromJson(it) }
+                JSONArray(cacheFile.readText()).objects().forEach { all += Podcast.fromJson(it) }
             }
         }
-        state = if (podcasts.isEmpty()) State.LOADING else State.OK
+        state = if (all.isEmpty()) State.LOADING else State.OK
         session = loadSession()
         adminEmail = session?.email ?: ""
     }
 
-    fun contains(feed: String) = podcasts.any { it.feedUrl == feed }
+    fun contains(feed: String) = all.any { it.feedUrl == feed }
 
     // MARK: Nätverk
 
@@ -72,6 +77,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         category = o.optStr("category"),
         catalogId = o.optStr("id"),
         featured = o.optBoolean("featured", false),
+        kind = o.optStr("kind") ?: "podcast",
     )
 
     val featured: List<Podcast> get() = podcasts.filter { it.featured }
@@ -86,6 +92,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än */
     private fun explain(e: Exception): Exception {
         val m = e.message ?: ""
+        if (m.contains("kind")) return Exception("Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
         val keys = listOf("featured", "announcement", "admin_list", "admin_add", "admin_remove", "schema cache", "Could not find")
         return if (keys.any { m.contains(it) }) Exception("Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).") else e
     }
@@ -114,12 +121,15 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         val id = p.catalogId ?: throw Exception("Podden finns inte i katalogen.")
         val body = JSONObject().put("title", p.title).put("author", p.author)
             .put("category", p.category ?: JSONObject.NULL).put("artwork_url", p.artworkUrl ?: JSONObject.NULL)
-            .put("featured", p.featured).toString()
+            .put("featured", p.featured)
+            // Skicka bara med typen när det gäller en ljudbok, så det fungerar även innan ljudbocker.sql körts
+            .apply { if (p.isAudiobook || all.firstOrNull { it.feedUrl == p.feedUrl }?.isAudiobook == true) put("kind", p.kind) }
+            .toString()
         try {
             request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "PATCH", body, token)
         } catch (e: Exception) { throw explain(e) }
-        val i = podcasts.indexOfFirst { it.feedUrl == p.feedUrl }
-        if (i >= 0) podcasts[i] = p
+        val i = all.indexOfFirst { it.feedUrl == p.feedUrl }
+        if (i >= 0) all[i] = p
         saveCache()
     }
 
@@ -166,24 +176,30 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         try {
             val json = request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
             val list = JSONArray(json).objects().map(::toPodcast)
-            podcasts.clear()
-            podcasts.addAll(list)
+            all.clear()
+            all.addAll(list)
             // Hämta de små omslagen i förväg så listorna visas direkt
             val loader = coil.Coil.imageLoader(ctx)
-            list.take(60).mapNotNull { it.artworkUrl }.forEach { u ->
-                loader.enqueue(coil.request.ImageRequest.Builder(ctx).data(com.danielape.wave.ui.smallArtworkUrl(u, 220)).size(220).memoryCacheKey("$u#220").build())
+            // De första (det som syns på Hem och Podcast) direkt i minnet, resten bara till disken
+            list.mapNotNull { it.artworkUrl }.forEachIndexed { i, u ->
+                for (b in intArrayOf(220, 480)) {
+                    val r = coil.request.ImageRequest.Builder(ctx)
+                        .data(com.danielape.wave.ui.smallArtworkUrl(u, b)).size(b).memoryCacheKey("$u#$b")
+                    if (i >= 40) r.memoryCachePolicy(coil.request.CachePolicy.DISABLED)
+                    loader.enqueue(r.build())
+                }
             }
             state = State.OK
             saveCache()
             library.syncWithCatalog(list)
         } catch (_: Exception) {
-            state = if (podcasts.isEmpty()) State.ERROR else State.OK
+            state = if (all.isEmpty()) State.ERROR else State.OK
         }
     }
 
     private fun saveCache() {
         val a = JSONArray()
-        podcasts.forEach { a.put(it.toJson()) }
+        all.forEach { a.put(it.toJson()) }
         runCatching { cacheFile.writeText(a.toString()) }
     }
 
@@ -283,11 +299,14 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             .put("artwork_url", p.artworkUrl ?: JSONObject.NULL)
             .put("category", p.category ?: JSONObject.NULL)
             .put("summary", (p.summary ?: "").take(2000))
-        val json = request("/rest/v1/podcasts", "POST", row.toString(), token, "return=representation")
+        if (p.isAudiobook) row.put("kind", "audiobook")
+        val json = try {
+            request("/rest/v1/podcasts", "POST", row.toString(), token, "return=representation")
+        } catch (e: Exception) { throw explain(e) }
         JSONArray(json).objects().firstOrNull()?.let {
             val np = toPodcast(it)
-            podcasts.removeAll { x -> x.feedUrl == np.feedUrl }
-            podcasts.add(0, np)
+            all.removeAll { x -> x.feedUrl == np.feedUrl }
+            all.add(0, np)
             saveCache()
         }
     }
@@ -333,27 +352,27 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
 
     suspend fun remove(p: Podcast) {
         val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
-        val id = p.catalogId ?: podcasts.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId
+        val id = p.catalogId ?: all.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId
             ?: throw Exception("Podden finns inte i katalogen.")
         request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "DELETE", token = token)
-        podcasts.removeAll { it.feedUrl == p.feedUrl }
+        all.removeAll { it.feedUrl == p.feedUrl }
         saveCache()
-        library.syncWithCatalog(podcasts.toList())
+        library.syncWithCatalog(all.toList())
     }
 
     /** Admin: tar bort många poddar på en gång (50 per anrop till servern) */
     suspend fun removeMany(ps: List<Podcast>) {
         val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
-        val ids = ps.mapNotNull { p -> p.catalogId ?: podcasts.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId }
+        val ids = ps.mapNotNull { p -> p.catalogId ?: all.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId }
         for (chunk in ids.chunked(50)) {
             val list = chunk.joinToString(",") { "\"$it\"" }
             request("/rest/v1/podcasts?id=in." + URLEncoder.encode("($list)", "UTF-8"), "DELETE", token = token)
             val gone = chunk.toSet()
-            podcasts.removeAll { it.catalogId in gone }
+            all.removeAll { it.catalogId in gone }
         }
         val feeds = ps.map { it.feedUrl }.toSet()
-        podcasts.removeAll { it.feedUrl in feeds }
+        all.removeAll { it.feedUrl in feeds }
         saveCache()
-        library.syncWithCatalog(podcasts.toList())
+        library.syncWithCatalog(all.toList())
     }
 }

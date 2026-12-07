@@ -25,8 +25,8 @@ struct HomeView: View {
     }
 
     private var pods: [Podcast] {
-        category == "Alla" ? library.subscriptions
-            : library.subscriptions.filter { Theme.categoryName($0.category) == category }
+        let subs = library.subscriptions.filter { !$0.isAudiobook }
+        return category == "Alla" ? subs : subs.filter { Theme.categoryName($0.category) == category }
     }
 
     private var latest: [Episode] {
@@ -69,7 +69,7 @@ struct HomeView: View {
                     }
 
                     if library.subscriptions.isEmpty {
-                        WelcomeView(onExplore: { selectTab(.search) })
+                        WelcomeView(onExplore: { selectTab(.search) }, onBooks: { selectTab(.books) })
                     } else {
                         if categories.count > 2 { chips }
 
@@ -131,6 +131,15 @@ struct HomeView: View {
                                 }
                                 .padding(.horizontal, 16)
                             }
+                        }
+
+                        // Ljudböcker: de man lyssnar på först, sedan nya
+                        let books = catalog.audiobooks
+                        if !books.isEmpty {
+                            let mine = library.subscriptions.filter(\.isAudiobook)
+                            let rest = books.filter { !library.isSubscribed($0) }
+                            SectionHeader(mine.isEmpty ? "Nya ljudböcker" : "Ljudböcker", actionTitle: "Visa alla") { selectTab(.books) }
+                            BookRow(books: Array((mine + rest).prefix(12)))
                         }
 
                         SectionHeader("Senaste avsnitt")
@@ -230,6 +239,7 @@ struct HomeView: View {
 struct WelcomeView: View {
     @EnvironmentObject var catalog: CatalogService
     var onExplore: () -> Void
+    var onBooks: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -260,6 +270,11 @@ struct WelcomeView: View {
                 let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }
                     .filter { !$0.key.isEmpty && $0.value.count >= 2 }
                     .sorted { $0.value.count > $1.value.count }
+                if !catalog.audiobooks.isEmpty {
+                    SectionHeader("Nya ljudböcker", actionTitle: "Visa alla", action: onBooks)
+                    BookRow(books: Array(catalog.audiobooks.prefix(12)))
+                }
+
                 ForEach(Array(cats.prefix(3)), id: \.key) { entry in
                     SectionHeader(entry.key)
                     ScrollView(.horizontal, showsIndicators: false) {

@@ -7,7 +7,12 @@ import SwiftUI
 final class CatalogService: ObservableObject {
     enum State { case noBackend, loading, ok, error }
 
-    @Published private(set) var podcasts: [Podcast] = []
+    /// Allt i katalogen: både poddar och ljudböcker
+    @Published private(set) var all: [Podcast] = []
+    /// Bara poddar (ljudböcker har en egen flik)
+    var podcasts: [Podcast] { all.filter { !$0.isAudiobook } }
+    var audiobooks: [Podcast] { all.filter(\.isAudiobook) }
+    var featuredBooks: [Podcast] { audiobooks.filter { $0.featured == true } }
     @Published private(set) var state: State = .loading
     @Published private(set) var isAdmin = false
     @Published private(set) var adminEmail = ""
@@ -22,6 +27,7 @@ final class CatalogService: ObservableObject {
         let summary: String?
         let created_at: String?
         let featured: Bool?
+        let kind: String?
     }
 
     /// Meddelande som admin visar för alla överst på Hem
@@ -55,14 +61,14 @@ final class CatalogService: ObservableObject {
 
     init() {
         if let data = try? Data(contentsOf: cacheURL), let cached = try? JSONDecoder().decode([Podcast].self, from: data) {
-            podcasts = cached
+            all = cached
         }
-        state = hasBackend ? (podcasts.isEmpty ? .loading : .ok) : .noBackend
+        state = hasBackend ? (all.isEmpty ? .loading : .ok) : .noBackend
         session = Keychain.load()
         adminEmail = session?.email ?? ""
     }
 
-    func contains(_ feed: String) -> Bool { podcasts.contains { $0.feedURL == feed } }
+    func contains(_ feed: String) -> Bool { all.contains { $0.feedURL == feed } }
 
     // MARK: Nätverk
 
@@ -100,7 +106,7 @@ final class CatalogService: ObservableObject {
 
     private func toPodcast(_ r: Row) -> Podcast {
         Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
-                summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured)
+                summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind)
     }
 
     var featured: [Podcast] { podcasts.filter { $0.featured == true } }
@@ -108,6 +114,9 @@ final class CatalogService: ObservableObject {
     /// Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än
     private func explain(_ error: Error) -> Error {
         let m = error.localizedDescription
+        if m.contains("kind") {
+            return APIError(status: 0, message: "Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
+        }
         if m.contains("featured") || m.contains("announcement") || m.contains("admin_list") || m.contains("admin_add")
             || m.contains("admin_remove") || m.contains("schema cache") || m.contains("Could not find") {
             return APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).")
@@ -144,12 +153,13 @@ final class CatalogService: ObservableObject {
         var fields: [String: Any] = ["title": p.title, "author": p.author,
                                      "category": p.category ?? NSNull(), "artwork_url": p.artworkURL ?? NSNull()]
         if let f = p.featured { fields["featured"] = f }
+        if let k = p.kind { fields["kind"] = k }
         let body = try JSONSerialization.data(withJSONObject: fields)
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
         do {
             _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "PATCH", body: body, token: token)
         } catch { throw explain(error) }
-        if let i = podcasts.firstIndex(where: { $0.feedURL == p.feedURL }) { podcasts[i] = p }
+        if let i = all.firstIndex(where: { $0.feedURL == p.feedURL }) { all[i] = p }
         saveCache()
     }
 
@@ -205,19 +215,24 @@ final class CatalogService: ObservableObject {
         do {
             let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
             let rows = try JSONDecoder().decode([Row].self, from: data)
-            podcasts = rows.map(toPodcast)
+            all = rows.map(toPodcast)
             // Hämta de små omslagen i förväg så listorna visas direkt
-            ImageCache.shared.prefetch(podcasts.prefix(60).compactMap(\.artworkURL), maxPixel: 180)
+            // De första (det som syns på Hem och Podcast) direkt i minnet, resten sparas på disk
+            let art = all.compactMap(\.artworkURL)
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 180)
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 420)
+            ImageCache.shared.prefetch(art, maxPixel: 180, toMemory: false)
+            ImageCache.shared.prefetch(art, maxPixel: 420, toMemory: false)
             state = .ok
             saveCache()
-            library.syncWithCatalog(podcasts)
+            library.syncWithCatalog(all)
         } catch {
-            state = podcasts.isEmpty ? .error : .ok
+            state = all.isEmpty ? .error : .ok
         }
     }
 
     private func saveCache() {
-        if let data = try? JSONEncoder().encode(podcasts) { try? data.write(to: cacheURL, options: .atomic) }
+        if let data = try? JSONEncoder().encode(all) { try? data.write(to: cacheURL, options: .atomic) }
     }
 
     // MARK: Admin
@@ -310,13 +325,16 @@ final class CatalogService: ObservableObject {
             "feed_url": p.feedURL, "title": p.title, "author": p.author,
             "artwork_url": p.artworkURL, "category": p.category,
             "summary": String((p.summary ?? "").prefix(2000))
-        ]
+        ].merging(p.isAudiobook ? ["kind": "audiobook"] : [:]) { a, _ in a }
         let body = try JSONSerialization.data(withJSONObject: row.mapValues { $0 ?? NSNull() })
-        let data = try await request("/rest/v1/podcasts", method: "POST", body: body, token: token, prefer: "return=representation")
+        let data: Data
+        do {
+            data = try await request("/rest/v1/podcasts", method: "POST", body: body, token: token, prefer: "return=representation")
+        } catch { throw explain(error) }
         if let r = try JSONDecoder().decode([Row].self, from: data).first {
             let np = toPodcast(r)
-            podcasts.removeAll { $0.feedURL == np.feedURL }
-            podcasts.insert(np, at: 0)
+            all.removeAll { $0.feedURL == np.feedURL }
+            all.insert(np, at: 0)
             saveCache()
         }
     }
@@ -377,9 +395,9 @@ final class CatalogService: ObservableObject {
         guard let token = await validToken(), let id = p.catalogID else { throw LoginError.notAdmin }
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
         _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "DELETE", token: token)
-        podcasts.removeAll { $0.feedURL == p.feedURL }
+        all.removeAll { $0.feedURL == p.feedURL }
         saveCache()
-        library.syncWithCatalog(podcasts)
+        library.syncWithCatalog(all)
     }
 
     /// Admin: tar bort många poddar på en gång (50 per anrop till servern)
@@ -394,10 +412,10 @@ final class CatalogService: ObservableObject {
             let encoded = "(\(list))".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
             _ = try await request("/rest/v1/podcasts?id=in.\(encoded)", method: "DELETE", token: token)
             let gone = Set(chunk)
-            podcasts.removeAll { $0.catalogID.map(gone.contains) ?? false }
+            all.removeAll { $0.catalogID.map(gone.contains) ?? false }
         }
         saveCache()
-        library.syncWithCatalog(podcasts)
+        library.syncWithCatalog(all)
     }
 
     // MARK: Nyckelring (inloggningen sparas säkert)

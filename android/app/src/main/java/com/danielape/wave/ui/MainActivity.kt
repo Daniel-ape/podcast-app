@@ -19,6 +19,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Podcasts
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.AutoStories
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -195,7 +199,7 @@ fun Root() {
     // Flikraden och miniaspelaren ligger ovanpå innehållet, med en mjuk övertoning upptill
     var dockHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val fade = 56.dp
+    val fade = 0.dp
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
         Box(Modifier.fillMaxSize()) {
@@ -235,6 +239,7 @@ fun Root() {
                             when (t) {
                                 0 -> HomeScreen()
                                 1 -> ExploreScreen()
+                                2 -> AudiobooksScreen()
                                 else -> LibraryScreen()
                             }
                         }
@@ -257,15 +262,8 @@ fun Root() {
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .onSizeChanged { dockHeight = it.height }
-                    .drawBehind {
-                        val f = fade.toPx()
-                        // Mjuk övertoning upptill, sedan halvgenomskinligt så innehållet anas bakom
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.bg.copy(alpha = 0.55f), W.bg.copy(alpha = 0.78f)), startY = 0f, endY = f))
-                        drawRect(W.bg.copy(alpha = 0.78f), topLeft = Offset(0f, f), size = Size(size.width, size.height - f))
-                    },
+                    .onSizeChanged { dockHeight = it.height },
             ) {
-                Spacer(Modifier.height(fade))
                 AnimatedVisibility(
                     visible = player.current != null,
                     enter = slideInVertically { it } + fadeIn(),
@@ -273,7 +271,8 @@ fun Root() {
                 ) {
                     MiniPlayer()
                 }
-                BottomBar()
+                // Som Spotify: ingen övertoning, flikraden har en jämn mörk bakgrund
+                Box(Modifier.fillMaxWidth().background(W.bg.copy(alpha = 0.94f))) { BottomBar() }
             }
         }
 
@@ -311,8 +310,9 @@ private fun BottomBar() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
-        TabItem(Icons.Rounded.Explore, Icons.Outlined.Explore, "Utforska", 1)
-        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 2)
+        TabItem(Icons.Rounded.Podcasts, Icons.Outlined.Podcasts, "Podcast", 1)
+        TabItem(Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "Ljudböcker", 2)
+        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 3)
     }
 }
 

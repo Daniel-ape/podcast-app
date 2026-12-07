@@ -72,7 +72,7 @@ tap "Börja lyssna" last
 shot 03-hem-tom 3
 adb logcat -d -b crash > shots/krasch-tidig.txt || true
 [ -s shots/krasch-tidig.txt ] || rm -f shots/krasch-tidig.txt
-tap "Utforska" last
+tap "Podcast" last
 shot 04-utforska 8
 adb shell input swipe 540 1900 540 700 400; sleep 2
 shot 04b-kategorier 2
@@ -91,6 +91,8 @@ tap "Hem" last
 shot 07-hem 12
 tap "Spela"
 shot 08-spelar 8
+tap "Ljudböcker" last
+shot 09b-ljudbocker 3
 tap "Bibliotek" last
 shot 09-bibliotek 3
 # Öppna spelaren via miniaspelaren
