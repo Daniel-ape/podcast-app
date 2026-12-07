@@ -243,23 +243,6 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                Image("Mark").resizable().scaledToFit()
-                    .frame(width: 38, height: 38)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Välkommen till Athena").font(.headline)
-                    Text("Följ några poddar så fylls startsidan med nya avsnitt.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-
             if catalog.podcasts.isEmpty {
                 SectionHeader("Populärt i Athena")
                 SkeletonRows(count: 3)

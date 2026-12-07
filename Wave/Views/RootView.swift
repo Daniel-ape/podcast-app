@@ -88,6 +88,7 @@ struct RootView: View {
         .sheet(isPresented: $showAdminShot) {
             AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Player.openPlayer)) { _ in showPlayer = true }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingView(onOpenQueue: {
                 showPlayer = false
@@ -100,7 +101,6 @@ struct RootView: View {
             .environmentObject(catalog)
             .scrollIndicators(.hidden)
             .tint(Theme.accent)
-            .navigationTransition(.zoom(sourceID: "player", in: playerNS))
             .preferredColorScheme(.dark)
         }
     }

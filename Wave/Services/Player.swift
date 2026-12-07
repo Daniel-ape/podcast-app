@@ -104,6 +104,15 @@ final class Player: ObservableObject {
 
     // MARK: Styrning
 
+    /// Skickas när spelaren ska öppnas (glider upp nerifrån)
+    static let openPlayer = Notification.Name("athenaOpenPlayer")
+
+    /// Spelar avsnittet (om det inte redan är igång) och öppnar spelaren
+    func playAndOpen(_ e: Episode) {
+        if current?.id != e.id { play(e) }
+        NotificationCenter.default.post(name: Self.openPlayer, object: nil)
+    }
+
     func play(_ e: Episode) {
         if current?.id == e.id {
             play()

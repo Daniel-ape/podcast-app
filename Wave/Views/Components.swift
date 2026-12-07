@@ -395,6 +395,9 @@ struct EpisodeMenu: View {
 
     var body: some View {
         Menu {
+            NavigationLink(value: episode) {
+                Label("Om avsnittet", systemImage: "info.circle")
+            }
             Button {
                 library.playNext(episode)
             } label: {
@@ -468,7 +471,9 @@ struct EpisodeRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            NavigationLink(value: episode) {
+            Button {
+                player.playAndOpen(episode)
+            } label: {
                 HStack(spacing: 12) {
                     if showArtwork {
                         Artwork(url: episode.artworkURL, size: 56, radius: 8)
