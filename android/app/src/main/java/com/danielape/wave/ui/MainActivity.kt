@@ -195,7 +195,7 @@ fun Root() {
     // Flikraden och miniaspelaren ligger ovanpå innehållet, med en mjuk övertoning upptill
     var dockHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val fade = 56.dp
+    val fade = 0.dp
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
         Box(Modifier.fillMaxSize()) {
@@ -257,15 +257,8 @@ fun Root() {
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .onSizeChanged { dockHeight = it.height }
-                    .drawBehind {
-                        val f = fade.toPx()
-                        // Mjuk övertoning upptill, sedan halvgenomskinligt så innehållet anas bakom
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.bg.copy(alpha = 0.55f), W.bg.copy(alpha = 0.78f)), startY = 0f, endY = f))
-                        drawRect(W.bg.copy(alpha = 0.78f), topLeft = Offset(0f, f), size = Size(size.width, size.height - f))
-                    },
+                    .onSizeChanged { dockHeight = it.height },
             ) {
-                Spacer(Modifier.height(fade))
                 AnimatedVisibility(
                     visible = player.current != null,
                     enter = slideInVertically { it } + fadeIn(),
@@ -273,7 +266,8 @@ fun Root() {
                 ) {
                     MiniPlayer()
                 }
-                BottomBar()
+                // Som Spotify: ingen övertoning, flikraden har en jämn mörk bakgrund
+                Box(Modifier.fillMaxWidth().background(W.bg.copy(alpha = 0.94f))) { BottomBar() }
             }
         }
 
