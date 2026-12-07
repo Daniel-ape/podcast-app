@@ -93,6 +93,9 @@ sealed interface Route {
     data object Login : Route
     data object Admin : Route
     data object AdminAdd : Route
+    data class AdminEdit(val podcast: Podcast) : Route
+    data object AdminMessage : Route
+    data object AdminUsers : Route
     data object Downloads : Route
     data class Category(val name: String) : Route
     data class LibPage(val kind: Int) : Route
@@ -223,6 +226,9 @@ fun Root() {
                         Route.Login -> LoginScreen()
                         Route.Admin -> AdminScreen()
                         Route.AdminAdd -> AdminAddScreen()
+                        is Route.AdminEdit -> AdminEditScreen(r.podcast)
+                        Route.AdminMessage -> AnnouncementScreen()
+                        Route.AdminUsers -> AdminUsersScreen()
                         Route.Downloads -> DownloadsScreen()
                         is Route.Category -> CategoryScreen(r.name)
                         is Route.LibPage -> LibraryPage(r.kind)

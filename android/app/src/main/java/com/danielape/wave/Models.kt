@@ -20,11 +20,14 @@ data class Podcast(
     val summary: String? = null,
     val category: String? = null,
     val catalogId: String? = null,
+    /** Admin har valt att visa podden överst */
+    val featured: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("feedUrl", feedUrl); put("title", title); put("author", author)
         putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
         putOpt("category", category); putOpt("catalogId", catalogId)
+        put("featured", featured)
     }
 
     companion object {
@@ -36,6 +39,7 @@ data class Podcast(
             summary = o.optStr("summary"),
             category = o.optStr("category"),
             catalogId = o.optStr("catalogId"),
+            featured = o.optBoolean("featured", false),
         )
     }
 }

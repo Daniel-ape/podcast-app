@@ -1,5 +1,10 @@
 package com.danielape.wave.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,6 +94,9 @@ fun HomeScreen() {
         if (isEmpty()) latest.firstOrNull()?.let { add(it) }
     }
 
+    val annPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("athena", android.content.Context.MODE_PRIVATE)
+    var dismissedAnnouncement by remember { mutableStateOf(annPrefs.getString("dismissedAnnouncement", null)) }
+
     PullToRefreshBox(
         isRefreshing = lib.isRefreshing,
         onRefresh = { lib.refreshAllAsync(); WaveApp.catalog.loadAsync() },
@@ -114,6 +122,20 @@ fun HomeScreen() {
                         }
                     }
                     ProfileAvatar(40.dp) { Nav.push(Route.Settings) }
+                }
+            }
+
+            // Meddelande från Athena (admin), tills man stänger det
+            val ann = WaveApp.catalog.announcement
+            val annKey = ann?.let { it.updatedAt ?: it.message }
+            if (ann != null && ann.active && ann.message.isNotBlank() && annKey != dismissedAnnouncement) {
+                item(key = "announcement") {
+                    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).animateItem()) {
+                        AnnouncementBanner(ann.message) {
+                            dismissedAnnouncement = annKey
+                            annPrefs.edit().putString("dismissedAnnouncement", annKey).apply()
+                        }
+                    }
                 }
             }
 
@@ -267,7 +289,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
         return
     }
     item { SectionHeader("Populärt i Athena", "Visa alla") { Nav.selectTab(1) } }
-    item { ChartPager(all, showFollow = true) }
+    item { ChartPager(all.filter { it.featured } + all.filter { !it.featured }, showFollow = true) }
     val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }
         .entries.sortedByDescending { it.value.size }.take(3)

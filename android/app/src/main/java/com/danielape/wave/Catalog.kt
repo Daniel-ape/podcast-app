@@ -71,13 +71,98 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         summary = o.optStr("summary"),
         category = o.optStr("category"),
         catalogId = o.optStr("id"),
+        featured = o.optBoolean("featured", false),
     )
+
+    val featured: List<Podcast> get() = podcasts.filter { it.featured }
+
+    /** Meddelande som admin visar för alla överst på Hem */
+    data class Announcement(val message: String, val active: Boolean, val updatedAt: String?)
+    data class AdminUser(val id: String, val email: String?)
+
+    var announcement by mutableStateOf<Announcement?>(null)
+        private set
+
+    /** Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än */
+    private fun explain(e: Exception): Exception {
+        val m = e.message ?: ""
+        val keys = listOf("featured", "announcement", "admin_list", "admin_add", "admin_remove", "schema cache", "Could not find")
+        return if (keys.any { m.contains(it) }) Exception("Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).") else e
+    }
+
+    suspend fun loadAnnouncement() {
+        runCatching {
+            val a = JSONArray(request("/rest/v1/announcement?select=message,active,updated_at&id=eq.1")).objects().firstOrNull()
+            announcement = a?.let { Announcement(it.optString("message", ""), it.optBoolean("active", false), it.optStr("updated_at")) }
+        }
+    }
+
+    suspend fun saveAnnouncement(message: String, active: Boolean) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val body = JSONObject().put("message", message).put("active", active)
+            .put("updated_at", java.time.Instant.now().toString()).toString()
+        try {
+            val rows = JSONArray(request("/rest/v1/announcement?id=eq.1", "PATCH", body, token, "return=representation")).objects()
+            val a = rows.firstOrNull() ?: throw Exception("Databasen behöver uppdateras: kör filen supabase/admin-v2.sql i Supabase (SQL Editor → Run).")
+            announcement = Announcement(a.optString("message", ""), a.optBoolean("active", false), a.optStr("updated_at"))
+        } catch (e: Exception) { throw explain(e) }
+    }
+
+    /** Sparar ändringar på en podd (namn, upphovsman, kategori, omslag, utvald) */
+    suspend fun update(p: Podcast) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val id = p.catalogId ?: throw Exception("Podden finns inte i katalogen.")
+        val body = JSONObject().put("title", p.title).put("author", p.author)
+            .put("category", p.category ?: JSONObject.NULL).put("artwork_url", p.artworkUrl ?: JSONObject.NULL)
+            .put("featured", p.featured).toString()
+        try {
+            request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "PATCH", body, token)
+        } catch (e: Exception) { throw explain(e) }
+        val i = podcasts.indexOfFirst { it.feedUrl == p.feedUrl }
+        if (i >= 0) podcasts[i] = p
+        saveCache()
+    }
+
+    suspend fun setFeatured(p: Podcast, on: Boolean) = update(p.copy(featured = on))
+
+    suspend fun listAdmins(): List<AdminUser> {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        return try {
+            JSONArray(request("/rest/v1/rpc/admin_list", "POST", "{}", token)).objects()
+                .map { AdminUser(it.getString("user_id"), it.optStr("email")) }
+        } catch (e: Exception) { throw explain(e) }
+    }
+
+    /** Gör ett konto till admin. Med lösenord skapas kontot först om det inte finns. */
+    suspend fun addAdmin(email: String, password: String) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val mail = email.trim()
+        if (password.isNotEmpty()) {
+            try {
+                request("/auth/v1/signup", "POST", JSONObject().put("email", mail).put("password", password).toString())
+            } catch (e: Exception) {
+                val m = (e.message ?: "").lowercase()
+                if (!(m.contains("already") || m.contains("registered") || m.contains("exists"))) throw e
+            }
+        }
+        try {
+            request("/rest/v1/rpc/admin_add", "POST", JSONObject().put("p_email", mail).toString(), token)
+        } catch (e: Exception) { throw explain(e) }
+    }
+
+    suspend fun removeAdmin(id: String) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        try {
+            request("/rest/v1/rpc/admin_remove", "POST", JSONObject().put("p_user", id).toString(), token)
+        } catch (e: Exception) { throw explain(e) }
+    }
 
     // MARK: Katalog
 
     fun loadAsync() { scope.launch { load() } }
 
     suspend fun load() {
+        scope.launch { loadAnnouncement() }
         try {
             val json = request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
             val list = JSONArray(json).objects().map(::toPodcast)

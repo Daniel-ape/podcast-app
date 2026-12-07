@@ -167,6 +167,23 @@ fun ExploreScreen() {
                 items(hits, key = { "s" + it.feedUrl }) { CatalogRow(it) }
             }
             else -> {
+                // Utvalt av admin: stora omslag överst
+                val featured = all.filter { it.featured }
+                if (featured.isNotEmpty()) {
+                    item { SectionHeader("Utvalt") }
+                    item {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(featured, key = { "u" + it.feedUrl }) { p ->
+                                Column(Modifier.width(200.dp).pressable { Nav.push(Route.Pod(p)) }) {
+                                    Artwork(p.artworkUrl, 200.dp, 16.dp)
+                                    Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 8.dp))
+                                    Text(Categories.name(p.category) ?: p.author, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
                 // Som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
                 item { SectionHeader("Poddar i Athena") }
                 item { ChartPager(all) }

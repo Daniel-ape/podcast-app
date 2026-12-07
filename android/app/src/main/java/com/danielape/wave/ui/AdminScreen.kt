@@ -1,0 +1,661 @@
+package com.danielape.wave.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.danielape.wave.Categories
+import com.danielape.wave.Podcast
+import com.danielape.wave.WaveApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val DangerRed = Color(0xFFD9443B)
+
+/** Adminpanelen: översikt, snabbval, utvalda poddar, meddelande, admins och alla poddar (som på iPhone) */
+@Composable
+fun AdminScreen() {
+    val catalog = WaveApp.catalog
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var selecting by remember { mutableStateOf(false) }
+    val selected = remember { mutableStateListOf<String>() }
+    var confirmBulk by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) { catalog.loadAnnouncement() }
+
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val data = try {
+                withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+            } catch (_: Exception) { null }
+            if (data == null) { message = "Kunde inte öppna filen."; return@launch }
+            importing = 0 to 0
+            try {
+                val r = catalog.importOpml(data) { d, t -> importing = d to t }
+                message = if (r.total == 0) "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil." else buildString {
+                    append("${r.added} nya poddar lades till.")
+                    if (r.existed > 0) append("\n${r.existed} fanns redan i Athena.")
+                    if (r.failed.isNotEmpty()) {
+                        append("\n${r.failed.size} gick inte att läsa: ${r.failed.take(5).joinToString(", ")}")
+                        if (r.failed.size > 5) append(" m.fl.")
+                    }
+                }
+            } catch (e: Exception) {
+                message = "Importen misslyckades: ${e.message}"
+            } finally {
+                importing = null
+            }
+        }
+    }
+
+    if (!catalog.isAdmin) {
+        Column(Modifier.fillMaxSize()) {
+            BackBar("Admin")
+            EmptyState(Icons.Rounded.Lock, "Inte inloggad", "Logga in som admin för att hantera poddarna.") {
+                AccentButton("Logga in") { Nav.pop(); Nav.push(Route.Login) }
+            }
+        }
+        return
+    }
+
+    val all = catalog.podcasts.toList()
+    val featured = all.filter { it.featured }
+    val q = query.trim().lowercase()
+    val filtered = if (q.isEmpty()) all else all.filter { it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+            item { BackBar("Adminpanel") }
+
+            // Översikt
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp)).background(W.card).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(W.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.VerifiedUser, null, tint = W.accent, modifier = Modifier.size(26.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${all.size} poddar", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("${featured.size} utvalda · ${catalog.adminEmail}", color = W.secondary, fontSize = 13.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            // Snabbval
+            item {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.Add, "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
+                        AdminTile(Icons.Rounded.UploadFile, if (importing == null) "Importera OPML" else "Importerar…", Modifier.weight(1f)) {
+                            if (importing == null) picker.launch(arrayOf("*/*"))
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.Campaign, if (catalog.announcement?.active == true) "Meddelande (på)" else "Meddelande", Modifier.weight(1f)) {
+                            Nav.push(Route.AdminMessage)
+                        }
+                        AdminTile(Icons.Rounded.Group, "Admins", Modifier.weight(1f)) { Nav.push(Route.AdminUsers) }
+                    }
+                    importing?.let { prog ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
+                            Text(if (prog.second == 0) "Läser filen…" else "Importerar ${prog.first} av ${prog.second}…",
+                                fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { if (prog.second == 0) 0f else prog.first.toFloat() / prog.second },
+                                modifier = Modifier.fillMaxWidth(), color = W.accent, trackColor = Color.White.copy(alpha = 0.12f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Utvalda
+            item {
+                Row(Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Star, null, tint = W.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Utvalda", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+            }
+            item {
+                if (featured.isEmpty()) {
+                    Text("Tryck på stjärnan vid en podd så visas den överst i Utforska för alla.", color = W.secondary, fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp))
+                } else {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(featured, key = { "f" + it.feedUrl }) { p ->
+                            Column(Modifier.width(84.dp).pressable { Nav.push(Route.AdminEdit(p)) }) {
+                                Artwork(p.artworkUrl, 84.dp, 10.dp)
+                                Text(p.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Alla poddar
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Alla poddar (${all.size})", color = W.secondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    if (all.isNotEmpty()) {
+                        Text(if (selecting) "Avbryt" else "Välj flera", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                            modifier = Modifier.clip(CircleShape).clickable { selecting = !selecting; selected.clear() }
+                                .padding(horizontal = 10.dp, vertical = 6.dp))
+                    }
+                }
+            }
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(46.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(W.card).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Search, null, tint = W.secondary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (query.isEmpty()) Text("Sök i katalogen", color = W.secondary, fontSize = 16.sp)
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent), modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (query.isNotEmpty()) Icon(Icons.Rounded.Cancel, "Rensa", tint = W.secondary, modifier = Modifier.size(20.dp).clickable { query = "" })
+                }
+            }
+            if (selecting && filtered.isNotEmpty()) {
+                item {
+                    val ids = filtered.map { it.feedUrl }
+                    val allOn = selected.containsAll(ids)
+                    Text(if (allOn) "Avmarkera alla" else "Välj alla ${filtered.size}", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            if (allOn) selected.removeAll(ids.toSet()) else selected.addAll(ids.filter { it !in selected })
+                        }.padding(horizontal = 20.dp, vertical = 12.dp))
+                }
+            }
+            if (all.isEmpty()) {
+                item { EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.") }
+            }
+            items(filtered, key = { it.feedUrl }) { p ->
+                val isOn = p.feedUrl in selected
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        if (selecting) { if (isOn) selected.remove(p.feedUrl) else selected.add(p.feedUrl) } else Nav.push(Route.AdminEdit(p))
+                    }.padding(start = 16.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (selecting) {
+                        Icon(if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, if (isOn) "Vald" else "Inte vald",
+                            tint = if (isOn) W.accent else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Artwork(p.artworkUrl, 48.dp, 8.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
+                        Text(sub, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!selecting) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).clickable {
+                                scope.launch {
+                                    try { catalog.setFeatured(p, !p.featured) } catch (e: Exception) { message = e.message }
+                                }
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(if (p.featured) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                if (p.featured) "Ta bort från utvalda" else "Gör utvald",
+                                tint = if (p.featured) W.accent else Color.White.copy(alpha = 0.35f))
+                        }
+                        Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.3f))
+                    }
+                }
+            }
+            item {
+                Text("Tryck på en podd för att ändra namn, kategori eller omslag. Alla användare ser poddarna här.",
+                    color = W.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+            }
+            item {
+                Row(
+                    Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                        .clickable { catalog.logout(); Nav.pop(); WaveApp.toast("Utloggad") }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Logout, null, tint = Color(0xFFFF6B60))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Logga ut som admin", color = Color(0xFFFF6B60), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = selecting && selected.isNotEmpty(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            Row(
+                Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().height(52.dp)
+                    .clip(RoundedCornerShape(14.dp)).background(DangerRed)
+                    .clickable(enabled = !removing) { confirmBulk = true },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (removing) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                else Icon(Icons.Rounded.Delete, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (removing) "Tar bort…" else "Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"}",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        }
+    }
+
+    if (confirmBulk) {
+        AlertDialog(
+            onDismissRequest = { confirmBulk = false },
+            containerColor = W.card2,
+            title = { Text("Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"} från Athena?") },
+            text = { Text("Poddarna försvinner för alla användare. Det går inte att ångra.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBulk = false
+                    val pods = catalog.podcasts.filter { it.feedUrl in selected }
+                    removing = true
+                    scope.launch {
+                        try {
+                            catalog.removeMany(pods)
+                            WaveApp.toast("${pods.size} poddar togs bort")
+                            selected.clear(); selecting = false
+                        } catch (e: Exception) {
+                            message = e.message ?: "Kunde inte ta bort alla"
+                        } finally {
+                            removing = false
+                        }
+                    }
+                }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmBulk = false }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+
+    message?.let { m ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            containerColor = W.card2,
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = { message = null }) { Text("OK", color = W.accent) } },
+        )
+    }
+}
+
+@Composable
+private fun AdminTile(icon: ImageVector, title: String, modifier: Modifier, gold: Boolean = false, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(if (gold) W.accent else W.card)
+            .pressable(onClick = onClick).padding(14.dp),
+    ) {
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (gold) Color.White.copy(alpha = 0.25f) else W.accent.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = if (gold) W.onAccent else W.accent, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = if (gold) W.onAccent else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(text, color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp))
+}
+
+@Composable
+private fun Field(value: String, onChange: (String) -> Unit, placeholder: String, singleLine: Boolean = true,
+                  keyboard: KeyboardType = KeyboardType.Text, password: Boolean = false) {
+    TextField(
+        value = value, onValueChange = onChange, placeholder = { Text(placeholder, color = W.secondary) },
+        singleLine = singleLine, colors = waveFieldColors(), shape = RoundedCornerShape(12.dp),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
+    )
+}
+
+private val CategoryChoices = listOf(
+    "True crime", "Humor", "Nyheter", "Sport", "Historia", "Samhälle", "Hälsa", "Teknik", "Ekonomi", "Kultur",
+    "Lärande", "Musik", "Vetenskap", "Fritid", "Familj", "TV och film", "Livsåskådning", "Fiktion", "Politik",
+)
+
+/** Ändra en podd: namn, upphovsman, kategori, omslag, utvald – eller ta bort den */
+@Composable
+fun AdminEditScreen(original: Podcast) {
+    val catalog = WaveApp.catalog
+    val scope = rememberCoroutineScope()
+    var title by remember { mutableStateOf(original.title) }
+    var author by remember { mutableStateOf(original.author) }
+    var category by remember { mutableStateOf(Categories.name(original.category) ?: "") }
+    var artwork by remember { mutableStateOf(original.artworkUrl ?: "") }
+    var featured by remember { mutableStateOf(original.featured) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var catOpen by remember { mutableStateOf(false) }
+
+    val changed = title != original.title || author != original.author || artwork != (original.artworkUrl ?: "") ||
+        featured != original.featured || category != (Categories.name(original.category) ?: "")
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item {
+            BackBar("Ändra podd") {
+                if (saving) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                else Text("Spara", color = if (changed && title.isNotBlank()) W.accent else W.secondary, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).clickable(enabled = changed && title.isNotBlank()) {
+                        saving = true
+                        scope.launch {
+                            try {
+                                catalog.update(original.copy(title = title.trim(), author = author.trim(),
+                                    category = category.ifBlank { null }, artworkUrl = artwork.trim().ifBlank { null }, featured = featured))
+                                WaveApp.toast("Sparat")
+                                Nav.pop()
+                            } catch (e: Exception) {
+                                error = e.message
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+        item {
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Artwork(artwork.ifBlank { null }, 140.dp, 16.dp)
+            }
+        }
+        item { FieldLabel("Namn") }
+        item { Field(title, { title = it }, "Namn") }
+        item { FieldLabel("Upphovsman") }
+        item { Field(author, { author = it }, "Upphovsman") }
+        item { FieldLabel("Kategori") }
+        item {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(12.dp)).background(W.card2)
+                        .clickable { catOpen = true }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(category.ifBlank { "Ingen" }, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Icon(Icons.Rounded.UnfoldMore, null, tint = W.accent)
+                }
+                DropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }, containerColor = W.card2) {
+                    (listOf("") + CategoryChoices + listOfNotNull(category.takeIf { it.isNotBlank() && it !in CategoryChoices })).forEach { c ->
+                        DropdownMenuItem(
+                            text = { Text(c.ifBlank { "Ingen" }) },
+                            trailingIcon = { if (c == category) Icon(Icons.Rounded.Check, null, tint = W.accent) },
+                            onClick = { category = c; catOpen = false },
+                        )
+                    }
+                }
+            }
+        }
+        item { FieldLabel("Omslag (länk till bild)") }
+        item { Field(artwork, { artwork = it }, "https://…", singleLine = false, keyboard = KeyboardType.Uri) }
+        item {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                    .clickable { featured = !featured }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Star, null, tint = W.accent)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Utvald", fontWeight = FontWeight.SemiBold)
+                    Text("Visas överst i Utforska och på startsidan", color = W.secondary, fontSize = 12.sp)
+                }
+                Switch(checked = featured, onCheckedChange = { featured = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
+            }
+        }
+        item {
+            Row(
+                Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                    .clickable { confirmDelete = true }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Delete, null, tint = Color(0xFFFF6B60))
+                Spacer(Modifier.width(12.dp))
+                Text("Ta bort podden", color = Color(0xFFFF6B60), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = W.card2,
+            title = { Text("Ta bort ${original.title}?") },
+            text = { Text("Podden försvinner för alla användare. Det går inte att ångra.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch {
+                        try { catalog.remove(original); WaveApp.toast("Podden togs bort"); Nav.pop() }
+                        catch (e: Exception) { error = e.message }
+                    }
+                }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+    error?.let { m ->
+        AlertDialog(onDismissRequest = { error = null }, containerColor = W.card2, text = { Text(m) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text("OK", color = W.accent) } })
+    }
+}
+
+/** Meddelande som visas överst på Hem för alla användare */
+@Composable
+fun AnnouncementScreen() {
+    val catalog = WaveApp.catalog
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf(catalog.announcement?.message ?: "") }
+    var active by remember { mutableStateOf(catalog.announcement?.active ?: true) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item {
+            BackBar("Meddelande till alla") {
+                if (saving) CircularProgressIndicator(color = W.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                else Text("Spara", color = W.accent, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).clickable {
+                        saving = true
+                        scope.launch {
+                            try {
+                                catalog.saveAnnouncement(text.trim(), active && text.isNotBlank())
+                                WaveApp.toast("Sparat")
+                                Nav.pop()
+                            } catch (e: Exception) { error = e.message } finally { saving = false }
+                        }
+                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+        item { FieldLabel("Meddelande") }
+        item { Field(text, { text = it }, "T.ex. Nya poddar varje vecka!", singleLine = false) }
+        item {
+            Text("Visas överst på startsidan. Användaren kan stänga det, men ett nytt meddelande visas igen.",
+                color = W.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        item {
+            Row(
+                Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card)
+                    .clickable { active = !active }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Visa för alla", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = active, onCheckedChange = { active = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
+            }
+        }
+        if (text.isNotBlank()) {
+            item { FieldLabel("Förhandsvisning") }
+            item { Box(Modifier.padding(horizontal = 16.dp)) { AnnouncementBanner(text.trim(), null) } }
+        }
+    }
+    error?.let { m ->
+        AlertDialog(onDismissRequest = { error = null }, containerColor = W.card2, text = { Text(m) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text("OK", color = W.accent) } })
+    }
+}
+
+/** Banner överst på Hem med adminens meddelande */
+@Composable
+fun AnnouncementBanner(text: String, onClose: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(W.card)
+            .border(1.dp, W.accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp)).padding(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(W.accent), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Campaign, null, tint = W.onAccent, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(text, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(top = 5.dp))
+        if (onClose != null) {
+            Box(Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Close, "Stäng meddelandet", tint = W.secondary, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+/** Lista över admins: lägg till eller ta bort */
+@Composable
+fun AdminUsersScreen() {
+    val catalog = WaveApp.catalog
+    val scope = rememberCoroutineScope()
+    var admins by remember { mutableStateOf<List<com.danielape.wave.Catalog.AdminUser>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var toRemove by remember { mutableStateOf<com.danielape.wave.Catalog.AdminUser?>(null) }
+
+    suspend fun reload() {
+        loading = true
+        try { admins = catalog.listAdmins() } catch (e: Exception) { info = e.message }
+        loading = false
+    }
+    LaunchedEffect(Unit) { reload() }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        item { BackBar("Admins") }
+        item { FieldLabel("Admins") }
+        if (loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = W.accent) } }
+        items(admins, key = { it.id }) { a ->
+            val me = a.email?.equals(catalog.adminEmail, ignoreCase = true) == true
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(W.accent), contentAlignment = Alignment.Center) {
+                    Text((a.email ?: "?").take(1).uppercase(), color = W.onAccent, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(a.email ?: a.id, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (me) Text("Du", color = W.secondary, fontSize = 13.sp)
+                else Box(Modifier.size(36.dp).clip(CircleShape).clickable { toRemove = a }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PersonRemove, "Ta bort admin", tint = Color(0xFFFF6B60), modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        item { FieldLabel("Ny admin") }
+        item { Field(email, { email = it }, "E-post", keyboard = KeyboardType.Email) }
+        item { Field(password, { password = it }, "Lösenord (bara för nytt konto)", password = true) }
+        item {
+            AccentButton(if (busy) "Lägger till…" else "Lägg till admin", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                icon = Icons.Rounded.PersonAdd) {
+                if (busy || !email.contains("@")) return@AccentButton
+                busy = true
+                scope.launch {
+                    try {
+                        catalog.addAdmin(email, password)
+                        info = "${email.trim()} är nu admin."
+                        email = ""; password = ""
+                        reload()
+                    } catch (e: Exception) { info = e.message } finally { busy = false }
+                }
+            }
+        }
+        item {
+            Text("Har personen inget konto än, skriv ett lösenord så skapas kontot. Personen loggar sedan in under Profil → Logga in som admin.",
+                color = W.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
+        }
+    }
+
+    toRemove?.let { a ->
+        AlertDialog(
+            onDismissRequest = { toRemove = null },
+            containerColor = W.card2,
+            title = { Text("Ta bort ${a.email ?: "admin"}?") },
+            text = { Text("Personen kan inte längre ändra poddarna i Athena.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    toRemove = null
+                    scope.launch { try { catalog.removeAdmin(a.id); reload() } catch (e: Exception) { info = e.message } }
+                }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
+            },
+            dismissButton = { TextButton(onClick = { toRemove = null }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+    info?.let { m ->
+        AlertDialog(onDismissRequest = { info = null }, containerColor = W.card2, text = { Text(m) },
+            confirmButton = { TextButton(onClick = { info = null }) { Text("OK", color = W.accent) } })
+    }
+}
