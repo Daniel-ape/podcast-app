@@ -107,7 +107,7 @@ sealed interface Route {
     data object AdminMessage : Route
     data object AdminUsers : Route
     data object Downloads : Route
-    data class Category(val name: String) : Route
+    data class Category(val name: String, val books: Boolean = false) : Route
     data class LibPage(val kind: Int) : Route
 }
 
@@ -239,7 +239,7 @@ fun Root() {
                             when (t) {
                                 0 -> HomeScreen()
                                 1 -> ExploreScreen()
-                                2 -> AudiobooksScreen()
+                                2 -> ExploreScreen(books = true)
                                 else -> LibraryScreen()
                             }
                         }
@@ -253,7 +253,7 @@ fun Root() {
                         Route.AdminMessage -> AnnouncementScreen()
                         Route.AdminUsers -> AdminUsersScreen()
                         Route.Downloads -> DownloadsScreen()
-                        is Route.Category -> CategoryScreen(r.name)
+                        is Route.Category -> CategoryScreen(r.name, r.books)
                         is Route.LibPage -> LibraryPage(r.kind)
                     }
                     }

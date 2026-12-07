@@ -157,7 +157,7 @@ extension RootView {
                     .tabEntrance(active: tab == .search)
             }
             Tab(AppTab.books.title, systemImage: AppTab.books.icon, value: AppTab.books) {
-                AudiobooksView()
+                SearchView(books: true)
                     .tabEntrance(active: tab == .books)
             }
             Tab(AppTab.library.title, systemImage: AppTab.library.icon, value: AppTab.library) {

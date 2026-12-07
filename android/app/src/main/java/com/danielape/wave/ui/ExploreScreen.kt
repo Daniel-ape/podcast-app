@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.SentimentSatisfied
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.SportsSoccer
@@ -125,24 +126,25 @@ fun FollowButton(p: Podcast) {
 }
 
 @Composable
-fun ExploreScreen() {
+/** Podcast-fliken. books = true ger fliken Ljudböcker med samma layout. */
+fun ExploreScreen(books: Boolean = false) {
     val catalog = WaveApp.catalog
     val lib = WaveApp.library
     var query by rememberSaveable { mutableStateOf("") }
 
     // Hämta katalogen på nytt varje gång Podcast öppnas
     androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
-    val all = catalog.podcasts.toList()
+    val all = if (books) catalog.audiobooks else catalog.podcasts.toList()
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
 
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
-            ScreenHeader("Podcast") {
-                if (catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
+            ScreenHeader(if (books) "Ljudböcker" else "Podcast") {
+                if (catalog.isAdmin && !books) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
             }
         }
-        item { SearchField(query, "Sök bland poddarna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }
+        item { SearchField(query, if (books) "Sök bland ljudböckerna" else "Sök bland poddarna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }
 
         when {
             all.isEmpty() && catalog.state == Catalog.State.LOADING -> item {
@@ -153,6 +155,10 @@ fun ExploreScreen() {
                     AccentButton("Försök igen") { catalog.loadAsync() }
                 }
             }
+            all.isEmpty() && books -> item {
+                EmptyState(Icons.Rounded.AutoStories, "Ljudböcker kommer snart",
+                    "Här samlas ljudböcker att lyssna på. De första läggs till inom kort.")
+            }
             all.isEmpty() -> item {
                 EmptyState(Icons.Rounded.Explore, "Inga poddar än",
                     if (catalog.isAdmin) "Lägg till den första i adminpanelen." else "Nya poddar dyker upp här snart.")
@@ -162,7 +168,7 @@ fun ExploreScreen() {
                     it.title.lowercase().contains(q) || it.author.lowercase().contains(q) ||
                         (Categories.name(it.category) ?: "").lowercase().contains(q)
                 }
-                if (hits.isEmpty()) item { EmptyState(Icons.Rounded.Search, "Inga träffar", "Inga poddar matchar sökningen.") }
+                if (hits.isEmpty()) item { EmptyState(Icons.Rounded.Search, "Inga träffar", if (books) "Inga ljudböcker matchar sökningen." else "Inga poddar matchar sökningen.") }
                 item { Spacer(Modifier.height(8.dp)) }
                 items(hits, key = { "s" + it.feedUrl }) { CatalogRow(it) }
             }
@@ -185,10 +191,10 @@ fun ExploreScreen() {
                     }
                 }
                 // Som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
-                item { SectionHeader("Poddar i Athena") }
+                item { SectionHeader(if (books) "Ljudböcker i Athena" else "Poddar i Athena") }
                 item { ChartPager(all) }
                 if (all.size > 6) {
-                    item { SectionHeader("Nytt i Athena") }
+                    item { SectionHeader(if (books) "Nya ljudböcker" else "Nytt i Athena") }
                     item {
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(all.take(10), key = { "n" + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
@@ -200,7 +206,7 @@ fun ExploreScreen() {
                     items(categories.size, key = { "c" + categories[it] }) { i ->
                         val c = categories[i]
                         Row(
-                            Modifier.fillMaxWidth().clickable { Nav.push(Route.Category(c)) }.padding(horizontal = 16.dp).height(50.dp),
+                            Modifier.fillMaxWidth().clickable { Nav.push(Route.Category(c, books)) }.padding(horizontal = 16.dp).height(50.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(categoryIcon(c), null, tint = W.accent, modifier = Modifier.size(22.dp))
@@ -317,8 +323,8 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
 
 /** En kategori: alla poddar i den, som en lista */
 @Composable
-fun CategoryScreen(name: String) {
-    val pods = WaveApp.catalog.podcasts.toList().filter { Categories.name(it.category) == name }
+fun CategoryScreen(name: String, books: Boolean = false) {
+    val pods = (if (books) WaveApp.catalog.audiobooks else WaveApp.catalog.podcasts.toList()).filter { Categories.name(it.category) == name }
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item {

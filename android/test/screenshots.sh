@@ -92,7 +92,7 @@ shot 07-hem 12
 tap "Spela"
 shot 08-spelar 8
 tap "Ljudböcker" last
-shot 09b-ljudbocker 3
+shot 09b-ljudbocker 4
 tap "Bibliotek" last
 shot 09-bibliotek 3
 # Öppna spelaren via miniaspelaren
