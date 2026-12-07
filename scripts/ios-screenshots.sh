@@ -48,3 +48,13 @@ shot player 25
 shot settings 18
 shot admin 15
 ls -la shots-ios
+
+# Film av uppstarten (kallstart)
+xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+sleep 1
+xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots-ios/uppstart.mp4 &
+REC=$!
+sleep 2
+xcrun simctl launch "$UDID" "$BUNDLE"
+sleep 5
+kill -INT $REC; wait $REC || true
