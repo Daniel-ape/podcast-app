@@ -96,6 +96,10 @@ struct AdminView: View {
     @EnvironmentObject var library: Library
     @Environment(\.dismiss) private var dismiss
     @State private var showAdd = false
+    @State private var selecting = false
+    @State private var selected = Set<String>()
+    @State private var confirmBulk = false
+    @State private var removing = false
     @State private var toRemove: Podcast?
     @State private var message: String?
     @State private var showImporter = false
@@ -169,8 +173,24 @@ struct AdminView: View {
                     if catalog.podcasts.isEmpty {
                         Text("Inga poddar än. Tryck på ”Lägg till podd”.").foregroundStyle(Theme.secondary)
                     }
+                    if selecting && !catalog.podcasts.isEmpty {
+                        Button {
+                            if selected.count == catalog.podcasts.count { selected.removeAll() }
+                            else { selected = Set(catalog.podcasts.map(\.feedURL)) }
+                        } label: {
+                            Text(selected.count == catalog.podcasts.count ? "Avmarkera alla" : "Välj alla \(catalog.podcasts.count)")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
                     ForEach(catalog.podcasts) { p in
+                        let isOn = selected.contains(p.feedURL)
                         HStack(spacing: 12) {
+                            if selecting {
+                                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(isOn ? Theme.accent : Color.white.opacity(0.35))
+                            }
                             Artwork(url: p.artworkURL, size: 52, radius: 8)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.title).font(.subheadline.weight(.bold)).lineLimit(2)
@@ -180,21 +200,83 @@ struct AdminView: View {
                                     .lineLimit(1)
                             }
                             Spacer()
-                            Button {
-                                toRemove = p
-                            } label: {
-                                Image(systemName: "trash").foregroundStyle(.red).frame(width: 40, height: 40)
+                            if !selecting {
+                                Button {
+                                    toRemove = p
+                                } label: {
+                                    Image(systemName: "trash").foregroundStyle(.red).frame(width: 40, height: 40)
+                                }
+                                .buttonStyle(PressableStyle())
+                                .accessibilityLabel("Ta bort \(p.title)")
                             }
-                            .buttonStyle(PressableStyle())
-                            .accessibilityLabel("Ta bort \(p.title)")
                         }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            guard selecting else { return }
+                            if isOn { selected.remove(p.feedURL) } else { selected.insert(p.feedURL) }
+                        }
+                        .accessibilityAddTraits(selecting && isOn ? .isSelected : [])
                     }
                 } header: {
-                    Text("Poddar i Athena – alla användare ser dessa")
+                    HStack {
+                        Text("Poddar i Athena (\(catalog.podcasts.count))")
+                        Spacer()
+                        if !catalog.podcasts.isEmpty {
+                            Button(selecting ? "Avbryt" : "Välj flera") {
+                                withAnimation(.easeInOut(duration: 0.2)) { selecting.toggle(); selected.removeAll() }
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                            .textCase(nil)
+                        }
+                    }
+                } footer: {
+                    Text("Alla användare ser poddarna här. Tryck på ”Välj flera” för att ta bort många på en gång.")
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
+            .safeAreaInset(edge: .bottom) {
+                if selecting && !selected.isEmpty {
+                    Button {
+                        confirmBulk = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            if removing { ProgressView().tint(.white) } else { Image(systemName: "trash") }
+                            Text(removing ? "Tar bort…" : "Ta bort \(selected.count) \(selected.count == 1 ? "podd" : "poddar")")
+                        }
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(PressableStyle())
+                    .disabled(removing)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .confirmationDialog("Ta bort \(selected.count) \(selected.count == 1 ? "podd" : "poddar") från Athena?",
+                                isPresented: $confirmBulk, titleVisibility: .visible) {
+                Button("Ta bort \(selected.count)", role: .destructive) {
+                    let pods = catalog.podcasts.filter { selected.contains($0.feedURL) }
+                    removing = true
+                    Task {
+                        do {
+                            try await catalog.removeMany(pods, library: library)
+                            selected.removeAll()
+                            selecting = false
+                        } catch {
+                            message = "Kunde inte ta bort alla: \(error.localizedDescription)"
+                        }
+                        removing = false
+                    }
+                }
+            } message: {
+                Text("Poddarna försvinner för alla användare. Det går inte att ångra.")
+            }
             .navigationTitle("Adminpanel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

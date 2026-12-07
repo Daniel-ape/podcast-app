@@ -5,6 +5,9 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.IosShare
@@ -366,6 +369,10 @@ fun AdminScreen() {
     val catalog = WaveApp.catalog
     val scope = rememberCoroutineScope()
     var remove by remember { mutableStateOf<com.danielape.wave.Podcast?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    val selected = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var confirmBulk by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var importMessage by remember { mutableStateOf<String?>(null) }
@@ -411,7 +418,8 @@ fun AdminScreen() {
         return
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             BackBar("Admin") {
                 SmallCircleIcon(Icons.Rounded.Logout, "Logga ut") { catalog.logout(); Nav.pop(); WaveApp.toast("Utloggad") }
@@ -464,25 +472,98 @@ fun AdminScreen() {
                 color = W.secondary, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
         }
         item {
-            Text("Poddar i Athena – alla användare ser dessa", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Poddar i Athena (${catalog.podcasts.size})", color = W.secondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                if (catalog.podcasts.isNotEmpty()) {
+                    Text(if (selecting) "Avbryt" else "Välj flera", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
+                            .clickable { selecting = !selecting; selected.clear() }.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+            }
         }
         if (catalog.podcasts.isEmpty()) {
             item { EmptyState(Icons.Rounded.Podcasts, "Inga poddar än", "Tryck på ”Lägg till podd”.") }
         }
+        if (selecting && catalog.podcasts.isNotEmpty()) {
+            item {
+                val all = selected.size == catalog.podcasts.size
+                Text(if (all) "Avmarkera alla" else "Välj alla ${catalog.podcasts.size}", color = W.accent, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        if (all) selected.clear() else { selected.clear(); selected.addAll(catalog.podcasts.map { it.feedUrl }) }
+                    }.padding(horizontal = 20.dp, vertical = 12.dp))
+            }
+        }
         items(catalog.podcasts.toList(), key = { it.feedUrl }) { p ->
+            val isOn = p.feedUrl in selected
             Row(
-                Modifier.fillMaxWidth().clickable { Nav.push(Route.Pod(p)) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().clickable {
+                    if (selecting) { if (isOn) selected.remove(p.feedUrl) else selected.add(p.feedUrl) } else Nav.push(Route.Pod(p))
+                }.padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (selecting) {
+                    Icon(if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, if (isOn) "Vald" else "Inte vald",
+                        tint = if (isOn) W.accent else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
+                }
                 Artwork(p.artworkUrl, 52.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(p.author, color = W.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                SmallCircleIcon(Icons.Rounded.Delete, "Ta bort", tint = W.accent) { remove = p }
+                if (!selecting) SmallCircleIcon(Icons.Rounded.Delete, "Ta bort", tint = W.accent) { remove = p }
             }
         }
+    }
+
+    androidx.compose.animation.AnimatedVisibility(
+        visible = selecting && selected.isNotEmpty(),
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+    ) {
+        Row(
+            Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().height(52.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(Color(0xFFD9443B))
+                .clickable(enabled = !removing) { confirmBulk = true },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (removing) androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            else Icon(Icons.Rounded.Delete, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (removing) "Tar bort…" else "Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"}",
+                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+    }
+    }
+
+    if (confirmBulk) {
+        AlertDialog(
+            onDismissRequest = { confirmBulk = false },
+            containerColor = W.card2,
+            title = { Text("Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"} från Athena?") },
+            text = { Text("Poddarna försvinner för alla användare. Det går inte att ångra.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBulk = false
+                    val pods = catalog.podcasts.filter { it.feedUrl in selected }
+                    removing = true
+                    scope.launch {
+                        try {
+                            catalog.removeMany(pods)
+                            WaveApp.toast("${pods.size} poddar togs bort")
+                            selected.clear(); selecting = false
+                        } catch (e: Exception) {
+                            WaveApp.toast(e.message ?: "Kunde inte ta bort alla")
+                        } finally {
+                            removing = false
+                        }
+                    }
+                }) { Text("Ta bort", color = Color(0xFFFF6B60)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmBulk = false }) { Text("Avbryt", color = Color.White) } },
+        )
     }
 
     importMessage?.let { m ->

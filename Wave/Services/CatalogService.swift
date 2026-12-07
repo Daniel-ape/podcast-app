@@ -269,6 +269,24 @@ final class CatalogService: ObservableObject {
         library.syncWithCatalog(podcasts)
     }
 
+    /// Admin: tar bort många poddar på en gång (50 per anrop till servern)
+    func removeMany(_ ps: [Podcast], library: Library) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let ids = ps.compactMap(\.catalogID)
+        var index = 0
+        while index < ids.count {
+            let chunk = ids[index..<min(index + 50, ids.count)]
+            index += chunk.count
+            let list = chunk.map { "\"\($0)\"" }.joined(separator: ",")
+            let encoded = "(\(list))".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+            _ = try await request("/rest/v1/podcasts?id=in.\(encoded)", method: "DELETE", token: token)
+            let gone = Set(chunk)
+            podcasts.removeAll { $0.catalogID.map(gone.contains) ?? false }
+        }
+        saveCache()
+        library.syncWithCatalog(podcasts)
+    }
+
     // MARK: Nyckelring (inloggningen sparas säkert)
 
     private enum Keychain {

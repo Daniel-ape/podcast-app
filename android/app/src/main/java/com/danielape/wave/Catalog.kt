@@ -249,4 +249,20 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         saveCache()
         library.syncWithCatalog(podcasts.toList())
     }
+
+    /** Admin: tar bort många poddar på en gång (50 per anrop till servern) */
+    suspend fun removeMany(ps: List<Podcast>) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val ids = ps.mapNotNull { p -> p.catalogId ?: podcasts.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId }
+        for (chunk in ids.chunked(50)) {
+            val list = chunk.joinToString(",") { "\"$it\"" }
+            request("/rest/v1/podcasts?id=in." + URLEncoder.encode("($list)", "UTF-8"), "DELETE", token = token)
+            val gone = chunk.toSet()
+            podcasts.removeAll { it.catalogId in gone }
+        }
+        val feeds = ps.map { it.feedUrl }.toSet()
+        podcasts.removeAll { it.feedUrl in feeds }
+        saveCache()
+        library.syncWithCatalog(podcasts.toList())
+    }
 }
