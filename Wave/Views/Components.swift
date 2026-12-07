@@ -361,10 +361,11 @@ struct TabEntrance: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
+        // Bakgrunden står still i hela skärmen, bara innehållet tonar in.
+        // (Förut flyttades och krympte allt, och då syntes svarta ränder upptill och nertill.)
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 12)
-            .scaleEffect(shown ? 1 : 0.985, anchor: .top)
+            .background(ScreenBackground().ignoresSafeArea())
             .onChange(of: active) { _, now in
                 guard now, !reduceMotion else { return }
                 var t = Transaction()
