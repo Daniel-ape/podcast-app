@@ -170,7 +170,7 @@ struct HomeView: View {
             .podcastDestinations()
             .task { await library.refreshAll() }
             .onReceive(NotificationCenter.default.publisher(for: Shot.openSettings)) { _ in showSettings = true }
-            .sheet(isPresented: $showSettings) {
+            .fullScreenCover(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(library)
                     .environmentObject(player)
