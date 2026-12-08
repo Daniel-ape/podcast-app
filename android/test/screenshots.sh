@@ -304,6 +304,7 @@ sleep 3
 # --- Språk: byt till engelska och finska och ta bilder, byt sedan tillbaka ---
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 8
 adb shell input tap 985 150; sleep 3
+adb shell input swipe 540 1800 540 900 300; sleep 2
 tap "English"; sleep 2
 shot 40-sprak-installningar-en 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -312,10 +313,12 @@ tap "Podcasts" last; sleep 2
 shot 42-sprak-podcast-en 2
 tap "Home" last; sleep 2
 adb shell input tap 985 150; sleep 3
+adb shell input swipe 540 1800 540 900 300; sleep 2
 tap "Suomi"; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 shot 43-sprak-hem-fi 2
 adb shell input tap 985 150; sleep 3
+adb shell input swipe 540 1800 540 900 300; sleep 2
 tap "Svenska"; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
