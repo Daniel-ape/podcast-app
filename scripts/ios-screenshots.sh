@@ -43,6 +43,7 @@ shot explore 15
 shot explore2 12
 shot library 15
 shot books 12
+shot podcast 25
 shot queue 15
 shot playing 25
 shot player 25

@@ -29,6 +29,7 @@ struct RootView: View {
     @State private var tab: AppTab = .home
     @State private var showPlayer = false
     @State private var showAdminShot = false
+    @State private var shotPodcast: Podcast?
     @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
@@ -82,6 +83,11 @@ struct RootView: View {
                 await NewEpisodes.requestPermission()
                 NewEpisodes.schedule()
             }
+        }
+        .fullScreenCover(item: $shotPodcast) { p in
+            NavigationStack { PodcastView(podcast: p).podcastDestinations() }
+                .environmentObject(library).environmentObject(player).environmentObject(catalog)
+                .preferredColorScheme(.dark)
         }
         .fullScreenCover(isPresented: Binding(get: { !onboarded && splashDone }, set: { if !$0 { onboarded = true } })) {
             OnboardingView {
@@ -152,6 +158,8 @@ extension RootView {
             NotificationCenter.default.post(name: Shot.openSettings, object: nil)
         case "admin", "adminselect":
             showAdminShot = true
+        case "podcast":
+            shotPodcast = library.subscriptions.first
         default: break
         }
     }
