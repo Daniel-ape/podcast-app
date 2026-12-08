@@ -178,7 +178,7 @@ final class ImageCache: @unchecked Sendable {
         var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("//") { s = "https:" + s }
         guard let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-              let url = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=webp&q=75"),
+              let url = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=78"),
               let result = try? await session.data(from: url),
               (result.1 as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
               result.0.count > 200 else { return }
@@ -205,7 +205,7 @@ final class ImageCache: @unchecked Sendable {
         // 3. Förminskad kopia, 4. originalet
         var candidates: [URL] = []
         if let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-           let small = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=webp&q=75") {
+           let small = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=78") {
             candidates.append(small)
         }
         candidates.append(original)

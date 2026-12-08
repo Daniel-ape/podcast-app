@@ -165,7 +165,7 @@ fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
 
 fun smallArtworkUrl(url: String, bucket: Int): String {
     val u = url.trim().let { if (it.startsWith("//")) "https:$it" else it }
-    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=webp&q=75"
+    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=jpg&q=78"
 }
 
 /** Suddig och mörkad omslagsbild som bakgrund */
