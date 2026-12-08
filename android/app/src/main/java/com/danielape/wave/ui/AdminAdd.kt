@@ -72,7 +72,7 @@ fun AdminAddScreen() {
                 author = full?.author?.ifBlank { p.author } ?: p.author,
                 artworkUrl = p.artworkUrl ?: full?.artworkUrl,
                 category = genre ?: full?.category ?: p.category,
-                kind = if (asBook || (full ?: p).isAudiobook) "audiobook" else "podcast",
+                kind = if (asBook) "audiobook" else "podcast", // det admin valde gäller alltid
             )
             catalog.add(merged)
             WaveApp.toast("${merged.title} är tillagd")

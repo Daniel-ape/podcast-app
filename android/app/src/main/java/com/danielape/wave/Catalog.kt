@@ -400,7 +400,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         for (chunk in todo.chunked(4)) {
             val fetched = kotlinx.coroutines.coroutineScope {
                 chunk.map { (title, feed) ->
-                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull()?.let { if (asBook) it.copy(kind = "audiobook") else it } }
+                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull()?.copy(kind = if (asBook) "audiobook" else "podcast") }
                 }.map { it.await() }
             }
             for ((title, pod) in fetched) {

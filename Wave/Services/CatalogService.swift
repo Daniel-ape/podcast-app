@@ -474,7 +474,8 @@ final class CatalogService: ObservableObject {
             }
             for (title, pod) in fetched {
                 if var pod {
-                    if asBook { pod.kind = "audiobook" }
+                    // Det admin valde (Podcast eller Ljudböcker) gäller alltid, inte appens gissning
+                    pod.kind = asBook ? "audiobook" : "podcast"
                     do {
                         if !contains(pod.feedURL) { try await add(pod) }
                         result.added += 1

@@ -1168,7 +1168,8 @@ struct AdminAddView: View {
         adding = p.feedURL
         defer { adding = nil }
         var p = p
-        if asBook { p.kind = "audiobook" }
+        // Det admin valde (Podd eller Ljudbok) gäller alltid, inte appens gissning
+        p.kind = asBook ? "audiobook" : "podcast"
         do {
             try await catalog.add(p)
         } catch {
