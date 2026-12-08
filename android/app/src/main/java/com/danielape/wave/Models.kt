@@ -28,16 +28,18 @@ data class Podcast(
     val hidden: Boolean = false,
     /** När den lades till i Athena (från databasen) */
     val createdAt: String? = null,
+    /** Språk som admin har valt ("sv", "fi", "en"); null = appen gissar */
+    val language: String? = null,
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
     /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
-    val languageCode: String get() = LanguageGuess.guess(title + " " + (summary ?: "") + " " + author)
+    val languageCode: String get() = language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author)
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("feedUrl", feedUrl); put("title", title); put("author", author)
         putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
         putOpt("category", category); putOpt("catalogId", catalogId)
-        put("featured", featured); put("kind", kind); put("hidden", hidden); putOpt("createdAt", createdAt)
+        put("featured", featured); put("kind", kind); put("hidden", hidden); putOpt("createdAt", createdAt); putOpt("language", language)
     }
 
     companion object {
@@ -53,6 +55,7 @@ data class Podcast(
             kind = o.optString("kind", "podcast").ifEmpty { "podcast" },
             hidden = o.optBoolean("hidden", false),
             createdAt = o.optStr("createdAt"),
+            language = o.optStr("language"),
         )
     }
 }

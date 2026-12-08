@@ -32,6 +32,7 @@ final class CatalogService: ObservableObject {
         let featured: Bool?
         let kind: String?
         let hidden: Bool?
+        let language: String?
     }
 
     /// Meddelande som admin visar för alla överst på Hem
@@ -111,7 +112,7 @@ final class CatalogService: ObservableObject {
     private func toPodcast(_ r: Row) -> Podcast {
         Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
                 summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind,
-                hidden: r.hidden, createdAt: r.created_at)
+                hidden: r.hidden, createdAt: r.created_at, language: r.language)
     }
 
     var featured: [Podcast] { podcasts.filter { $0.featured == true } }
@@ -119,6 +120,9 @@ final class CatalogService: ObservableObject {
     /// Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än
     private func explain(_ error: Error) -> Error {
         let m = error.localizedDescription
+        if m.contains("language") {
+            return APIError(status: 0, message: "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).")
+        }
         if m.contains("hidden") || m.contains("admin_set_order") {
             return APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
         }
@@ -163,12 +167,16 @@ final class CatalogService: ObservableObject {
         if let f = p.featured { fields["featured"] = f }
         if let k = p.kind { fields["kind"] = k }
         if let h = p.hidden { fields["hidden"] = h }
+        // Språk: skickas när admin har valt ett, eller tagit bort ett tidigare val ("auto")
+        if let l = p.language { fields["language"] = l == "auto" ? NSNull() : l }
         let body = try JSONSerialization.data(withJSONObject: fields)
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
         do {
             _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "PATCH", body: body, token: token)
         } catch { throw explain(error) }
-        if let i = all.firstIndex(where: { $0.feedURL == p.feedURL }) { all[i] = p }
+        var saved = p
+        if saved.language == "auto" { saved.language = nil }
+        if let i = all.firstIndex(where: { $0.feedURL == p.feedURL }) { all[i] = saved }
         saveCache()
     }
 

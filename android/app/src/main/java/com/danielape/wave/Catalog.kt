@@ -84,6 +84,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         kind = o.optStr("kind") ?: "podcast",
         hidden = o.optBoolean("hidden", false),
         createdAt = o.optStr("created_at"),
+        language = o.optStr("language"),
     )
 
     val featured: List<Podcast> get() = podcasts.filter { it.featured }
@@ -161,6 +162,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Felmeddelande som säger vad som saknas om databasen inte är uppdaterad än */
     private fun explain(e: Exception): Exception {
         val m = e.message ?: ""
+        if (m.contains("language")) return Exception("Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).")
         if (m.contains("hidden") || m.contains("admin_set_order")) return Exception("Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
         if (m.contains("kind")) return Exception("Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
         val keys = listOf("featured", "announcement", "admin_list", "admin_add", "admin_remove", "schema cache", "Could not find")
@@ -195,6 +197,8 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             // Skicka bara med typen när det gäller en ljudbok, så det fungerar även innan ljudbocker.sql körts
             .apply { if (p.isAudiobook || all.firstOrNull { it.feedUrl == p.feedUrl }?.isAudiobook == true) put("kind", p.kind) }
             .apply { if (p.hidden || all.firstOrNull { it.feedUrl == p.feedUrl }?.hidden == true) put("hidden", p.hidden) }
+            // Språk: skickas när admin har valt ett, eller tagit bort ett tidigare val
+            .apply { if (p.language != all.firstOrNull { it.feedUrl == p.feedUrl }?.language) put("language", p.language ?: JSONObject.NULL) }
             .toString()
         try {
             request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "PATCH", body, token)

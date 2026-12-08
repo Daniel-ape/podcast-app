@@ -59,6 +59,7 @@ fun AdminScreen() {
     var broken by remember { mutableStateOf<List<Podcast>>(emptyList()) }
     var bulkOpen by remember { mutableStateOf(false) }
     var catOpen by remember { mutableStateOf(false) }
+    var langOpen by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     fun bulk(text: String, change: (Podcast) -> Podcast) {
         val list = catalog.all.filter { it.feedUrl in selected }
@@ -392,8 +393,14 @@ fun AdminScreen() {
                         DropdownMenuItem(text = { Text("Byt kategori…") }, onClick = { bulkOpen = false; catOpen = true })
                         if (books) DropdownMenuItem(text = { Text("Flytta till Podcast") }, onClick = { bulkOpen = false; bulk("Flyttade till Podcast") { it.copy(kind = "podcast") } })
                         else DropdownMenuItem(text = { Text("Flytta till Ljudböcker") }, onClick = { bulkOpen = false; bulk("Flyttade till Ljudböcker") { it.copy(kind = "audiobook") } })
+                        DropdownMenuItem(text = { Text("Byt språk…") }, onClick = { bulkOpen = false; langOpen = true })
                         DropdownMenuItem(text = { Text("Dölj") }, onClick = { bulkOpen = false; bulk("Dolda") { it.copy(hidden = true) } })
                         DropdownMenuItem(text = { Text("Visa igen") }, onClick = { bulkOpen = false; bulk("Visas igen") { it.copy(hidden = false) } })
+                    }
+                    DropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }, containerColor = W.card2) {
+                        listOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English", null to "Gissa själv").forEach { (code, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { langOpen = false; bulk("Språk") { it.copy(language = code) } })
+                        }
                     }
                     DropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }, containerColor = W.card2) {
                         CategoryChoices.forEach { c ->
@@ -556,6 +563,7 @@ fun AdminEditScreen(original: Podcast) {
     var featured by remember { mutableStateOf(original.featured) }
     var book by remember { mutableStateOf(original.isAudiobook) }
     var hidden by remember { mutableStateOf(original.hidden) }
+    var language by remember { mutableStateOf(original.language) }
     var fetchingArt by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -563,7 +571,7 @@ fun AdminEditScreen(original: Podcast) {
     var catOpen by remember { mutableStateOf(false) }
 
     val changed = title != original.title || author != original.author || artwork != (original.artworkUrl ?: "") ||
-        featured != original.featured || book != original.isAudiobook || hidden != original.hidden || category != (Categories.name(original.category) ?: "")
+        featured != original.featured || book != original.isAudiobook || hidden != original.hidden || language != original.language || category != (Categories.name(original.category) ?: "")
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item {
@@ -576,7 +584,7 @@ fun AdminEditScreen(original: Podcast) {
                             try {
                                 catalog.update(original.copy(title = title.trim(), author = author.trim(),
                                     category = category.ifBlank { null }, artworkUrl = artwork.trim().ifBlank { null }, featured = featured,
-                                    kind = if (book) "audiobook" else "podcast", hidden = hidden))
+                                    kind = if (book) "audiobook" else "podcast", hidden = hidden, language = language))
                                 WaveApp.toast("Sparat")
                                 Nav.pop()
                             } catch (e: Exception) {
@@ -670,6 +678,24 @@ fun AdminEditScreen(original: Podcast) {
                 }
                 Switch(checked = book, onCheckedChange = { book = it },
                     colors = SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White))
+            }
+        }
+        item {
+            // Språk: visas som SV, FI eller EN på omslagen
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(12.dp)) {
+                Text("Språk", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(W.card2).padding(3.dp)) {
+                    val guess = com.danielape.wave.LanguageGuess.guess(original.title + " " + (original.summary ?: "") + " " + original.author)
+                    listOf(null to "Gissa (${guess.uppercase()})", "sv" to "SV", "fi" to "FI", "en" to "EN").forEach { (code, label) ->
+                        val on = language == code
+                        Box(
+                            Modifier.weight(if (code == null) 1.6f else 1f).height(34.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (on) W.accent else Color.Transparent).clickable { language = code },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) W.bg else Color.White) }
+                    }
+                }
             }
         }
         item {

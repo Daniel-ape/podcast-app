@@ -19,12 +19,14 @@ struct Podcast: Codable, Identifiable, Hashable {
     var hidden: Bool? = nil
     /// När den lades till i Athena (från databasen)
     var createdAt: String? = nil
+    /// Språk som admin har valt ("sv", "fi", "en"); nil = appen gissar
+    var language: String? = nil
 
     var isAudiobook: Bool { kind == "audiobook" }
     var isHidden: Bool { hidden == true }
 
     /// Språket gissat från titel och beskrivning: "sv", "fi" eller "en"
-    var languageCode: String { LanguageGuess.guess(title + " " + (summary ?? "") + " " + author) }
+    var languageCode: String { language ?? LanguageGuess.guess(title + " " + (summary ?? "") + " " + author) }
 }
 
 struct Episode: Codable, Identifiable, Hashable {

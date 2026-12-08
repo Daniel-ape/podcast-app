@@ -170,6 +170,12 @@ struct AdminView: View {
             } else {
                 Button { bulk("Flyttade till Ljudböcker") { $0.kind = "audiobook" } } label: { Label("Flytta till Ljudböcker", systemImage: "book") }
             }
+            Menu {
+                Button { bulk("Språk") { $0.language = "sv" } } label: { Text(verbatim: "Svenska") }
+                Button { bulk("Språk") { $0.language = "fi" } } label: { Text(verbatim: "Suomi") }
+                Button { bulk("Språk") { $0.language = "en" } } label: { Text(verbatim: "English") }
+                Button("Gissa själv") { bulk("Språk") { $0.language = "auto" } }
+            } label: { Label("Byt språk", systemImage: "globe") }
             Button { bulk("Dolda") { $0.hidden = true } } label: { Label("Dölj", systemImage: "eye.slash") }
             Button { bulk("Visas igen") { $0.hidden = false } } label: { Label("Visa igen", systemImage: "eye") }
         } label: {
@@ -691,6 +697,17 @@ struct AdminEditView: View {
                     }
                     .tint(Theme.accent)
                 } footer: { Text("Ljudböcker visas under fliken Ljudböcker i stället för bland poddarna.") }
+                .listRowBackground(Theme.card)
+                Section {
+                    Picker(selection: Binding(get: { p.language ?? "auto" }, set: { p.language = $0 })) {
+                        Text("Gissa själv (\(LanguageGuess.guess(p.title + " " + (p.summary ?? "") + " " + p.author).uppercased()))").tag("auto")
+                        Text(verbatim: "Svenska").tag("sv")
+                        Text(verbatim: "Suomi").tag("fi")
+                        Text(verbatim: "English").tag("en")
+                    } label: {
+                        Label("Språk", systemImage: "globe")
+                    }
+                } footer: { Text("Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer.") }
                 .listRowBackground(Theme.card)
                 Section {
                     Toggle(isOn: Binding(get: { p.isHidden }, set: { p.hidden = $0 })) {

@@ -295,7 +295,6 @@ enum I18n {
         "Letar efter ljudböcker: # av # poddar…": "Etsitään äänikirjoja: # / # podcastia…",
         "Letar…": "Etsitään…",
         "Livsåskådning": "Elämänkatsomus",
-        "Ljudbok": "Äänikirja",
         "Ljudböcker": "Äänikirjat",
         "Ljudböcker i Athena": "Äänikirjat Athenassa",
         "Ljudböcker kommer snart": "Äänikirjat tulossa pian",
@@ -526,7 +525,6 @@ enum I18n {
         "Återställa appen?": "Palautetaanko sovellus?",
         "• Hem visar nya avsnitt från poddarna du följer, det du har börjat lyssna på och vad som är populärt i Athena.\n• Podcast och Ljudböcker har sök, utvalda, topplistor, det senaste och kategorier.\n• Bibliotek samlar din kö, sparade avsnitt, nedladdningar och historik.\n• Spelaren har hastighet, sovtimer, hoppa fram och tillbaka, kö och delning.\n• Ladda ner avsnitt och lyssna utan internet.\n• Exportera poddarna du följer som en OPML-fil och ta med dem till en annan app.": "• Koti näyttää seuraamiesi podcastien uudet jaksot, sen mitä olet alkanut kuunnella ja mikä on suosittua Athenassa.\n• Podcastit ja Äänikirjat sisältävät haun, suositellut, listat, uusimmat ja kategoriat.\n• Kirjasto kokoaa jonosi, tallennetut jaksot, lataukset ja historian.\n• Soittimessa on nopeus, uniajastin, hypyt eteen ja taakse, jono ja jakaminen.\n• Lataa jaksoja ja kuuntele ilman internetiä.\n• Vie seuraamasi podcastit OPML-tiedostona ja ota ne mukaan toiseen sovellukseen.",
         "Inget konto behövs": "Tiliä ei tarvita",
-        "Språk": "Kieli",
         "Appens språk": "Sovelluksen kieli",
         "Svenska": "Svenska",
         "Suomi": "Suomi",
@@ -537,6 +535,13 @@ enum I18n {
         "Ljudbok barn": "Ljudbok barn",
         "Spela från början": "Toista alusta",
         "Kvar": "Jäljellä",
+        "Gissa själv": "Arvaa itse",
+        "Byt språk": "Vaihda kieli",
+        "Byt språk…": "Vaihda kieli…",
+        "Språk": "Kieli",
+        "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer.": "Näkyy kansikuvissa merkinnällä SV, FI tai EN. Jos et valitse, sovellus arvaa otsikosta ja kuvauksesta.",
+        "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).": "Tietokanta täytyy päivittää kieliä varten: suorita tiedosto supabase/sprak.sql Supabasessa (SQL Editor → Run).",
+        "Ljudbok": "Äänikirja",
     ]
 
     static let en: [String: String] = [
@@ -784,7 +789,6 @@ enum I18n {
         "Letar efter ljudböcker: # av # poddar…": "Looking for audiobooks: # of # podcasts…",
         "Letar…": "Searching…",
         "Livsåskådning": "Religion & spirituality",
-        "Ljudbok": "Audiobook",
         "Ljudböcker": "Audiobooks",
         "Ljudböcker i Athena": "Audiobooks in Athena",
         "Ljudböcker kommer snart": "Audiobooks coming soon",
@@ -1015,7 +1019,6 @@ enum I18n {
         "Återställa appen?": "Reset the app?",
         "• Hem visar nya avsnitt från poddarna du följer, det du har börjat lyssna på och vad som är populärt i Athena.\n• Podcast och Ljudböcker har sök, utvalda, topplistor, det senaste och kategorier.\n• Bibliotek samlar din kö, sparade avsnitt, nedladdningar och historik.\n• Spelaren har hastighet, sovtimer, hoppa fram och tillbaka, kö och delning.\n• Ladda ner avsnitt och lyssna utan internet.\n• Exportera poddarna du följer som en OPML-fil och ta med dem till en annan app.": "• Home shows new episodes from the podcasts you follow, what you've started listening to and what's popular in Athena.\n• Podcasts and Audiobooks have search, featured, charts, the latest and categories.\n• Library gathers your queue, saved episodes, downloads and history.\n• The player has speed, sleep timer, skip forward and back, queue and sharing.\n• Download episodes and listen without internet.\n• Export the podcasts you follow as an OPML file and take them to another app.",
         "Inget konto behövs": "No account needed",
-        "Språk": "Language",
         "Appens språk": "App language",
         "Svenska": "Svenska",
         "Suomi": "Suomi",
@@ -1026,6 +1029,13 @@ enum I18n {
         "Ljudbok barn": "Ljudbok barn",
         "Spela från början": "Play from the start",
         "Kvar": "Left",
+        "Gissa själv": "Auto-detect",
+        "Byt språk": "Change language",
+        "Byt språk…": "Change language…",
+        "Språk": "Language",
+        "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer.": "Shown as SV, FI or EN on the covers. If you don't choose, the app guesses from the title and description.",
+        "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).": "The database needs an update for languages: run the file supabase/sprak.sql in Supabase (SQL Editor → Run).",
+        "Ljudbok": "Audiobook",
     ]
 }
 
