@@ -253,7 +253,7 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.bold))
+            Tx(title).font(.title3.weight(.bold))
             Spacer()
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
@@ -277,8 +277,8 @@ struct EmptyState: View {
             Image(systemName: icon)
                 .font(.system(size: 42, weight: .medium))
                 .foregroundStyle(Theme.accent)
-            Text(title).font(.title3.weight(.bold))
-            Text(text)
+            Tx(title).font(.title3.weight(.bold))
+            Tx(text)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -637,7 +637,7 @@ struct ExpandableText: View {
     @State private var expanded = false
 
     var body: some View {
-        Text(text)
+        Tx(text)
             .font(.subheadline)
             .foregroundStyle(Theme.secondary)
             .lineLimit(expanded ? nil : 3)

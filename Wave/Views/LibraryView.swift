@@ -123,7 +123,7 @@ private struct LibraryMenuRow: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Theme.accent)
                     .frame(width: 26)
-                Text(title).font(.body).foregroundStyle(.white)
+                Tx(title).font(.body).foregroundStyle(.white)
                 Spacer()
                 if let count, count > 0 {
                     Text("\(count)").font(.subheadline).foregroundStyle(Theme.secondary)
@@ -182,7 +182,7 @@ struct LibraryPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(.system(size: 28, weight: .heavy))
+                    Tx(title).font(.system(size: 28, weight: .heavy))
                     Spacer()
                     if route == .history && !library.history.isEmpty {
                         Button("Rensa") { library.clearHistoryList() }

@@ -54,7 +54,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -246,6 +245,20 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     com.danielape.wave.NewEpisodes.schedule(ctx)
                     if (!granted) WaveApp.toast("Tillåt notiser för Athena i telefonens inställningar")
                 }
+                Group("Språk") {
+                    Row(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(W.card2).padding(3.dp)) {
+                        listOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English").forEach { (code, label) ->
+                            val on = I18n.lang == code
+                            Box(
+                                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(9.dp))
+                                    .background(if (on) W.accent else Color.Transparent).clickable { I18n.set(code) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(label, fontWeight = FontWeight.SemiBold, color = if (on) W.bg else Color.White) }
+                        }
+                    }
+                }
+            }
+            item {
                 Group("Notiser") {
                     ToggleRow("Nya avsnitt", "Säger till när poddar och ljudböcker du följer får nya avsnitt", prefs.notifyNew) { on ->
                         if (on && !com.danielape.wave.NewEpisodes.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {

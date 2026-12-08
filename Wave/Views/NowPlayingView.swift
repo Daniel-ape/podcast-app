@@ -186,7 +186,7 @@ struct NowPlayingView: View {
                     } label: {
                         BottomItem(title: "Sovtimer", active: sleepActive) {
                             if let label = sleepShort {
-                                Text(label).font(.subheadline.weight(.heavy))
+                                Tx(label).font(.subheadline.weight(.heavy))
                             } else {
                                 Image(systemName: "moon.zzz").font(.headline)
                             }
@@ -273,7 +273,7 @@ private struct BottomItem<Value: View>: View {
                 .frame(width: 46, height: 46)
                 .foregroundStyle(active ? Theme.accent : Color.white)
                 .glassCircle(active: active)
-            Text(title)
+            Tx(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(active ? Theme.accent : Color.white.opacity(0.75))
                 .lineLimit(1)

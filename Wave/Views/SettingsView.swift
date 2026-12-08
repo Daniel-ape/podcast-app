@@ -80,6 +80,7 @@ struct AppSettingsView: View {
     @AppStorage("autoDownload") private var autoDownload = false
     @AppStorage("deleteAfterPlay") private var deleteAfterPlay = false
     @AppStorage("notifyNew") private var notifyNew = true
+    @AppStorage("lang") private var lang = "sv"
 
     @State private var showLogin = false
     @State private var showAdmin = false
@@ -168,6 +169,16 @@ struct AppSettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    Picker("Språk", selection: $lang) {
+                        Text(verbatim: "Svenska").tag("sv")
+                        Text(verbatim: "Suomi").tag("fi")
+                        Text(verbatim: "English").tag("en")
+                    }
+                    .pickerStyle(.segmented)
+                } header: { Text("Språk") }
                 .listRowBackground(Theme.card)
 
                 Section {
@@ -319,7 +330,7 @@ struct AppSettingsView: View {
         } message: {
             Text("Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra.")
         }
-        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+        .alert(I18n.t(message ?? ""), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK", role: .cancel) {}
         }
     }
@@ -352,8 +363,8 @@ struct AboutView: View {
             }
 
             ForEach(Array(AppInfo.about.enumerated()), id: \.offset) { _, sec in
-                Section(sec.0) {
-                    Text(sec.1).font(.subheadline)
+                Section(I18n.t(sec.0)) {
+                    Tx(sec.1).font(.subheadline)
                 }
                 .listRowBackground(Theme.card)
             }
@@ -405,8 +416,8 @@ struct StatColumn: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(value).font(.headline).foregroundStyle(Theme.accent2).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.caption).foregroundStyle(Theme.secondary)
+            Tx(value).font(.headline).foregroundStyle(Theme.accent2).lineLimit(1).minimumScaleFactor(0.7)
+            Tx(label).font(.caption).foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -418,8 +429,8 @@ struct StatBox: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.caption).foregroundStyle(Theme.secondary)
+            Tx(value).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            Tx(label).font(.caption).foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)

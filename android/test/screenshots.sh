@@ -301,6 +301,24 @@ adb shell cmd overlay disable com.android.internal.systemui.navbar.threebutton |
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
 sleep 3
 
+# --- Språk: byt till engelska och finska och ta bilder, byt sedan tillbaka ---
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.ui.MainActivity >/dev/null; sleep 8
+adb shell input tap 985 150; sleep 3
+tap "English"; sleep 2
+shot 40-sprak-installningar-en 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+shot 41-sprak-hem-en 2
+tap "Podcasts" last; sleep 2
+shot 42-sprak-podcast-en 2
+tap "Home" last; sleep 2
+adb shell input tap 985 150; sleep 3
+tap "Suomi"; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+shot 43-sprak-hem-fi 2
+adb shell input tap 985 150; sleep 3
+tap "Svenska"; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+
 # --- Test av RSS-flöden (olika sorters länkar) ---
 adb shell am force-stop $PKG
 adb logcat -c

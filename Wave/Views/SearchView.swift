@@ -316,7 +316,7 @@ struct CategoryView: View {
         let pods = (books ? catalog.audiobooks : catalog.podcasts).filter { Theme.categoryName($0.category) == name }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(name)
+                Tx(name)
                     .font(.system(size: 28, weight: .heavy))
                     .padding(.horizontal, 16)
                     .padding(.top, 4)

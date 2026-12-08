@@ -140,7 +140,7 @@ private struct MiniFeature: View {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .light))
                 .foregroundStyle(Theme.accent)
-            Text(text)
+            Tx(text)
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -165,7 +165,7 @@ struct PrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Tx(title)
                 .font(.headline)
                 .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity)
@@ -280,7 +280,7 @@ private struct SoonButton: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.headline)
+            Tx(title).font(.headline)
             Text("Kommer snart")
                 .font(.caption2.weight(.bold))
                 .padding(.horizontal, 8)

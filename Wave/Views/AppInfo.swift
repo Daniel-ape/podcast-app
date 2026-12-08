@@ -45,8 +45,8 @@ struct InfoPage: View {
     var body: some View {
         List {
             ForEach(Array(sections.enumerated()), id: \.offset) { _, s in
-                Section(s.0) {
-                    Text(s.1).font(.subheadline).textSelection(.enabled)
+                Section(I18n.t(s.0)) {
+                    Tx(s.1).font(.subheadline).textSelection(.enabled)
                 }
                 .listRowBackground(Theme.card)
             }

@@ -32,7 +32,7 @@ struct AdminLoginView: View {
                         .onSubmit { Task { await login() } }
                 ))
                 if let errorText {
-                    Text(errorText).font(.footnote).foregroundStyle(.red)
+                    Tx(errorText).font(.footnote).foregroundStyle(.red)
                 }
                 Button {
                     Task { await login() }
@@ -491,7 +491,7 @@ struct AdminView: View {
             } message: {
                 Text(foundBooks.prefix(12).map(\.title).joined(separator: "\n") + (foundBooks.count > 12 ? "\n…" : ""))
             }
-            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            .alert(I18n.t(message ?? ""), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -548,7 +548,7 @@ private struct AdminTile: View {
                     .foregroundStyle(gold ? Theme.onAccent : Theme.accent)
                     .frame(width: 34, height: 34)
                     .background(gold ? Color.white.opacity(0.25) : Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text(title)
+                Tx(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(gold ? Theme.onAccent : .white)
                     .lineLimit(1)
@@ -726,7 +726,7 @@ struct AdminEditView: View {
                     }
                 }
             } message: { Text("Podden försvinner för alla användare. Det går inte att ångra.") }
-            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -805,7 +805,7 @@ struct AnnouncementEditor: View {
                 text = catalog.announcement?.message ?? ""
                 active = catalog.announcement?.active ?? true
             }
-            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -824,7 +824,7 @@ struct AnnouncementBanner: View {
                 .foregroundStyle(Theme.onAccent)
                 .frame(width: 32, height: 32)
                 .background(Theme.accent, in: Circle())
-            Text(text)
+            Tx(text)
                 .font(.subheadline)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -904,7 +904,7 @@ struct AdminsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() }.fontWeight(.bold) } }
             .task { await reload() }
-            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) {} }
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) {} }
             .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) { Button("OK", role: .cancel) {} }
         }
     }
@@ -980,7 +980,7 @@ struct AdminAddView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Stäng") { dismiss() } }
             }
-            .alert(errorText ?? "", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+            .alert(I18n.t(errorText ?? ""), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -1230,7 +1230,7 @@ struct AdminOrderView: View {
                 }
             }
             .onAppear { list = books ? catalog.adminAudiobooks : catalog.adminPodcasts }
-            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -1368,7 +1368,7 @@ struct AdminBrokenView: View {
             .confirmationDialog("Ta bort \(list.count) från Athena?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Ta bort", role: .destructive) { run { try await catalog.removeMany(list, library: library) } }
             } message: { Text("De försvinner för alla användare. Det går inte att ångra.") }
-            .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
         }

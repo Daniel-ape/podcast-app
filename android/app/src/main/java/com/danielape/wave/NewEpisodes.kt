@@ -57,7 +57,7 @@ object NewEpisodes {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Nya avsnitt", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    NotificationChannel(CHANNEL, com.danielape.wave.ui.tr("Nya avsnitt"), NotificationManager.IMPORTANCE_DEFAULT).apply {
                         description = "När poddar och ljudböcker du följer får nya avsnitt"
                     },
                 )
@@ -91,8 +91,8 @@ object NewEpisodes {
             val n = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(e.podcastTitle)
-                .setContentText("Nytt avsnitt: ${e.title}")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("Nytt avsnitt: ${e.title}"))
+                .setContentText(com.danielape.wave.ui.tr("Nytt avsnitt: #").replace("#", e.title))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(com.danielape.wave.ui.tr("Nytt avsnitt: #").replace("#", e.title)))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setGroup(CHANNEL)

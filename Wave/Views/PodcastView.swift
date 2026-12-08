@@ -331,7 +331,7 @@ struct FilterChip: View {
 
     var body: some View {
         Button(action: { withAnimation(.easeInOut(duration: 0.2)) { action() } }) {
-            Text(title)
+            Tx(title)
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 15)
                 .frame(height: 36)

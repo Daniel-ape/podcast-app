@@ -155,10 +155,10 @@ class PlaybackService : MediaLibraryService() {
 
         private fun children(parent: String): List<MediaItem> = when {
             parent == ROOT -> listOf(
-                folder(CONTINUE, "Fortsätt lyssna"),
-                folder(LATEST, "Senaste avsnitt"),
-                folder(PODS, "Dina poddar"),
-                folder(BOOKS, "Ljudböcker"),
+                folder(CONTINUE, com.danielape.wave.ui.tr("Fortsätt lyssna")),
+                folder(LATEST, com.danielape.wave.ui.tr("Senaste avsnitt")),
+                folder(PODS, com.danielape.wave.ui.tr("Dina poddar")),
+                folder(BOOKS, com.danielape.wave.ui.tr("Ljudböcker")),
             )
             parent == CONTINUE -> lib.inProgress.take(30).map(::playable)
             parent == LATEST -> lib.latestEpisodes.take(40).map(::playable)

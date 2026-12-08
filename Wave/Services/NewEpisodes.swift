@@ -69,7 +69,7 @@ enum NewEpisodes {
         for e in fresh.sorted(by: { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }).prefix(5) {
             let c = UNMutableNotificationContent()
             c.title = e.podcastTitle
-            c.body = "Nytt avsnitt: \(e.title)"
+            c.body = I18n.t("Nytt avsnitt: #").replacingOccurrences(of: "#", with: e.title)
             c.sound = .default
             c.threadIdentifier = e.podcastFeed
             let r = UNNotificationRequest(identifier: e.id, content: c, trigger: nil)

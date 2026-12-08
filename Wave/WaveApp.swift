@@ -6,8 +6,11 @@ struct WaveApp: App {
     @StateObject private var library: Library
     @StateObject private var player: Player
     @StateObject private var catalog = CatalogService()
+    /// Appens språk (sv, fi, en). Byts det byggs hela appen om på det nya språket.
+    @AppStorage("lang") private var lang = "sv"
 
     init() {
+        I18n.install()
         // Inga rullningslister vid sidan när man scrollar
         UIScrollView.appearance().showsVerticalScrollIndicator = false
         UIScrollView.appearance().showsHorizontalScrollIndicator = false
@@ -24,6 +27,7 @@ struct WaveApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .id(lang)
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
