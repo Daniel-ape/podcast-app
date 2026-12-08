@@ -37,76 +37,155 @@ struct PodcastView: View {
     private var episodes: [Episode] { library.episodesByFeed[podcast.feedURL] ?? [] }
     private var subscribed: Bool { library.isSubscribed(podcast) }
 
+    /// Avsnitt eller Om
+    @State private var tab = 0
+
+    /// Avsnittet som "Spela"-knappen startar: det man har börjat på, annars nästa ospelade
+    private var nextUp: Episode? {
+        let ordered = isBook ? Array(episodes.reversed()) : episodes
+        if let started = ordered.first(where: { library.position(for: $0) > 10 && !library.isPlayed($0) }) { return started }
+        return isBook ? ordered.first(where: { !library.isPlayed($0) }) ?? ordered.first
+                      : ordered.first(where: { !library.isPlayed($0) }) ?? ordered.first
+    }
+
+    private var playLabel: String {
+        guard let e = nextUp else { return "Spela" }
+        if library.position(for: e) > 10 { return "Fortsätt" }
+        if isBook { return episodes.allSatisfy({ !library.isPlayed($0) }) ? "Börja lyssna" : "Spela nästa kapitel" }
+        return e.id == episodes.first?.id ? "Spela senaste" : "Spela nästa"
+    }
+
+    /// Hur ofta podden kommer med nya avsnitt, räknat från de senaste avsnitten
+    private var frequency: String? {
+        let dates = episodes.prefix(10).compactMap(\.pubDate)
+        guard dates.count >= 3, let first = dates.first, let last = dates.last else { return nil }
+        let days = first.timeIntervalSince(last) / 86400 / Double(dates.count - 1)
+        switch days {
+        case ..<2: return "Varje dag"
+        case ..<10: return "Varje vecka"
+        case ..<20: return "Varannan vecka"
+        case ..<45: return "Varje månad"
+        default: return "Ibland"
+        }
+    }
+
+    private var bookProgress: Double {
+        guard isBook, !episodes.isEmpty else { return 0 }
+        return Double(episodes.filter { library.isPlayed($0) }.count) / Double(episodes.count)
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Group {
-                    VStack(spacing: 12) {
-                        Artwork(url: info.artworkURL, size: 200, radius: 14)
-                            .shadow(color: .black.opacity(0.45), radius: 24, x: 0, y: 14)
-                        VStack(spacing: 3) {
-                            Text(info.title)
-                                .font(.title2.weight(.heavy))
+                // Översta delen: omslag, namn, märkningar och knappar på en tonad bakgrund från omslaget
+                VStack(spacing: 14) {
+                    Artwork(url: info.artworkURL, size: 220, radius: 18)
+                        .shadow(color: .black.opacity(0.55), radius: 30, x: 0, y: 18)
+                        .overlay(alignment: .bottomTrailing) { LangBadge(code: info.languageCode).padding(10) }
+                    VStack(spacing: 6) {
+                        KindTag(kind: isBook ? .audiobook : .podcast)
+                        Text(info.title)
+                            .font(.title.weight(.heavy))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(3)
+                        if !info.author.isEmpty {
+                            Text(info.author)
+                                .font(.headline)
+                                .foregroundStyle(Theme.accent)
                                 .multilineTextAlignment(.center)
-                            Text([info.author, Theme.categoryName(info.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.subheadline)
+                        }
+                        Text([I18n.t(Theme.categoryName(info.category) ?? ""),
+                              episodes.isEmpty ? "" : I18n.t("\(episodes.count) \(isBook ? "kapitel" : "avsnitt")"),
+                              I18n.t(frequency ?? "")]
+                                .filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Theme.secondary)
+                    }
+
+                    if isBook && bookProgress > 0 {
+                        VStack(spacing: 4) {
+                            ProgressView(value: bookProgress).tint(Theme.accent)
+                            Text("\(Int((bookProgress * 100).rounded())) % lyssnat")
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(Theme.secondary)
                         }
-                        HStack(spacing: 10) {
-                            if !episodes.isEmpty {
-                                Button {
-                                    if let e = episodes.first(where: { !library.isPlayed($0) }) ?? episodes.first {
-                                        player.play(e)
-                                    }
-                                } label: {
-                                    Label("Spela senaste", systemImage: "play.fill")
-                                        .font(.subheadline.weight(.bold))
-                                        .foregroundStyle(Theme.onAccent)
-                                        .padding(.horizontal, 18)
-                                        .frame(height: 44)
-                                        .background(Theme.accent, in: Capsule())
-                                }
-                                .buttonStyle(PressableStyle())
-                            }
-                            Button {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { library.toggleSubscription(info) }
-                            } label: {
-                                Label(subscribed ? "Följer" : "Följ",
-                                      systemImage: subscribed ? "checkmark" : "plus")
-                                    .font(.subheadline.weight(.bold))
-                                    .padding(.horizontal, 18)
-                                    .frame(height: 44)
-                                    .foregroundStyle(subscribed ? Theme.bg : Color.white)
-                                    .contentTransition(.symbolEffect(.replace))
-                                    .background {
-                                        if subscribed {
-                                            Capsule().fill(Color.white)
-                                        } else {
-                                            Capsule().stroke(Color.white.opacity(0.5), lineWidth: 1.5)
-                                        }
-                                    }
-                            }
-                            .buttonStyle(PressableStyle())
-                        }
+                        .frame(maxWidth: 240)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 60)
-                    .padding(.bottom, 18)
+
+                    HStack(spacing: 12) {
+                        // Följ
+                        Button {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { library.toggleSubscription(info) }
+                        } label: {
+                            Image(systemName: subscribed ? "checkmark" : "plus")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(subscribed ? Theme.bg : .white)
+                                .frame(width: 50, height: 50)
+                                .background(subscribed ? AnyShapeStyle(Color.white) : AnyShapeStyle(.white.opacity(0.14)), in: Circle())
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityLabel(subscribed ? "Följer" : "Följ")
+
+                        // Spela
+                        Button {
+                            if let e = nextUp { player.play(e) }
+                        } label: {
+                            Label(LocalizedStringKey(playLabel), systemImage: "play.fill")
+                                .font(.headline)
+                                .foregroundStyle(Theme.onAccent)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                        .buttonStyle(PressableStyle())
+                        .disabled(episodes.isEmpty)
+                        .opacity(episodes.isEmpty ? 0.5 : 1)
+
+                        // Dela
+                        ShareLink(item: URL(string: info.feedURL) ?? URL(string: "https://daniel-ape.github.io/podcast-app/")!,
+                                  subject: Text(info.title), message: Text(info.title)) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 50, height: 50)
+                                .background(.white.opacity(0.14), in: Circle())
+                        }
+                        .accessibilityLabel("Dela")
+                    }
+                    .padding(.top, 4)
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 70)
+                .padding(.bottom, 20)
                 .frame(maxWidth: .infinity)
                 .background {
                     ZStack {
-                        BlurredArtwork(url: info.artworkURL, blur: 50, brightness: -0.42)
-                        LinearGradient(colors: [.clear, Theme.bg], startPoint: .center, endPoint: .bottom)
+                        BlurredArtwork(url: info.artworkURL, blur: 60, brightness: -0.38)
+                        LinearGradient(colors: [.clear, Theme.bg.opacity(0.6), Theme.bg], startPoint: .top, endPoint: .bottom)
                     }
                 }
 
                 if let s = info.summary, !s.isEmpty {
                     ExpandableText(text: s)
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .padding(.horizontal, 16)
-                        .padding(.top, 4)
                 }
 
+                // Avsnitt eller Om
+                Picker("", selection: $tab) {
+                    Text(isBook ? "Kapitel" : "Avsnitt").tag(0)
+                    Text("Om").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+                .padding(.bottom, 4)
+
+                if tab == 1 {
+                    aboutSection
+                } else {
                 if episodes.isEmpty {
                     if loading {
                         SkeletonRows(count: 5).padding(.top, 12)
@@ -115,7 +194,7 @@ struct PodcastView: View {
                                    text: "Flödet svarade inte. Dra nedåt för att försöka igen.")
                     }
                 } else {
-                    SectionHeader("\(episodes.count) \(isBook ? "kapitel" : "avsnitt")")
+                    Color.clear.frame(height: 10)
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
                         TextField(isBook ? "Sök bland kapitlen" : "Sök bland avsnitten", text: $episodeQuery)
@@ -171,6 +250,7 @@ struct PodcastView: View {
                             .buttonStyle(PressableStyle())
                             .padding(.vertical, 16)
                     }
+                }
                 }
             }
             .padding(.bottom, 20)
@@ -243,6 +323,56 @@ struct PodcastView: View {
                 .accessibilityLabel("Fler val för podden")
             }
         }
+    }
+
+    /// Fliken Om: fakta om podden eller ljudboken
+    @ViewBuilder
+    private var aboutSection: some View {
+        let dates = episodes.compactMap(\.pubDate)
+        let total = episodes.compactMap(\.duration).reduce(0, +)
+        VStack(spacing: 0) {
+            infoRow("Typ", isBook ? "Ljudbok" : "Podcast")
+            if !info.author.isEmpty { infoRow("Upphovsman", info.author, translate: false) }
+            if let c = Theme.categoryName(info.category) { infoRow("Kategori", c) }
+            infoRow("Språk", info.languageCode == "sv" ? "Svenska" : info.languageCode == "fi" ? "Suomi" : "English", translate: false)
+            if !episodes.isEmpty { infoRow(isBook ? "Kapitel" : "Avsnitt", "\(episodes.count)", translate: false) }
+            if total > 0 { infoRow("Total längd", total.shortDuration, translate: false) }
+            if let f = frequency { infoRow("Nya avsnitt", f) }
+            if let newest = dates.max() { infoRow("Senaste", newest.episodeLabel, translate: false) }
+            if let oldest = dates.min() { infoRow("Första", oldest.episodeLabel, translate: false) }
+            if let intro = library.introSkip[podcast.feedURL], intro > 0 { infoRow("Hoppa över intro", "\(intro) s", translate: false) }
+        }
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Flöde (RSS)").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary)
+            Text(verbatim: info.feedURL).font(.footnote).foregroundStyle(.white.opacity(0.8)).textSelection(.enabled).lineLimit(2)
+            Button {
+                UIPasteboard.general.string = info.feedURL
+            } label: {
+                Label("Kopiera adressen", systemImage: "doc.on.doc").font(.footnote.weight(.semibold))
+            }
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
+    private func infoRow(_ label: String, _ value: String, translate: Bool = true) -> some View {
+        HStack {
+            Tx(label).foregroundStyle(Theme.secondary)
+            Spacer()
+            Text(verbatim: translate ? I18n.t(value) : value).fontWeight(.semibold).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 14) }
     }
 
     private func load() async {

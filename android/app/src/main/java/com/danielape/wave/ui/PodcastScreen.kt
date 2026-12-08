@@ -1,5 +1,10 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,6 +108,21 @@ fun PodcastScreen(initial: Podcast) {
     var introDialog by remember { mutableStateOf(false) }
 
     val episodes = lib.episodesByFeed[p.feedUrl] ?: emptyList()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+
+    // Avsnittet som Spela-knappen startar: det man har börjat på, annars nästa ospelade
+    val ordered = if (isBook) episodes.reversed() else episodes
+    val nextUp = ordered.firstOrNull { lib.position(it) > 10 && !lib.isPlayed(it) }
+        ?: ordered.firstOrNull { !lib.isPlayed(it) } ?: ordered.firstOrNull()
+    val playLabel = when {
+        nextUp == null -> "Spela"
+        lib.position(nextUp) > 10 -> "Fortsätt"
+        isBook -> if (episodes.none { lib.isPlayed(it) }) "Börja lyssna" else "Spela nästa kapitel"
+        nextUp.id == episodes.firstOrNull()?.id -> "Spela senaste"
+        else -> "Spela nästa"
+    }
+    val frequency = podcastFrequency(episodes)
+    val bookProgress = if (isBook && episodes.isNotEmpty()) episodes.count { lib.isPlayed(it) }.toFloat() / episodes.size else 0f
 
     LaunchedEffect(p.feedUrl) {
         loading = episodes.isEmpty()
@@ -120,39 +140,89 @@ fun PodcastScreen(initial: Podcast) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
             item {
                 BlurHeader(p.artworkUrl) {
-                    Artwork(p.artworkUrl, 200.dp, 14.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(p.title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-                    val sub = listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · ")
-                    if (sub.isNotEmpty()) Text(sub, color = W.secondary, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (episodes.isNotEmpty()) {
-                            Row(
-                                Modifier.height(44.dp).clip(CircleShape).background(W.accent)
-                                    .pressable(haptic = true) { (episodes.firstOrNull { !lib.isPlayed(it) } ?: episodes.first()).let { player.play(it) } }
-                                    .padding(horizontal = 18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, null, tint = W.onAccent, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Spela senaste", color = W.onAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            }
+                    Box {
+                        Artwork(p.artworkUrl, 220.dp, 18.dp)
+                        LangBadge(p.languageCode, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    KindTag(if (isBook) "audiobook" else "podcast")
+                    Spacer(Modifier.height(6.dp))
+                    Text(p.title, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 3)
+                    if (p.author.isNotBlank()) {
+                        Text(p.author, color = W.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    val meta = listOfNotNull(
+                        Categories.name(p.category)?.let { tr(it) },
+                        if (episodes.isEmpty()) null else tr("${episodes.size} ${if (isBook) "kapitel" else "avsnitt"}"),
+                        frequency?.let { tr(it) },
+                    ).joinToString(" · ")
+                    if (meta.isNotEmpty()) Text(meta, color = W.secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                    if (isBook && bookProgress > 0f) {
+                        Spacer(Modifier.height(12.dp))
+                        LinearProgressIndicator(
+                            progress = { bookProgress }, modifier = Modifier.width(220.dp).height(4.dp).clip(CircleShape),
+                            color = W.accent, trackColor = Color.White.copy(alpha = 0.15f),
+                        )
+                        Text("${(bookProgress * 100).toInt()} % lyssnat", color = W.secondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Följ
+                        val following = lib.isSubscribed(p.feedUrl)
+                        Box(
+                            Modifier.size(50.dp).clip(CircleShape).background(if (following) Color.White else Color.White.copy(alpha = 0.14f))
+                                .pressable(haptic = true) { lib.toggleSubscription(p) },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, if (following) "Följer" else "Följ", tint = if (following) W.bg else Color.White) }
+                        // Spela
+                        Row(
+                            Modifier.weight(1f).height(50.dp).clip(CircleShape).background(W.accent.copy(alpha = if (episodes.isEmpty()) 0.5f else 1f))
+                                .pressable(haptic = true) { nextUp?.let { player.play(it) } },
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, null, tint = W.onAccent, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(playLabel, color = W.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
-                        FollowButton(p)
+                        // Dela
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        Box(
+                            Modifier.size(50.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).pressable {
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, "${p.title}\n${p.feedUrl}")
+                                }
+                                ctx.startActivity(android.content.Intent.createChooser(send, tr("Dela")))
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.Share, "Dela", tint = Color.White) }
                     }
                 }
             }
-            p.summary?.let { s ->
+            p.summary?.takeIf { it.isNotBlank() }?.let { s ->
                 item {
                     Text(
                         s, color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 21.sp,
                         maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize().clickable { expanded = !expanded },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(W.card).padding(14.dp).animateContentSize().clickable { expanded = !expanded },
                     )
                 }
             }
-            when {
+            // Avsnitt eller Om
+            item {
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card2).padding(3.dp)) {
+                    listOf(0 to (if (isBook) "Kapitel" else "Avsnitt"), 1 to "Om").forEach { (i, label) ->
+                        Box(
+                            Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(9.dp))
+                                .background(if (tab == i) Color.White else Color.Transparent).clickable { tab = i },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(label, fontWeight = FontWeight.SemiBold, color = if (tab == i) W.bg else Color.White) }
+                    }
+                }
+            }
+            if (tab == 1) {
+                item { AboutPodcast(p, episodes, isBook, frequency) }
+            } else when {
                 episodes.isEmpty() && loading -> item {
                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = W.accent) }
                 }
@@ -166,7 +236,7 @@ fun PodcastScreen(initial: Podcast) {
                     }
                 }
                 episodes.isNotEmpty() -> {
-                    item { SectionHeader("${episodes.size} ${if (isBook) "kapitel" else "avsnitt"}") }
+                    item { Spacer(Modifier.height(10.dp)) }
                     item { SearchField(query, if (isBook) "Sök bland kapitlen" else "Sök bland avsnitten", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), height = 44) { query = it } }
                     lib.introSkip[p.feedUrl]?.let { intro ->
                         item { Text("Hoppar över de första $intro sekunderna", color = W.accent, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)) }
@@ -286,5 +356,60 @@ fun EpisodeScreen(e: Episode) {
             }
         }
         TopButtons {}
+    }
+}
+
+
+/** Hur ofta podden kommer med nya avsnitt, räknat från de senaste avsnitten */
+fun podcastFrequency(episodes: List<Episode>): String? {
+    val dates = episodes.take(10).mapNotNull { it.pubDate }
+    if (dates.size < 3) return null
+    val days = (dates.first() - dates.last()) / 86_400_000.0 / (dates.size - 1)
+    return when {
+        days < 2 -> "Varje dag"
+        days < 10 -> "Varje vecka"
+        days < 20 -> "Varannan vecka"
+        days < 45 -> "Varje månad"
+        else -> "Ibland"
+    }
+}
+
+/** Fliken Om: fakta om podden eller ljudboken */
+@Composable
+private fun AboutPodcast(p: Podcast, episodes: List<Episode>, isBook: Boolean, frequency: String?) {
+    val lib = WaveApp.library
+    val dates = episodes.mapNotNull { it.pubDate }
+    val total = episodes.mapNotNull { it.duration }.sum()
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val rows = buildList {
+        add("Typ" to tr(if (isBook) "Ljudbok" else "Podcast"))
+        if (p.author.isNotBlank()) add("Upphovsman" to p.author)
+        Categories.name(p.category)?.let { add("Kategori" to tr(it)) }
+        add("Språk" to when (p.languageCode) { "sv" -> "Svenska"; "fi" -> "Suomi"; else -> "English" })
+        if (episodes.isNotEmpty()) add((if (isBook) "Kapitel" else "Avsnitt") to "${episodes.size}")
+        if (total > 0) add("Total längd" to shortDuration(total))
+        frequency?.let { add("Nya avsnitt" to tr(it)) }
+        dates.maxOrNull()?.let { add("Senaste" to episodeLabel(it)) }
+        dates.minOrNull()?.let { add("Första" to episodeLabel(it)) }
+        lib.introSkip[p.feedUrl]?.takeIf { it > 0 }?.let { add("Hoppa över intro" to "$it s") }
+    }
+    Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(W.card)) {
+            rows.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Text(label, color = W.secondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(W.card).padding(14.dp)) {
+            Text("Flöde (RSS)", color = W.secondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            androidx.compose.material3.Text(p.feedUrl, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text("Kopiera adressen", color = W.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp).clickable {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(p.feedUrl)); WaveApp.toast("Kopierad")
+                })
+        }
     }
 }

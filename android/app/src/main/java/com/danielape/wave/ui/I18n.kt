@@ -539,6 +539,20 @@ object I18n {
         "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer." to "Näkyy kansikuvissa merkinnällä SV, FI tai EN. Jos et valitse, sovellus arvaa otsikosta ja kuvauksesta.",
         "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run)." to "Tietokanta täytyy päivittää kieliä varten: suorita tiedosto supabase/sprak.sql Supabasessa (SQL Editor → Run).",
         "Ljudbok" to "Äänikirja",
+        "Spela nästa kapitel" to "Toista seuraava luku",
+        "Spela nästa" to "Toista seuraava",
+        "Varje dag" to "Joka päivä",
+        "Varje vecka" to "Joka viikko",
+        "Varannan vecka" to "Joka toinen viikko",
+        "Varje månad" to "Joka kuukausi",
+        "Ibland" to "Silloin tällöin",
+        "# % lyssnat" to "# % kuunneltu",
+        "Kapitel" to "Luvut",
+        "Om" to "Tietoa",
+        "Total längd" to "Kokonaiskesto",
+        "Senaste" to "Uusin",
+        "Första" to "Ensimmäinen",
+        "Flöde (RSS)" to "Syöte (RSS)",
     )
 
     private val en: Map<String, String> = mapOf(
@@ -1033,6 +1047,20 @@ object I18n {
         "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer." to "Shown as SV, FI or EN on the covers. If you don't choose, the app guesses from the title and description.",
         "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run)." to "The database needs an update for languages: run the file supabase/sprak.sql in Supabase (SQL Editor → Run).",
         "Ljudbok" to "Audiobook",
+        "Spela nästa kapitel" to "Play next chapter",
+        "Spela nästa" to "Play next",
+        "Varje dag" to "Daily",
+        "Varje vecka" to "Weekly",
+        "Varannan vecka" to "Every other week",
+        "Varje månad" to "Monthly",
+        "Ibland" to "Occasionally",
+        "# % lyssnat" to "# % listened",
+        "Kapitel" to "Chapters",
+        "Om" to "About",
+        "Total längd" to "Total length",
+        "Senaste" to "Latest",
+        "Första" to "First",
+        "Flöde (RSS)" to "Feed (RSS)",
     )
 }
 

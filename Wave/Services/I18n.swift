@@ -542,6 +542,20 @@ enum I18n {
         "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer.": "Näkyy kansikuvissa merkinnällä SV, FI tai EN. Jos et valitse, sovellus arvaa otsikosta ja kuvauksesta.",
         "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).": "Tietokanta täytyy päivittää kieliä varten: suorita tiedosto supabase/sprak.sql Supabasessa (SQL Editor → Run).",
         "Ljudbok": "Äänikirja",
+        "Spela nästa kapitel": "Toista seuraava luku",
+        "Spela nästa": "Toista seuraava",
+        "Varje dag": "Joka päivä",
+        "Varje vecka": "Joka viikko",
+        "Varannan vecka": "Joka toinen viikko",
+        "Varje månad": "Joka kuukausi",
+        "Ibland": "Silloin tällöin",
+        "# % lyssnat": "# % kuunneltu",
+        "Kapitel": "Luvut",
+        "Om": "Tietoa",
+        "Total längd": "Kokonaiskesto",
+        "Senaste": "Uusin",
+        "Första": "Ensimmäinen",
+        "Flöde (RSS)": "Syöte (RSS)",
     ]
 
     static let en: [String: String] = [
@@ -1036,6 +1050,20 @@ enum I18n {
         "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer.": "Shown as SV, FI or EN on the covers. If you don't choose, the app guesses from the title and description.",
         "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).": "The database needs an update for languages: run the file supabase/sprak.sql in Supabase (SQL Editor → Run).",
         "Ljudbok": "Audiobook",
+        "Spela nästa kapitel": "Play next chapter",
+        "Spela nästa": "Play next",
+        "Varje dag": "Daily",
+        "Varje vecka": "Weekly",
+        "Varannan vecka": "Every other week",
+        "Varje månad": "Monthly",
+        "Ibland": "Occasionally",
+        "# % lyssnat": "# % listened",
+        "Kapitel": "Chapters",
+        "Om": "About",
+        "Total längd": "Total length",
+        "Senaste": "Latest",
+        "Första": "First",
+        "Flöde (RSS)": "Feed (RSS)",
     ]
 }
 
