@@ -236,8 +236,15 @@ final class CatalogService: ObservableObject {
         guard hasBackend else { state = .noBackend; return }
         Task { await loadAnnouncement() }
         do {
-            let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
-            let rows = try JSONDecoder().decode([Row].self, from: data)
+            // Supabase skickar högst 1000 rader per anrop, så katalogen hämtas i omgångar
+            var rows: [Row] = []
+            let page = 1000
+            while true {
+                let data = try await request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc,id.asc&limit=\(page)&offset=\(rows.count)")
+                let chunk = try JSONDecoder().decode([Row].self, from: data)
+                rows += chunk
+                if chunk.count < page || rows.count >= 20000 { break }
+            }
             all = rows.map(toPodcast)
             // Hämta de små omslagen i förväg så listorna visas direkt
             // De första (det som syns på Hem och Podcast) direkt i minnet, resten sparas på disk

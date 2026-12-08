@@ -259,8 +259,15 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     suspend fun load() {
         scope.launch { loadAnnouncement() }
         try {
-            val json = request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc")
-            val list = JSONArray(json).objects().map(::toPodcast)
+            // Supabase skickar högst 1000 rader per anrop, så katalogen hämtas i omgångar
+            val list = mutableListOf<Podcast>()
+            val page = 1000
+            while (true) {
+                val json = request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc,id.asc&limit=$page&offset=${list.size}")
+                val chunk = JSONArray(json).objects().map(::toPodcast)
+                list += chunk
+                if (chunk.size < page || list.size >= 20000) break
+            }
             all.clear()
             all.addAll(list)
             // Hämta de små omslagen i förväg så listorna visas direkt
