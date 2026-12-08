@@ -77,7 +77,7 @@ struct AudiobooksView: View {
             let top = catalog.featuredBooks.isEmpty ? Array(books.prefix(6)) : catalog.featuredBooks
             SectionHeader(catalog.featuredBooks.isEmpty ? "Nya ljudböcker" : "Utvalt")
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
+                LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(top) { b in
                         NavigationLink(value: b) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -85,7 +85,7 @@ struct AudiobooksView: View {
                                     .zoomSource(b.feedURL)
                                 Text(b.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
                                     .padding(.top, 4)
-                                Text(b.author.isEmpty ? (Theme.categoryName(b.category) ?? "") : b.author)
+                                Text(b.author.isEmpty ? I18n.t(Theme.categoryName(b.category) ?? "") : b.author)
                                     .font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                             }
                             .frame(width: 200, alignment: .leading)
@@ -108,12 +108,14 @@ struct AudiobooksView: View {
                 BookRow(books: Array(books.prefix(10)))
             }
 
+            LanguageRows(items: books, books: true)
+
             let cats = Dictionary(grouping: books) { Theme.categoryName($0.category) ?? "" }
                 .filter { !$0.key.isEmpty && $0.value.count >= 2 }
                 .sorted { $0.value.count > $1.value.count }
             ForEach(Array(cats.prefix(4)), id: \.key) { entry in
                 SectionHeader(entry.key)
-                BookRow(books: entry.value)
+                BookRow(books: Array(entry.value.prefix(15)))
             }
 
             SectionHeader("Alla ljudböcker (\(books.count))")
@@ -128,7 +130,7 @@ struct BookRow: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
+            LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(books) { b in
                     NavigationLink(value: b) { PodcastTile(podcast: b) }
                         .buttonStyle(PressableStyle())

@@ -260,7 +260,7 @@ private struct WelcomeGrid: View {
                     .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(10)
-                Text(c.0)
+                Tx(c.0)
                     .font(.system(size: 12.5, weight: .heavy))
                     .foregroundStyle(.white)
                     .lineLimit(1)

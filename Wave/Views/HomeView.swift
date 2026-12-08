@@ -97,7 +97,7 @@ struct HomeView: View {
                         if !cont.isEmpty {
                             SectionHeader("Fortsätt lyssna")
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 12) {
+                                LazyHStack(spacing: 12) {
                                     ForEach(cont) { ContinueCard(episode: $0) }
                                 }
                                 .padding(.horizontal, 16)
@@ -106,7 +106,7 @@ struct HomeView: View {
 
                         SectionHeader("Dina poddar", kind: .podcast, actionTitle: "Visa alla") { selectTab(.library) }
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 12) {
+                            LazyHStack(alignment: .top, spacing: 12) {
                                 ForEach(pods) { p in
                                     let n = library.newCount(p.feedURL)
                                     NavigationLink(value: p) {
@@ -123,7 +123,7 @@ struct HomeView: View {
                         if !fresh.isEmpty {
                             SectionHeader("Nytt i Athena", kind: .podcast, actionTitle: "Visa alla") { selectTab(.search) }
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 12) {
+                                LazyHStack(alignment: .top, spacing: 12) {
                                     ForEach(Array(fresh)) { p in
                                         NavigationLink(value: p) { PodcastTile(podcast: p) }
                                             .buttonStyle(PressableStyle())
@@ -142,6 +142,9 @@ struct HomeView: View {
                             BookRow(books: Array((mine + rest).prefix(12)))
                         }
 
+                        // Poddar man inte följer än, sorterade efter språk
+                        LanguageRows(items: catalog.podcasts.filter { !library.isSubscribed($0) }, limit: 12)
+
                         SectionHeader("Senaste avsnitt")
                         if eps.isEmpty {
                             SkeletonRows()
@@ -150,7 +153,7 @@ struct HomeView: View {
                             ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
                                 let group = e.pubDate?.dayGroup ?? "Tidigare"
                                 if i == 0 || (shown[i - 1].pubDate?.dayGroup ?? "Tidigare") != group {
-                                    Text(group)
+                                    Tx(group)
                                         .font(.footnote.weight(.bold))
                                         .foregroundStyle(Theme.secondary)
                                         .padding(.horizontal, 16)
@@ -215,7 +218,7 @@ struct HomeView: View {
 
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 ForEach(categories, id: \.self) { c in
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -223,7 +226,7 @@ struct HomeView: View {
                             heroIndex = 0
                         }
                     } label: {
-                        Text(c)
+                        Tx(c)
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 15)
                             .frame(height: 36)
@@ -262,11 +265,13 @@ struct WelcomeView: View {
                     BookRow(books: Array(catalog.audiobooks.prefix(12)))
                 }
 
+                LanguageRows(items: catalog.podcasts, limit: 12)
+
                 ForEach(Array(cats.prefix(3)), id: \.key) { entry in
                     SectionHeader(entry.key, kind: .podcast)
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
-                            ForEach(entry.value) { p in
+                        LazyHStack(alignment: .top, spacing: 12) {
+                            ForEach(Array(entry.value.prefix(15))) { p in
                                 NavigationLink(value: p) { PodcastTile(podcast: p) }
                                     .buttonStyle(PressableStyle())
                             }

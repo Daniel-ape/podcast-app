@@ -65,7 +65,7 @@ struct InfoPage: View {
         .tint(Theme.accent)
         .scrollContentBackground(.hidden)
         .background(ScreenBackground())
-        .navigationTitle(title)
+        .navigationTitle(I18n.t(title))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {

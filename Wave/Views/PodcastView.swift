@@ -222,7 +222,7 @@ struct PodcastView: View {
                             .padding(.bottom, 6)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        LazyHStack(spacing: 8) {
                             FilterChip(title: isBook ? "Senaste först" : "Nyast först", on: !oldestFirst) { orderChoice = false }
                             FilterChip(title: isBook ? "Från början" : "Äldst först", on: oldestFirst) { orderChoice = true }
                             FilterChip(title: "Ospelade", on: onlyUnplayed) { onlyUnplayed.toggle() }

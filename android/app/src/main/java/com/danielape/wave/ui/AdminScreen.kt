@@ -88,11 +88,11 @@ fun AdminScreen() {
             try {
                 val r = catalog.importOpml(data, asBook = AdminMode.books) { d, t -> importing = d to t }
                 message = if (r.total == 0) "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil." else buildString {
-                    append("${r.added} nya poddar lades till.")
-                    if (r.existed > 0) append("\n${r.existed} fanns redan i Athena.")
+                    append(tr("${r.added} nya poddar lades till."))
+                    if (r.existed > 0) append("\n" + tr("${r.existed} fanns redan i Athena."))
                     if (r.failed.isNotEmpty()) {
-                        append("\n${r.failed.size} gick inte att läsa: ${r.failed.take(5).joinToString(", ")}")
-                        if (r.failed.size > 5) append(" m.fl.")
+                        append("\n" + tr("${r.failed.size} gick inte att läsa:") + " " + r.failed.take(5).joinToString(", "))
+                        if (r.failed.size > 5) append(" " + tr("m.fl."))
                     }
                 }
             } catch (e: Exception) {

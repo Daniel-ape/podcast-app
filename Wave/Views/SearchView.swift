@@ -134,7 +134,7 @@ struct SearchView: View {
         if !featuredItems.isEmpty {
             SectionHeader("Utvalt")
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
+                LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(featuredItems) { p in
                         NavigationLink(value: p) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -142,7 +142,7 @@ struct SearchView: View {
                                     .zoomSource(p.feedURL)
                                 Text(p.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
                                     .padding(.top, 4)
-                                Text(Theme.categoryName(p.category) ?? p.author).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                                Text(Theme.categoryName(p.category).map(I18n.t) ?? p.author).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                             }
                             .frame(width: 200, alignment: .leading)
                         }
@@ -159,7 +159,7 @@ struct SearchView: View {
         if pods.count > 6 {
             SectionHeader(books ? "Nya ljudböcker" : "Nytt i Athena")
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 12) {
+                LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(Array(pods.prefix(10))) { p in
                         NavigationLink(value: p) { PodcastTile(podcast: p) }
                             .buttonStyle(PressableStyle())
@@ -168,6 +168,8 @@ struct SearchView: View {
                 .padding(.horizontal, 16)
             }
         }
+
+        LanguageRows(items: pods, books: books)
 
         if !cats.isEmpty {
             SectionHeader("Kategorier")
@@ -179,7 +181,7 @@ struct SearchView: View {
                                 .font(.system(size: 17, weight: .medium))
                                 .foregroundStyle(Theme.accent)
                                 .frame(width: 26)
-                            Text(c).font(.body).foregroundStyle(.white)
+                            Tx(c).font(.body).foregroundStyle(.white)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))

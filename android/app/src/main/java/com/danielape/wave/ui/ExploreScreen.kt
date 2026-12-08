@@ -203,6 +203,7 @@ fun ExploreScreen(books: Boolean = false) {
                         }
                     }
                 }
+                languageRows(all, books = books, keyPrefix = "el")
                 if (categories.isNotEmpty()) {
                     item { SectionHeader("Kategorier") }
                     items(categories.size, key = { "c" + categories[it] }) { i ->

@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.composed
 import androidx.compose.ui.unit.sp
@@ -149,11 +150,14 @@ fun Artwork(url: String?, size: Dp, corner: Dp = 10.dp, modifier: Modifier = Mod
 @Composable
 fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
     var useOriginal by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(false) }
-    val bucket = if (px <= 220f) 220 else if (px <= 480f) 480 else 900
+    val want = px * 0.85f
+    val bucket = if (want <= 160f) 160 else if (want <= 400f) 400 else 800
     val model = if (useOriginal) url else smallArtworkUrl(url, bucket)
     AsyncImage(
         model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
-            .data(model).size(bucket).memoryCacheKey("$url#$bucket").build(),
+            .data(model).size(bucket).memoryCacheKey("$url#$bucket")
+            // Visa en mindre storlek som redan finns i minnet medan rätt storlek laddas
+            .placeholderMemoryCacheKey(if (bucket == 160) null else "$url#160").build(),
         contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.background(W.card),
         onError = { if (!useOriginal) useOriginal = true },
     )
@@ -161,7 +165,7 @@ fun SmartImage(url: String, px: Float, modifier: Modifier = Modifier) {
 
 fun smallArtworkUrl(url: String, bucket: Int): String {
     val u = url.trim().let { if (it.startsWith("//")) "https:$it" else it }
-    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=jpg&q=82"
+    return "https://wsrv.nl/?url=" + java.net.URLEncoder.encode(u, "UTF-8") + "&w=$bucket&h=$bucket&fit=cover&output=webp&q=75"
 }
 
 /** Suddig och mörkad omslagsbild som bakgrund */
@@ -280,11 +284,11 @@ fun remainingLabel(e: Episode): String {
     val lib = WaveApp.library
     val p = WaveApp.player
     val isCurrent = p.current?.id == e.id
-    if (lib.isPlayed(e) && !isCurrent) return "Spelad"
+    if (lib.isPlayed(e) && !isCurrent) return tr("Spelad")
     val pos = if (isCurrent) p.position else lib.position(e)
     val total = if (isCurrent && p.duration > 0) p.duration else e.duration ?: 0.0
     if (total <= 0) return ""
-    return if (pos > 10) "${shortDuration(maxOf(0.0, total - pos))} kvar" else shortDuration(total)
+    return if (pos > 10) "${shortDuration(maxOf(0.0, total - pos))} ${tr("kvar")}" else shortDuration(total)
 }
 
 /** Rund spelknapp med förloppsring */
@@ -522,4 +526,33 @@ fun LangBadge(code: String, modifier: Modifier = Modifier) {
         code.uppercase(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
         modifier = modifier.clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 5.dp, vertical = 2.dp),
     )
+}
+
+
+/**
+ * Rader med poddar (eller ljudböcker) sorterade efter språk: "Poddar på finska" osv.
+ * Appens eget språk visas först.
+ */
+fun androidx.compose.foundation.lazy.LazyListScope.languageRows(
+    list: List<com.danielape.wave.Podcast>, books: Boolean = false, keyPrefix: String, limit: Int = 15,
+) {
+    val names = mapOf("sv" to "svenska", "fi" to "finska", "en" to "engelska")
+    val order = listOf(I18n.lang) + listOf("fi", "sv", "en").filter { it != I18n.lang }
+    val grouped = list.groupBy { it.languageCode }
+    for (code in order) {
+        val pods = grouped[code] ?: continue
+        if (pods.size < 2) continue
+        val name = names[code] ?: continue
+        item(key = keyPrefix + "lh" + code) {
+            SectionHeader(if (books) "Ljudböcker på $name" else "Poddar på $name", kind = if (books) "audiobook" else "podcast")
+        }
+        item(key = keyPrefix + "lr" + code) {
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(pods.take(limit), key = { keyPrefix + code + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
+            }
+        }
+    }
 }

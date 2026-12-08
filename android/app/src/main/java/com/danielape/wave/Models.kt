@@ -33,7 +33,7 @@ data class Podcast(
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
     /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
-    val languageCode: String get() = language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author)
+    val languageCode: String by lazy { language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author) }
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("feedUrl", feedUrl); put("title", title); put("author", author)
@@ -127,6 +127,9 @@ fun shortDuration(seconds: Double): String {
     return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "${maxOf(minutes, 1)} min"
 }
 
+/** Datum på appens språk */
+fun appLocale(): Locale = when (com.danielape.wave.ui.I18n.lang) { "fi" -> Locale("fi", "FI"); "en" -> Locale("en", "GB"); else -> Locale("sv", "SE") }
+
 fun dayLabel(millis: Long?): String {
     if (millis == null) return ""
     val now = Calendar.getInstance()
@@ -134,12 +137,12 @@ fun dayLabel(millis: Long?): String {
     val sameYear = now.get(Calendar.YEAR) == d.get(Calendar.YEAR)
     val dayDiff = if (sameYear) now.get(Calendar.DAY_OF_YEAR) - d.get(Calendar.DAY_OF_YEAR) else 99
     return when {
-        dayDiff == 0 -> "Idag"
-        dayDiff == 1 -> "Igår"
-        dayDiff in 2..6 -> SimpleDateFormat("EEEE", Locale("sv", "SE")).format(Date(millis))
+        dayDiff == 0 -> com.danielape.wave.ui.tr("Idag")
+        dayDiff == 1 -> com.danielape.wave.ui.tr("Igår")
+        dayDiff in 2..6 -> SimpleDateFormat("EEEE", appLocale()).format(Date(millis))
             .replaceFirstChar { it.uppercase() }
-        sameYear -> SimpleDateFormat("d MMM", Locale("sv", "SE")).format(Date(millis)).replace(".", "")
-        else -> SimpleDateFormat("d MMM yyyy", Locale("sv", "SE")).format(Date(millis)).replace(".", "")
+        sameYear -> SimpleDateFormat("d MMM", appLocale()).format(Date(millis)).replace(".", "")
+        else -> SimpleDateFormat("d MMM yyyy", appLocale()).format(Date(millis)).replace(".", "")
     }
 }
 
@@ -166,10 +169,10 @@ fun episodeLabel(millis: Long?): String {
     val sameYear = now.get(Calendar.YEAR) == d.get(Calendar.YEAR)
     val diff = if (sameYear) now.get(Calendar.DAY_OF_YEAR) - d.get(Calendar.DAY_OF_YEAR) else 99
     return when {
-        diff == 0 -> "Idag"
-        diff == 1 -> "Igår"
-        sameYear -> SimpleDateFormat("d MMM", Locale("sv", "SE")).format(Date(millis))
-        else -> SimpleDateFormat("d MMM yyyy", Locale("sv", "SE")).format(Date(millis))
+        diff == 0 -> com.danielape.wave.ui.tr("Idag")
+        diff == 1 -> com.danielape.wave.ui.tr("Igår")
+        sameYear -> SimpleDateFormat("d MMM", appLocale()).format(Date(millis))
+        else -> SimpleDateFormat("d MMM yyyy", appLocale()).format(Date(millis))
     }
 }
 
@@ -178,8 +181,8 @@ fun dayGroup(millis: Long?): String {
     if (millis == null) return "Äldre"
     val days = ((startOfDay(System.currentTimeMillis()) - startOfDay(millis)) / 86_400_000L).toInt()
     return when {
-        days <= 0 -> "Idag"
-        days == 1 -> "Igår"
+        days <= 0 -> com.danielape.wave.ui.tr("Idag")
+        days == 1 -> com.danielape.wave.ui.tr("Igår")
         days < 7 -> "Den här veckan"
         days < 31 -> "Tidigare den här månaden"
         else -> "Äldre"

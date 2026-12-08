@@ -57,6 +57,12 @@ class WaveApp : Application(), coil.ImageLoaderFactory {
             .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.25).build() }
             .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("artwork")).maxSizeBytes(250L * 1024 * 1024).build() }
             .respectCacheHeaders(false)
+            // Fler omslag åt gången från bildtjänsten (standard är 5)
+            .okHttpClient {
+                okhttp3.OkHttpClient.Builder()
+                    .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 12 })
+                    .build()
+            }
             .crossfade(180)
             .build()
 

@@ -18,7 +18,7 @@ struct Artwork: View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                RemoteImage(url: url, maxPixel: max(120, (size ?? 300) * 3)) {
+                RemoteImage(url: url, maxPixel: max(120, (size ?? 300) * 2.5)) {
                     ZStack {
                         LinearGradient(colors: [Theme.deep, Theme.accent2],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -64,7 +64,7 @@ struct RemoteImage<Placeholder: View>: View {
 
     var body: some View {
         // Finns bilden redan i minnet visas den direkt i första bildrutan, utan platshållare
-        let shown = image ?? url.flatMap { ImageCache.shared.cached($0, maxPixel: maxPixel) }
+        let shown = image ?? url.flatMap { ImageCache.shared.cached($0, maxPixel: maxPixel) ?? ImageCache.shared.anyCached($0) }
         ZStack {
             if let shown {
                 Image(uiImage: shown).resizable().scaledToFill()
@@ -79,7 +79,7 @@ struct RemoteImage<Placeholder: View>: View {
                 image = cached
                 return
             }
-            image = nil
+            image = ImageCache.shared.anyCached(url)
             if let loaded = await ImageCache.shared.load(url, maxPixel: maxPixel) {
                 withAnimation(.easeOut(duration: 0.2)) { image = loaded }
             }
@@ -115,8 +115,15 @@ final class ImageCache: @unchecked Sendable {
     }
 
     /// Storlekarna avrundas till några få steg, så samma bild återanvänds mellan vyer
+    static let buckets = [160, 400, 800]
     static func bucket(_ maxPixel: CGFloat) -> Int {
-        maxPixel <= 220 ? 220 : maxPixel <= 480 ? 480 : 900
+        buckets.first { CGFloat($0) >= maxPixel } ?? 800
+    }
+
+    /// Någon storlek av bilden som redan finns i minnet (visas suddigt tills rätt storlek laddats)
+    func anyCached(_ url: String) -> UIImage? {
+        for b in Self.buckets.reversed() { if let i = memory.object(forKey: "\(url)#\(b)" as NSString) { return i } }
+        return nil
     }
 
     private func key(_ url: String, _ maxPixel: CGFloat) -> String { "\(url)#\(Self.bucket(maxPixel))" }
@@ -155,7 +162,7 @@ final class ImageCache: @unchecked Sendable {
                 for u in list {
                     if toMemory, cached(u, maxPixel: maxPixel) != nil { continue }
                     if !toMemory, FileManager.default.fileExists(atPath: diskFile(key(u, maxPixel)).path) { continue }
-                    if running >= 6 { await group.next(); running -= 1 }
+                    if running >= 8 { await group.next(); running -= 1 }
                     running += 1
                     group.addTask { [self] in
                         if toMemory { _ = await load(u, maxPixel: maxPixel) }
@@ -171,7 +178,7 @@ final class ImageCache: @unchecked Sendable {
         var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("//") { s = "https:" + s }
         guard let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-              let url = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=82"),
+              let url = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=webp&q=75"),
               let result = try? await session.data(from: url),
               (result.1 as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
               result.0.count > 200 else { return }
@@ -198,7 +205,7 @@ final class ImageCache: @unchecked Sendable {
         // 3. Förminskad kopia, 4. originalet
         var candidates: [URL] = []
         if let enc = s.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-           let small = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=jpg&q=82") {
+           let small = URL(string: "https://wsrv.nl/?url=\(enc)&w=\(bucket)&h=\(bucket)&fit=cover&output=webp&q=75") {
             candidates.append(small)
         }
         candidates.append(original)
@@ -260,7 +267,7 @@ struct SectionHeader: View {
             if let kind { KindTag(kind: kind).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 } }
             Spacer()
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
+                Button(action: action) { Tx(actionTitle) }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
             }
@@ -460,11 +467,11 @@ struct EpisodeMenu: View {
 @MainActor
 func remainingLabel(_ episode: Episode, library: Library, player: Player) -> String {
     let isCurrent = player.current?.id == episode.id
-    if library.isPlayed(episode) && !isCurrent { return "Spelad" }
+    if library.isPlayed(episode) && !isCurrent { return I18n.t("Spelad") }
     let pos = isCurrent ? player.currentTime : library.position(for: episode)
     let total = (isCurrent && player.duration > 0) ? player.duration : (episode.duration ?? 0)
     guard total > 0 else { return "" }
-    return pos > 10 ? "\(max(0, total - pos).shortDuration) kvar" : total.shortDuration
+    return pos > 10 ? "\(max(0, total - pos).shortDuration) \(I18n.t("kvar"))" : total.shortDuration
 }
 
 struct EpisodeRow: View {
@@ -557,7 +564,7 @@ struct PodcastTile: View {
                 .zoomSource(podcast.feedURL)
                 .overlay(alignment: .topLeading) {
                     if let badge {
-                        Text(badge)
+                        Tx(badge)
                             .font(.caption2.weight(.heavy))
                             .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 8)
@@ -683,6 +690,35 @@ struct SettingsButton: View {
 }
 
 /// Poddar eller ljudböcker – märkningen bredvid rubrikerna på Hem
+/// Rader med poddar (eller ljudböcker) sorterade efter språk: "Poddar på finska" osv.
+/// Appens eget språk visas först.
+struct LanguageRows: View {
+    let items: [Podcast]
+    var books = false
+    var limit = 15
+
+    private static let names = ["sv": "svenska", "fi": "finska", "en": "engelska"]
+
+    var body: some View {
+        let order = [I18n.lang] + ["fi", "sv", "en"].filter { $0 != I18n.lang }
+        let grouped = Dictionary(grouping: items) { $0.languageCode }
+        ForEach(order, id: \.self) { code in
+            if let list = grouped[code], list.count >= 2, let name = Self.names[code] {
+                SectionHeader(books ? "Ljudböcker på \(name)" : "Poddar på \(name)", kind: books ? .audiobook : .podcast)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(Array(list.prefix(limit))) { p in
+                            NavigationLink(value: p) { PodcastTile(podcast: p) }
+                                .buttonStyle(PressableStyle())
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+}
+
 enum ContentKind {
     case podcast, audiobook
 }

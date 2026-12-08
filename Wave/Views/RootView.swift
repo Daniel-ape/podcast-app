@@ -5,10 +5,10 @@ enum AppTab: CaseIterable {
 
     var title: String {
         switch self {
-        case .home: return "Hem"
-        case .search: return "Podcast"
-        case .books: return "Ljudböcker"
-        case .library: return "Bibliotek"
+        case .home: return I18n.t("Hem")
+        case .search: return I18n.t("Podcast")
+        case .books: return I18n.t("Ljudböcker")
+        case .library: return I18n.t("Bibliotek")
         }
     }
 
@@ -70,6 +70,20 @@ struct RootView: View {
                 if scenePhase == .active { await catalog.load(syncing: library) }
             }
         }
+        // Första gången: välkomstsidan ligger direkt ovanpå allt (ingen glidande ruta),
+        // så hemsidan syns inte innan välkomstsidan kommer fram
+        .overlay {
+            if !onboarded {
+                OnboardingView {
+                    withAnimation(.easeOut(duration: 0.3)) { onboarded = true }
+                    if library.subscriptions.isEmpty { tab = .search }
+                }
+                .environmentObject(catalog)
+                .background(ScreenBackground())
+                .transition(.opacity)
+                .zIndex(9)
+            }
+        }
         .overlay {
             if !splashDone {
                 SplashView { splashDone = true }
@@ -88,14 +102,6 @@ struct RootView: View {
             NavigationStack { PodcastView(podcast: p).podcastDestinations() }
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
                 .preferredColorScheme(.dark)
-        }
-        .fullScreenCover(isPresented: Binding(get: { !onboarded && splashDone }, set: { if !$0 { onboarded = true } })) {
-            OnboardingView {
-                onboarded = true
-                if library.subscriptions.isEmpty { tab = .search }
-            }
-            .environmentObject(catalog)
-            .preferredColorScheme(.dark)
         }
         .alert(player.errorMessage ?? "", isPresented: Binding(
             get: { player.errorMessage != nil },

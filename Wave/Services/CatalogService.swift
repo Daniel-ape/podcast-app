@@ -236,10 +236,11 @@ final class CatalogService: ObservableObject {
             // Hämta de små omslagen i förväg så listorna visas direkt
             // De första (det som syns på Hem och Podcast) direkt i minnet, resten sparas på disk
             let art = all.compactMap(\.artworkURL)
-            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 180)
-            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 420)
-            ImageCache.shared.prefetch(art, maxPixel: 180, toMemory: false)
-            ImageCache.shared.prefetch(art, maxPixel: 420, toMemory: false)
+            // Mellanstorleken först: den används av rutorna på Hem, Podcast och välkomstsidan
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 400)
+            ImageCache.shared.prefetch(Array(art.prefix(40)), maxPixel: 160)
+            ImageCache.shared.prefetch(art, maxPixel: 160, toMemory: false)
+            ImageCache.shared.prefetch(art, maxPixel: 400, toMemory: false)
             state = .ok
             saveCache()
             library.syncWithCatalog(all)

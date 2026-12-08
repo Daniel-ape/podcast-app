@@ -94,19 +94,18 @@ extension Double {
 }
 
 extension Date {
-    private static let svDay: DateFormatter = {
+    /// Datum på appens språk (t.ex. "8 dec" / "8. jouluk." / "8 Dec")
+    private static var formatters: [String: DateFormatter] = [:]
+    private static func formatter(_ format: String) -> DateFormatter {
+        let lang = I18n.lang
+        let k = lang + format
+        if let f = formatters[k] { return f }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "sv_SE")
-        f.dateFormat = "d MMM"
+        f.locale = Locale(identifier: lang == "fi" ? "fi_FI" : lang == "en" ? "en_GB" : "sv_SE")
+        f.setLocalizedDateFormatFromTemplate(format)
+        formatters[k] = f
         return f
-    }()
-
-    private static let svDayYear: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "sv_SE")
-        f.dateFormat = "d MMM yyyy"
-        return f
-    }()
+    }
 
     /// Rubrik för att gruppera avsnitt per dag
     var dayGroup: String {
@@ -121,12 +120,12 @@ extension Date {
 
     var episodeLabel: String {
         let cal = Calendar.current
-        if cal.isDateInToday(self) { return "Idag" }
-        if cal.isDateInYesterday(self) { return "Igår" }
+        if cal.isDateInToday(self) { return I18n.t("Idag") }
+        if cal.isDateInYesterday(self) { return I18n.t("Igår") }
         if cal.component(.year, from: self) == cal.component(.year, from: Date()) {
-            return Date.svDay.string(from: self)
+            return Date.formatter("dMMM").string(from: self)
         }
-        return Date.svDayYear.string(from: self)
+        return Date.formatter("dMMMyyyy").string(from: self)
     }
 }
 

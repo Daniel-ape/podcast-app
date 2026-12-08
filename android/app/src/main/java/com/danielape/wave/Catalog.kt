@@ -257,7 +257,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             val loader = coil.Coil.imageLoader(ctx)
             // De första (det som syns på Hem och Podcast) direkt i minnet, resten bara till disken
             list.mapNotNull { it.artworkUrl }.forEachIndexed { i, u ->
-                for (b in intArrayOf(220, 480)) {
+                for (b in intArrayOf(400, 160)) {
                     val r = coil.request.ImageRequest.Builder(ctx)
                         .data(com.danielape.wave.ui.smallArtworkUrl(u, b)).size(b).memoryCacheKey("$u#$b")
                     if (i >= 40) r.memoryCachePolicy(coil.request.CachePolicy.DISABLED)

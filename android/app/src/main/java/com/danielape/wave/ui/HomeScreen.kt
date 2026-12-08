@@ -219,6 +219,9 @@ fun HomeScreen() {
                 item { BookRow((mine + rest).take(12), "hb") }
             }
 
+            // Poddar man inte följer än, sorterade efter språk
+            languageRows(WaveApp.catalog.podcasts.filter { !lib.isSubscribed(it.feedUrl) }, keyPrefix = "hl", limit = 12)
+
             item { SectionHeader("Senaste avsnitt") }
             if (latest.isEmpty()) {
                 item {
@@ -304,6 +307,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
         item { SectionHeader("Nya ljudböcker", "Visa alla", kind = "audiobook") { Nav.selectTab(2) } }
         item { BookRow(books.take(12), "wb") }
     }
+    languageRows(all, keyPrefix = "wl", limit = 12)
     val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }
         .entries.sortedByDescending { it.value.size }.take(3)
@@ -311,7 +315,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
         item { SectionHeader(cat, kind = "podcast") }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(pods, key = { "w" + cat + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
+                items(pods.take(15), key = { "w" + cat + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
             }
         }
     }

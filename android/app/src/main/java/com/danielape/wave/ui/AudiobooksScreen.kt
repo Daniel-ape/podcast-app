@@ -128,12 +128,13 @@ fun AudiobooksScreen() {
                     item { SectionHeader("Nytt") }
                     item { BookRow(books.take(10), "n") }
                 }
+                languageRows(books, books = true, keyPrefix = "al")
                 val groups = books.groupBy { Categories.name(it.category) ?: "" }
                     .filter { it.key.isNotEmpty() && it.value.size >= 2 }
                     .entries.sortedByDescending { it.value.size }.take(4)
                 groups.forEach { (cat, list) ->
                     item { SectionHeader(cat) }
-                    item { BookRow(list, "g$cat") }
+                    item { BookRow(list.take(15), "g$cat") }
                 }
                 item { SectionHeader("Alla ljudböcker (${books.size})") }
                 bookGrid(books, "a")

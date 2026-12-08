@@ -312,7 +312,7 @@ struct AdminView: View {
                             .foregroundStyle(Theme.secondary)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 12) {
+                            LazyHStack(spacing: 12) {
                                 ForEach(featuredItems) { p in
                                     Button { editing = p } label: {
                                         VStack(alignment: .leading, spacing: 4) {
@@ -526,11 +526,11 @@ struct AdminView: View {
                 message = "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil."
                 return
             }
-            var lines = ["\(r.added) nya poddar lades till."]
-            if r.existed > 0 { lines.append("\(r.existed) fanns redan i Athena.") }
+            var lines = [I18n.t("\(r.added) nya poddar lades till.")]
+            if r.existed > 0 { lines.append(I18n.t("\(r.existed) fanns redan i Athena.")) }
             if !r.failed.isEmpty {
                 let names = r.failed.prefix(5).joined(separator: ", ")
-                lines.append("\(r.failed.count) gick inte att läsa: \(names)\(r.failed.count > 5 ? " m.fl." : "")")
+                lines.append(I18n.t("\(r.failed.count) gick inte att läsa:") + " \(names)\(r.failed.count > 5 ? " " + I18n.t("m.fl.") : "")")
             }
             message = lines.joined(separator: "\n")
         } catch {
@@ -1318,7 +1318,7 @@ struct AdminStatsView: View {
                 Section("Per kategori") {
                     ForEach(cats, id: \.0) { c in
                         HStack {
-                            Text(c.0)
+                            Tx(c.0)
                             Spacer()
                             Text("\(c.1)").foregroundStyle(Theme.secondary).monospacedDigit()
                         }
