@@ -226,6 +226,23 @@ adb shell input tap 985 150; sleep 3
 shot 19-profil 2
 adb shell input swipe 540 1900 540 700 300; sleep 2
 shot 20-profil-ner 1
+# Om appen: allt visas inne i appen
+adb shell input swipe 540 1900 540 500 300; sleep 1
+adb shell input swipe 540 1900 540 500 300; sleep 2
+tap "Om Athena"
+shot 20b-om-athena 2
+adb shell input swipe 540 1900 540 600 300; sleep 2
+shot 20c-om-athena-ner 1
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Integritetspolicy"
+shot 20d-integritet 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Kontakt och support"
+shot 20e-kontakt 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input swipe 540 700 540 1900 300; sleep 1
+adb shell input swipe 540 700 540 1900 300; sleep 1
+adb shell input swipe 540 1500 540 1100 300; sleep 2
 tap "Logga in som admin"
 shot 21-admin-login 2
 tap "E-post"
