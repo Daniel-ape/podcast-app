@@ -43,8 +43,8 @@ object I18n {
         if (nums.isEmpty()) return s
         val key = number.replace(s, "#")
         val t = dict[key] ?: return s
-        val it = nums.iterator()
-        return Regex("#").replace(t) { if (it.hasNext()) it.next() else "#" }
+        val values = nums.iterator()
+        return Regex("#").replace(t) { if (values.hasNext()) values.next() else "#" }
     }
 
     private val fi: Map<String, String> = mapOf(

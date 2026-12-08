@@ -237,14 +237,6 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 }
             }
             item {
-                // Notiser om nya avsnitt (Android 13+ frågar om lov första gången)
-                val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
-                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-                ) { granted ->
-                    prefs.updateNotifyNew(granted)
-                    com.danielape.wave.NewEpisodes.schedule(ctx)
-                    if (!granted) WaveApp.toast("Tillåt notiser för Athena i telefonens inställningar")
-                }
                 Group("Språk") {
                     Row(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(W.card2).padding(3.dp)) {
                         listOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English").forEach { (code, label) ->
@@ -259,6 +251,14 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 }
             }
             item {
+                // Notiser om nya avsnitt (Android 13+ frågar om lov första gången)
+                val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    prefs.updateNotifyNew(granted)
+                    com.danielape.wave.NewEpisodes.schedule(ctx)
+                    if (!granted) WaveApp.toast("Tillåt notiser för Athena i telefonens inställningar")
+                }
                 Group("Notiser") {
                     ToggleRow("Nya avsnitt", "Säger till när poddar och ljudböcker du följer får nya avsnitt", prefs.notifyNew) { on ->
                         if (on && !com.danielape.wave.NewEpisodes.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
