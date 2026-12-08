@@ -1,0 +1,16 @@
+name: Katalogkoll
+on: push
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          K=sb_publishable_fRERoC8qrckTg2DGNn1i0w_2wT7vmrp
+          curl -s "https://hcxidbytynwzjyzycvps.supabase.co/rest/v1/podcasts?select=title,kind,hidden,language,created_at,updated_at,sort_order&order=updated_at.desc" -H "apikey: $K" -H "Authorization: Bearer $K" > c.json
+          python3 -c "
+          import json,collections
+          d=json.load(open('c.json'))
+          print('TOTAL',len(d))
+          print(collections.Counter((r.get('kind'),r.get('hidden')) for r in d))
+          for r in d: print(r.get('kind'),'|hidden=',r.get('hidden'),'|',r.get('language'),'|',r.get('updated_at'),'|',r['title'])
+          "
