@@ -11,7 +11,11 @@ struct PodcastView: View {
     /// nil = standard: ljudböcker från början (kapitel 1 först), poddar nyast först
     @State private var orderChoice: Bool?
     private var oldestFirst: Bool { orderChoice ?? isBook }
-    private var isBook: Bool { podcast.isAudiobook || info.isAudiobook }
+    /// Katalogens val (Podcast/Ljudbok) gäller; bara om det saknas används appens gissning från flödet
+    private var isBook: Bool {
+        if let k = catalog.all.first(where: { $0.feedURL == podcast.feedURL })?.kind ?? podcast.kind { return k == "audiobook" }
+        return info.isAudiobook
+    }
     @State private var onlyUnplayed = false
     @State private var episodeQuery = ""
     @State private var confirmRemove = false
