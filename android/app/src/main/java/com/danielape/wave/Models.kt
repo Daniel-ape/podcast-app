@@ -200,8 +200,8 @@ private fun startOfDay(millis: Long): Long = Calendar.getInstance().apply {
 
 /** Gissar språket i en text genom att räkna vanliga småord på svenska, finska och engelska */
 object LanguageGuess {
-    private val sv = setOf("och", "är", "det", "som", "för", "med", "att", "ett", "på", "av", "om", "vi", "du", "jag", "inte", "har", "till", "från", "här", "alla", "eller", "när", "den", "hur", "vad", "kan", "ska", "man", "också", "mer", "svenska", "podd", "avsnitt")
-    private val fi = setOf("ja", "on", "että", "se", "ei", "olla", "kun", "mutta", "tai", "sekä", "jakso", "suomi", "kanssa", "myös", "joka", "mitä", "tämä", "ovat", "olen", "hän", "me", "te", "he", "kuin", "niin", "vain", "kaikki")
+    private val sv = setOf("hon", "han", "sig", "nu", "så", "bara", "varje", "vecka", "samtal", "berättar", "poddar", "sagor", "barn", "om", "vår", "våra", "oss", "dem", "där", "också", "någon", "något", "mycket", "tillsammans", "svensk", "sverige", "och", "är", "det", "som", "för", "med", "att", "ett", "på", "av", "om", "vi", "du", "jag", "inte", "har", "till", "från", "här", "alla", "eller", "när", "den", "hur", "vad", "kan", "ska", "man", "också", "mer", "svenska", "podd", "avsnitt")
+    private val fi = setOf("minä", "sinä", "meidän", "jossa", "jotka", "uusi", "uudet", "viikko", "viikoittain", "jaksossa", "jaksot", "tarinoita", "lapsille", "satuja", "satu", "puhetta", "keskustelu", "kanssamme", "podcastissa", "suomeksi", "sinun", "meille", "joita", "joista", "nyt", "vielä", "sitten", "koska", "myöskin", "eli", "jo", "ole", "oli", "siitä", "tästä", "mukana", "kautta", "ja", "on", "että", "se", "ei", "olla", "kun", "mutta", "tai", "sekä", "jakso", "suomi", "kanssa", "myös", "joka", "mitä", "tämä", "ovat", "olen", "hän", "me", "te", "he", "kuin", "niin", "vain", "kaikki")
     private val en = setOf("the", "and", "is", "of", "to", "in", "you", "with", "for", "this", "that", "on", "are", "about", "your", "we", "our", "show", "episode", "it", "be", "from", "by", "at", "an", "they", "what", "how")
     private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -212,12 +212,21 @@ object LanguageGuess {
         var f = words.count { it in fi }
         val e = words.count { it in en }
         if ('å' in lower) s += 2
-        if ("ää" in lower || "yy" in lower || "öö" in lower) f += 2
+        // Finska ord känns igen på dubbla vokaler och typiska ändelser (t.ex. "Satuhetki", "Tarinoita", "lapsille")
+        // Svenska poddnamn: "Mytologipodden", "Creepypodden"
+        s += 2 * words.count { "podd" in it }
+        for (w in words) {
+            if (w.length < 4) continue
+            if (listOf("aa", "ii", "uu", "yy", "ää", "öö", "kk").any { it in w }) f += 1
+            if (listOf("ssa", "ssä", "sta", "stä", "lla", "llä", "lle", "nen", "ksi", "ita", "itä", "tti", "ksen", "uja", "ia").any { w.endsWith(it) }) f += 1
+        }
         when {
             f > s && f > e -> "fi"
-            e > s -> "en"
-            s == 0 && e == 0 && f == 0 -> if (Regex("[åäö]").containsMatchIn(lower)) "sv" else "en"
-            else -> "sv"
+            e > s && e >= f -> "en"
+            s > 0 && s >= f -> "sv"
+            'å' in lower -> "sv"
+            'ä' in lower || 'ö' in lower -> "fi"
+            else -> "en"
         }
     }
 }

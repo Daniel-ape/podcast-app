@@ -146,8 +146,8 @@ extension String {
 
 /// Gissar språket i en text genom att räkna vanliga småord på svenska, finska och engelska
 enum LanguageGuess {
-    private static let sv: Set<String> = ["eller", "på", "alla", "den", "ska", "det", "som", "här", "också", "om", "är", "när", "mer", "jag", "med", "du", "podd", "för", "till", "från", "avsnitt", "kan", "av", "att", "har", "man", "inte", "vad", "och", "ett", "vi", "svenska", "hur"]
-    private static let fi: Set<String> = ["olen", "joka", "jakso", "ja", "he", "me", "mitä", "on", "suomi", "kuin", "kun", "hän", "te", "tai", "ei", "niin", "kanssa", "se", "myös", "vain", "kaikki", "ovat", "mutta", "tämä", "olla", "sekä", "että"]
+    private static let sv: Set<String> = ["hon", "han", "sig", "nu", "så", "bara", "varje", "vecka", "samtal", "berättar", "poddar", "sagor", "barn", "om", "vår", "våra", "oss", "dem", "där", "också", "någon", "något", "mycket", "tillsammans", "svensk", "sverige", "eller", "på", "alla", "den", "ska", "det", "som", "här", "också", "om", "är", "när", "mer", "jag", "med", "du", "podd", "för", "till", "från", "avsnitt", "kan", "av", "att", "har", "man", "inte", "vad", "och", "ett", "vi", "svenska", "hur"]
+    private static let fi: Set<String> = ["minä", "sinä", "meidän", "jossa", "jotka", "uusi", "uudet", "viikko", "viikoittain", "jaksossa", "jaksot", "tarinoita", "lapsille", "satuja", "satu", "puhetta", "keskustelu", "kanssamme", "podcastissa", "suomeksi", "sinun", "meille", "joita", "joista", "nyt", "vielä", "sitten", "koska", "myöskin", "eli", "jo", "ole", "oli", "siitä", "tästä", "mukana", "kautta", "olen", "joka", "jakso", "ja", "he", "me", "mitä", "on", "suomi", "kuin", "kun", "hän", "te", "tai", "ei", "niin", "kanssa", "se", "myös", "vain", "kaikki", "ovat", "mutta", "tämä", "olla", "sekä", "että"]
     private static let en: Set<String> = ["our", "that", "from", "it", "you", "to", "episode", "what", "an", "with", "by", "on", "be", "is", "of", "and", "for", "this", "about", "show", "at", "how", "your", "we", "the", "they", "are", "in"]
     private static var cache: [String: String] = [:]
 
@@ -160,10 +160,22 @@ enum LanguageGuess {
             if fi.contains(w) { f += 1 }
             if en.contains(w) { e += 1 }
         }
-        if text.contains("å") { s += 2 }
         let lower = text.lowercased()
-        if lower.contains("ää") || lower.contains("yy") || lower.contains("öö") { f += 2 }
-        let r = (f > s && f > e) ? "fi" : (e > s ? "en" : (s == 0 && e == 0 && f == 0 ? (text.range(of: "[åäö]", options: .regularExpression) != nil ? "sv" : "en") : "sv"))
+        if lower.contains("å") { s += 2 }
+        // Finska ord känns igen på dubbla vokaler och typiska ändelser (t.ex. "Satuhetki", "Tarinoita", "lapsille")
+        // Svenska poddnamn: "Mytologipodden", "Creepypodden"
+        s += 2 * words.filter { $0.contains("podd") }.count
+        for w in words where w.count >= 4 {
+            if ["aa", "ii", "uu", "yy", "ää", "öö", "kk"].contains(where: { w.contains($0) }) { f += 1 }
+            if ["ssa", "ssä", "sta", "stä", "lla", "llä", "lle", "nen", "ksi", "ita", "itä", "tti", "ksen", "uja", "ia"].contains(where: { w.hasSuffix($0) }) { f += 1 }
+        }
+        let r: String
+        if f > s && f > e { r = "fi" }
+        else if e > s && e >= f { r = "en" }
+        else if s > 0 && s >= f { r = "sv" }
+        else if lower.contains("å") { r = "sv" }
+        else if lower.contains("ä") || lower.contains("ö") { r = "fi" }
+        else { r = "en" }
         cache[text] = r
         return r
     }
