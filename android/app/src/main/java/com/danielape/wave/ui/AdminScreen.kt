@@ -207,7 +207,8 @@ fun AdminScreen() {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminTile(Icons.Rounded.BarChart, "Statistik", Modifier.weight(1f)) { Nav.push(Route.AdminStats) }
-                        Spacer(Modifier.weight(1f))
+                        val trashCount = catalog.trash.size
+                        AdminTile(Icons.Rounded.Delete, if (trashCount == 0) "Papperskorg" else "Papperskorg ($trashCount)", Modifier.weight(1f)) { Nav.push(Route.AdminTrash) }
                     }
                     checking?.let { prog ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(W.card).padding(14.dp)) {
@@ -427,7 +428,7 @@ fun AdminScreen() {
             onDismissRequest = { confirmBulk = false },
             containerColor = W.card2,
             title = { Text("Ta bort ${selected.size} ${if (selected.size == 1) "podd" else "poddar"} från Athena?") },
-            text = { Text("Poddarna försvinner för alla användare. Det går inte att ångra.") },
+            text = { Text("De flyttas till papperskorgen och syns inte i appen. Du kan återställa dem därifrån.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmBulk = false
@@ -732,7 +733,7 @@ fun AdminEditScreen(original: Podcast) {
             onDismissRequest = { confirmDelete = false },
             containerColor = W.card2,
             title = { Text("Ta bort ${original.title}?") },
-            text = { Text("Podden försvinner för alla användare. Det går inte att ångra.") },
+            text = { Text("Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
@@ -1022,5 +1023,80 @@ fun AdminStatsScreen() {
                 Text("$n", color = W.secondary)
             }
         }
+    }
+}
+
+
+/** Papperskorgen: det admin har tagit bort. Går att återställa, eller ta bort för alltid. */
+@Composable
+fun AdminTrashScreen() {
+    val catalog = WaveApp.catalog
+    val trash = catalog.trash
+    val selected = remember { mutableStateListOf<String>() }
+    var working by remember { mutableStateOf(false) }
+    var confirmForever by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val chosen = if (selected.isEmpty()) trash else trash.filter { it.feedUrl in selected }
+    fun run(done: String, action: suspend () -> Unit) {
+        working = true
+        scope.launch {
+            try { action(); WaveApp.toast(done); selected.clear() }
+            catch (e: Exception) { WaveApp.toast(e.message ?: "Något gick fel") }
+            finally { working = false }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+        item { BackBar("Papperskorg") }
+        if (trash.isEmpty()) {
+            item { Text("Papperskorgen är tom.", color = W.secondary, modifier = Modifier.padding(20.dp)) }
+        } else {
+            item {
+                Text("Det som ligger här syns inte i appen. Markera några, eller välj ingen för att gälla alla.",
+                    color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            }
+            items(trash, key = { "t" + it.feedUrl }) { p ->
+                val isOn = p.feedUrl in selected
+                Row(
+                    Modifier.fillMaxWidth().clickable { if (isOn) selected.remove(p.feedUrl) else selected.add(p.feedUrl) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+                        tint = if (isOn) W.accent else W.secondary)
+                    Spacer(Modifier.width(12.dp))
+                    Artwork(p.artworkUrl, 44.dp, 8.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (p.isAudiobook) "Ljudbok" else "Podcast", color = W.secondary, fontSize = 12.sp)
+                    }
+                }
+            }
+            item {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { run("Återställd") { catalog.restore(chosen) } }, enabled = !working,
+                        modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = W.accent, contentColor = W.onAccent),
+                    ) { Text(if (selected.isEmpty()) "Återställ alla" else "Återställ ${selected.size}") }
+                    TextButton(onClick = { confirmForever = true }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (selected.isEmpty()) "Töm papperskorgen" else "Ta bort ${selected.size} för alltid", color = Color(0xFFFF6B60))
+                    }
+                }
+            }
+        }
+    }
+    if (confirmForever) {
+        AlertDialog(
+            onDismissRequest = { confirmForever = false },
+            containerColor = W.card2,
+            title = { Text("Ta bort för alltid?") },
+            text = { Text("Det här går inte att ångra.") },
+            confirmButton = {
+                TextButton(onClick = { confirmForever = false; run("Borttagen") { catalog.deleteForever(chosen) } }) {
+                    Text("Ta bort för alltid", color = Color(0xFFFF6B60))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmForever = false }) { Text("Avbryt") } },
+        )
     }
 }

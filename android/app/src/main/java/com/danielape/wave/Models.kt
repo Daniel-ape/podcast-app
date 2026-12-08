@@ -30,8 +30,11 @@ data class Podcast(
     val createdAt: String? = null,
     /** Språk som admin har valt ("sv", "fi", "en"); null = appen gissar */
     val language: String? = null,
+    /** Ligger i papperskorgen (admin har tagit bort den, men den går att återställa) */
+    val deletedAt: String? = null,
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
+    val isTrashed: Boolean get() = deletedAt != null
     /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
     val languageCode: String by lazy { language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author) }
 
@@ -39,7 +42,7 @@ data class Podcast(
         put("feedUrl", feedUrl); put("title", title); put("author", author)
         putOpt("artworkUrl", artworkUrl); putOpt("summary", summary)
         putOpt("category", category); putOpt("catalogId", catalogId)
-        put("featured", featured); put("kind", kind); put("hidden", hidden); putOpt("createdAt", createdAt); putOpt("language", language)
+        put("featured", featured); put("kind", kind); put("hidden", hidden); putOpt("createdAt", createdAt); putOpt("language", language); putOpt("deletedAt", deletedAt)
     }
 
     companion object {
@@ -56,6 +59,7 @@ data class Podcast(
             hidden = o.optBoolean("hidden", false),
             createdAt = o.optStr("createdAt"),
             language = o.optStr("language"),
+            deletedAt = o.optStr("deletedAt"),
         )
     }
 }

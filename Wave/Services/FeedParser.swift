@@ -42,11 +42,11 @@ final class FeedParser: NSObject, XMLParserDelegate {
         return s
     }
 
-    static func fetch(feedURL: String) async throws -> Result {
+    static func fetch(feedURL: String, timeout: TimeInterval = 30) async throws -> Result {
         guard let url = URL(string: feedURL) else { throw URLError(.badURL) }
         var req = URLRequest(url: url)
         req.setValue("Athena/1.0 (iPhone; podcast app)", forHTTPHeaderField: "User-Agent")
-        req.timeoutInterval = 30
+        req.timeoutInterval = timeout
         let (data, _) = try await URLSession.shared.data(for: req)
         return try FeedParser(feedURL: feedURL).parse(data)
     }

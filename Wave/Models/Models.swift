@@ -21,8 +21,11 @@ struct Podcast: Codable, Identifiable, Hashable {
     var createdAt: String? = nil
     /// Språk som admin har valt ("sv", "fi", "en"); nil = appen gissar
     var language: String? = nil
+    /// Ligger i papperskorgen (admin har tagit bort den, men den går att återställa)
+    var deletedAt: String? = nil
 
     var isAudiobook: Bool { kind == "audiobook" }
+    var isTrashed: Bool { deletedAt != nil }
     var isHidden: Bool { hidden == true }
 
     /// Språket gissat från titel och beskrivning: "sv", "fi" eller "en"

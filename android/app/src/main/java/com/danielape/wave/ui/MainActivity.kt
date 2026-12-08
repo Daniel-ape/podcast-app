@@ -110,6 +110,7 @@ sealed interface Route {
     data object AdminUsers : Route
     data class AdminOrder(val books: Boolean) : Route
     data object AdminStats : Route
+    data object AdminTrash : Route
     data object Downloads : Route
     data class Category(val name: String, val books: Boolean = false) : Route
     data class LibPage(val kind: Int) : Route
@@ -261,6 +262,7 @@ fun Root() {
                         is Route.AppSettings -> AppSettingsScreen()
                         is Route.AdminOrder -> AdminOrderScreen(r.books)
                         is Route.AdminStats -> AdminStatsScreen()
+                        is Route.AdminTrash -> AdminTrashScreen()
                         is Route.About -> AboutScreen()
                         is Route.Info -> InfoScreen(r.kind)
                         is Route.LibPage -> LibraryPage(r.kind)

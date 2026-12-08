@@ -28,11 +28,13 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Allt i katalogen: både poddar och ljudböcker */
     val all = mutableStateListOf<Podcast>()
     /** Bara poddar (ljudböcker har en egen flik) */
-    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.hidden }
-    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.hidden }
-    /** För adminpanelen: med de dolda */
-    val adminPodcasts: List<Podcast> get() = all.filter { !it.isAudiobook }
-    val adminAudiobooks: List<Podcast> get() = all.filter { it.isAudiobook }
+    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.hidden && !it.isTrashed }
+    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.hidden && !it.isTrashed }
+    /** För adminpanelen: med de dolda (men inte de i papperskorgen) */
+    val adminPodcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.isTrashed }
+    val adminAudiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.isTrashed }
+    /** Papperskorgen: borttagna poddar och ljudböcker som går att återställa */
+    val trash: List<Podcast> get() = all.filter { it.isTrashed }
     val featuredBooks: List<Podcast> get() = audiobooks.filter { it.featured }
     var state by mutableStateOf(State.LOADING)
         private set
@@ -85,6 +87,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         hidden = o.optBoolean("hidden", false),
         createdAt = o.optStr("created_at"),
         language = o.optStr("language"),
+        deletedAt = o.optStr("deleted_at"),
     )
 
     val featured: List<Podcast> get() = podcasts.filter { it.featured }
@@ -134,7 +137,13 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         list.chunked(6).forEach { chunk ->
             broken += chunk.map { p ->
                 async(kotlinx.coroutines.Dispatchers.IO) {
-                    val ok = runCatching { FeedParser.fetch(p.feedUrl).episodes.isNotEmpty() }.getOrDefault(false)
+                    // Två försök till: vissa flöden (t.ex. Sveriges Radio) svarar ibland långsamt
+                    var ok = false
+                    for (attempt in 0 until 3) {
+                        ok = runCatching { FeedParser.fetch(p.feedUrl).episodes.isNotEmpty() }.getOrDefault(false)
+                        if (ok) break
+                        kotlinx.coroutines.delay(2000)
+                    }
                     if (ok) null else p
                 }
             }.awaitAll().filterNotNull()
@@ -163,6 +172,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     private fun explain(e: Exception): Exception {
         val m = e.message ?: ""
         if (m.contains("language")) return Exception("Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).")
+        if (m.contains("deleted_at")) return Exception("Databasen behöver uppdateras för papperskorgen: kör filen supabase/papperskorg.sql i Supabase (SQL Editor → Run).")
         if (m.contains("hidden") || m.contains("admin_set_order")) return Exception("Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
         if (m.contains("kind")) return Exception("Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run).")
         val keys = listOf("featured", "announcement", "admin_list", "admin_add", "admin_remove", "schema cache", "Could not find")
@@ -425,28 +435,53 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         return OpmlResult(found.size, added, existed, failed)
     }
 
-    suspend fun remove(p: Podcast) {
-        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
-        val id = p.catalogId ?: all.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId
-            ?: throw Exception("Podden finns inte i katalogen.")
-        request("/rest/v1/podcasts?id=eq." + URLEncoder.encode(id, "UTF-8"), "DELETE", token = token)
-        all.removeAll { it.feedUrl == p.feedUrl }
-        saveCache()
-        library.syncWithCatalog(all.toList())
-    }
+    /** "Ta bort" lägger podden i papperskorgen: den försvinner ur appen men kan återställas */
+    suspend fun remove(p: Podcast) = removeMany(listOf(p))
 
-    /** Admin: tar bort många poddar på en gång (50 per anrop till servern) */
-    suspend fun removeMany(ps: List<Podcast>) {
+    private fun idsOf(ps: List<Podcast>) = ps.mapNotNull { p -> p.catalogId ?: all.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId }
+
+    private suspend fun patchMany(ids: List<String>, fields: JSONObject) {
         val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
-        val ids = ps.mapNotNull { p -> p.catalogId ?: all.firstOrNull { it.feedUrl == p.feedUrl }?.catalogId }
         for (chunk in ids.chunked(50)) {
             val list = chunk.joinToString(",") { "\"$it\"" }
-            request("/rest/v1/podcasts?id=in." + URLEncoder.encode("($list)", "UTF-8"), "DELETE", token = token)
+            try {
+                request("/rest/v1/podcasts?id=in." + URLEncoder.encode("($list)", "UTF-8"), "PATCH", fields.toString(), token = token)
+            } catch (e: Exception) { throw explain(e) }
+        }
+    }
+
+    private fun setDeleted(ids: Set<String>, value: String?) {
+        for (i in all.indices) if (all[i].catalogId in ids) all[i] = all[i].copy(deletedAt = value)
+        saveCache()
+    }
+
+    /** Admin: lägger många i papperskorgen på en gång */
+    suspend fun removeMany(ps: List<Podcast>) {
+        val ids = idsOf(ps)
+        val now = java.time.Instant.now().toString()
+        patchMany(ids, JSONObject().put("deleted_at", now))
+        setDeleted(ids.toSet(), now)
+    }
+
+    /** Tar tillbaka från papperskorgen */
+    suspend fun restore(ps: List<Podcast>) {
+        val ids = idsOf(ps)
+        patchMany(ids, JSONObject().put("deleted_at", JSONObject.NULL))
+        setDeleted(ids.toSet(), null)
+    }
+
+    /** Tar bort för alltid. Går bara för sådant som redan ligger i papperskorgen. */
+    suspend fun deleteForever(ps: List<Podcast>) {
+        val token = validToken() ?: throw Exception("Du är inte inloggad som admin.")
+        val ids = idsOf(ps.filter { it.isTrashed })
+        for (chunk in ids.chunked(50)) {
+            val list = chunk.joinToString(",") { "\"$it\"" }
+            try {
+                request("/rest/v1/podcasts?id=in." + URLEncoder.encode("($list)", "UTF-8") + "&deleted_at=not.is.null", "DELETE", token = token)
+            } catch (e: Exception) { throw explain(e) }
             val gone = chunk.toSet()
             all.removeAll { it.catalogId in gone }
         }
-        val feeds = ps.map { it.feedUrl }.toSet()
-        all.removeAll { it.feedUrl in feeds }
         saveCache()
         library.syncWithCatalog(all.toList())
     }

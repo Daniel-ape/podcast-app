@@ -272,7 +272,7 @@ struct PodcastView: View {
                 }
             }
         } message: {
-            Text("Podden försvinner för alla användare.")
+            Text("Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån.")
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

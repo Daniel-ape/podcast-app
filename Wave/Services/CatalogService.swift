@@ -10,11 +10,13 @@ final class CatalogService: ObservableObject {
     /// Allt i katalogen: både poddar och ljudböcker
     @Published private(set) var all: [Podcast] = []
     /// Bara poddar (ljudböcker har en egen flik)
-    var podcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isHidden } }
-    var audiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isHidden } }
-    /// För adminpanelen: med de dolda
-    var adminPodcasts: [Podcast] { all.filter { !$0.isAudiobook } }
-    var adminAudiobooks: [Podcast] { all.filter(\.isAudiobook) }
+    var podcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isHidden && !$0.isTrashed } }
+    var audiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isHidden && !$0.isTrashed } }
+    /// För adminpanelen: med de dolda (men inte de i papperskorgen)
+    var adminPodcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isTrashed } }
+    var adminAudiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isTrashed } }
+    /// Papperskorgen: borttagna poddar och ljudböcker som går att återställa
+    var trash: [Podcast] { all.filter(\.isTrashed) }
     var featuredBooks: [Podcast] { audiobooks.filter { $0.featured == true } }
     @Published private(set) var state: State = .loading
     @Published private(set) var isAdmin = false
@@ -33,6 +35,7 @@ final class CatalogService: ObservableObject {
         let kind: String?
         let hidden: Bool?
         let language: String?
+        let deleted_at: String?
     }
 
     /// Meddelande som admin visar för alla överst på Hem
@@ -112,7 +115,7 @@ final class CatalogService: ObservableObject {
     private func toPodcast(_ r: Row) -> Podcast {
         Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
                 summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind,
-                hidden: r.hidden, createdAt: r.created_at, language: r.language)
+                hidden: r.hidden, createdAt: r.created_at, language: r.language, deletedAt: r.deleted_at)
     }
 
     var featured: [Podcast] { podcasts.filter { $0.featured == true } }
@@ -122,6 +125,9 @@ final class CatalogService: ObservableObject {
         let m = error.localizedDescription
         if m.contains("language") {
             return APIError(status: 0, message: "Databasen behöver uppdateras för språk: kör filen supabase/sprak.sql i Supabase (SQL Editor → Run).")
+        }
+        if m.contains("deleted_at") || m.contains("papperskorg") || m.contains("Lägg den i papperskorgen") {
+            return APIError(status: 0, message: "Databasen behöver uppdateras för papperskorgen: kör filen supabase/papperskorg.sql i Supabase (SQL Editor → Run).")
         }
         if m.contains("hidden") || m.contains("admin_set_order") {
             return APIError(status: 0, message: "Databasen behöver uppdateras: kör filen supabase/admin-v3.sql i Supabase (SQL Editor → Run).")
@@ -419,8 +425,12 @@ final class CatalogService: ObservableObject {
             let bad = await withTaskGroup(of: Podcast?.self) { group -> [Podcast] in
                 for p in chunk {
                     group.addTask {
-                        guard let r = try? await FeedParser.fetch(feedURL: p.feedURL), !r.episodes.isEmpty else { return p }
-                        return nil
+                        // Två försök till med längre väntan: vissa flöden (t.ex. Sveriges Radio) svarar ibland långsamt
+                        for attempt in 0..<3 {
+                            if let r = try? await FeedParser.fetch(feedURL: p.feedURL, timeout: attempt == 0 ? 30 : 60), !r.episodes.isEmpty { return nil }
+                            try? await Task.sleep(nanoseconds: 2_000_000_000)
+                        }
+                        return p
                     }
                 }
                 var out: [Podcast] = []
@@ -501,31 +511,58 @@ final class CatalogService: ObservableObject {
         return result
     }
 
+    /// "Ta bort" lägger podden i papperskorgen: den försvinner ur appen men kan återställas
     func remove(_ p: Podcast, library: Library) async throws {
-        guard let token = await validToken(), let id = p.catalogID else { throw LoginError.notAdmin }
-        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
-        _ = try await request("/rest/v1/podcasts?id=eq.\(encoded)", method: "DELETE", token: token)
-        all.removeAll { $0.feedURL == p.feedURL }
-        saveCache()
-        library.syncWithCatalog(all)
+        try await removeMany([p], library: library)
     }
 
-    /// Admin: tar bort många poddar på en gång (50 per anrop till servern)
+    /// Admin: lägger många i papperskorgen på en gång (50 per anrop till servern)
     func removeMany(_ ps: [Podcast], library: Library) async throws {
+        let now = ISO8601DateFormatter().string(from: Date())
+        try await patchMany(ps, ["deleted_at": now])
+        let ids = Set(ps.compactMap(\.catalogID))
+        for i in all.indices where all[i].catalogID.map(ids.contains) ?? false { all[i].deletedAt = now }
+        saveCache()
+    }
+
+    /// Tar tillbaka från papperskorgen
+    func restore(_ ps: [Podcast]) async throws {
+        try await patchMany(ps, ["deleted_at": NSNull()])
+        let ids = Set(ps.compactMap(\.catalogID))
+        for i in all.indices where all[i].catalogID.map(ids.contains) ?? false { all[i].deletedAt = nil }
+        saveCache()
+    }
+
+    /// Tar bort för alltid. Går bara för sådant som redan ligger i papperskorgen.
+    func deleteForever(_ ps: [Podcast], library: Library) async throws {
         guard let token = await validToken() else { throw LoginError.notAdmin }
-        let ids = ps.compactMap(\.catalogID)
-        var index = 0
-        while index < ids.count {
-            let chunk = ids[index..<min(index + 50, ids.count)]
-            index += chunk.count
-            let list = chunk.map { "\"\($0)\"" }.joined(separator: ",")
-            let encoded = "(\(list))".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-            _ = try await request("/rest/v1/podcasts?id=in.\(encoded)", method: "DELETE", token: token)
+        let ids = ps.filter(\.isTrashed).compactMap(\.catalogID)
+        for chunk in stride(from: 0, to: ids.count, by: 50).map({ Array(ids[$0..<min($0 + 50, ids.count)]) }) {
+            let encoded = Self.idList(chunk)
+            do {
+                _ = try await request("/rest/v1/podcasts?id=in.\(encoded)&deleted_at=not.is.null", method: "DELETE", token: token)
+            } catch { throw explain(error) }
             let gone = Set(chunk)
             all.removeAll { $0.catalogID.map(gone.contains) ?? false }
         }
         saveCache()
         library.syncWithCatalog(all)
+    }
+
+    private static func idList(_ ids: [String]) -> String {
+        let list = ids.map { "\"\($0)\"" }.joined(separator: ",")
+        return "(\(list))".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+    }
+
+    private func patchMany(_ ps: [Podcast], _ fields: [String: Any]) async throws {
+        guard let token = await validToken() else { throw LoginError.notAdmin }
+        let ids = ps.compactMap(\.catalogID)
+        let body = try JSONSerialization.data(withJSONObject: fields)
+        for chunk in stride(from: 0, to: ids.count, by: 50).map({ Array(ids[$0..<min($0 + 50, ids.count)]) }) {
+            do {
+                _ = try await request("/rest/v1/podcasts?id=in.\(Self.idList(chunk))", method: "PATCH", body: body, token: token)
+            } catch { throw explain(error) }
+        }
     }
 
     // MARK: Nyckelring (inloggningen sparas säkert)

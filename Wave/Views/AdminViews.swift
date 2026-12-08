@@ -120,6 +120,7 @@ struct AdminView: View {
     @State private var showBroken = false
     @State private var showOrder = false
     @State private var showStats = false
+    @State private var showTrash = false
     @State private var working = false
 
     private var items: [Podcast] { books ? catalog.adminAudiobooks : catalog.adminPodcasts }
@@ -269,6 +270,7 @@ struct AdminView: View {
                         }
                         AdminTile(icon: "arrow.up.arrow.down", title: "Ändra ordning") { showOrder = true }
                         AdminTile(icon: "chart.bar", title: "Statistik") { showStats = true }
+                        AdminTile(icon: "trash", title: catalog.trash.isEmpty ? "Papperskorg" : "Papperskorg (\(catalog.trash.count))") { showTrash = true }
                     }
                     if let brokenProgress {
                         VStack(alignment: .leading, spacing: 8) {
@@ -440,7 +442,7 @@ struct AdminView: View {
                     }
                 }
             } message: {
-                Text("Poddarna försvinner för alla användare. Det går inte att ångra.")
+                Text("De flyttas till papperskorgen och syns inte i appen. Du kan återställa dem därifrån.")
             }
             .onAppear {
                 if Shot.screen == "adminselect" {
@@ -459,6 +461,9 @@ struct AdminView: View {
             }
             .sheet(isPresented: $showOrder) {
                 AdminOrderView(books: books).environmentObject(catalog).preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showTrash) {
+                AdminTrashView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showStats) {
                 AdminStatsView().environmentObject(catalog).preferredColorScheme(.dark)
@@ -742,7 +747,7 @@ struct AdminEditView: View {
                         catch { self.error = error.localizedDescription }
                     }
                 }
-            } message: { Text("Podden försvinner för alla användare. Det går inte att ångra.") }
+            } message: { Text("Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån.") }
             .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
@@ -1385,7 +1390,7 @@ struct AdminBrokenView: View {
             }
             .confirmationDialog("Ta bort \(list.count) från Athena?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Ta bort", role: .destructive) { run { try await catalog.removeMany(list, library: library) } }
-            } message: { Text("De försvinner för alla användare. Det går inte att ångra.") }
+            } message: { Text("De flyttas till papperskorgen och syns inte i appen. Du kan återställa dem därifrån.") }
             .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             }
@@ -1396,6 +1401,89 @@ struct AdminBrokenView: View {
         working = true
         Task {
             do { try await action(); dismiss() } catch { self.error = error.localizedDescription }
+            working = false
+        }
+    }
+}
+
+
+/// Papperskorgen: det admin har tagit bort. Går att återställa, eller ta bort för alltid.
+struct AdminTrashView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @EnvironmentObject var library: Library
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: Set<String> = []
+    @State private var working = false
+    @State private var error: String?
+    @State private var confirmForever = false
+
+    private var chosen: [Podcast] {
+        selected.isEmpty ? catalog.trash : catalog.trash.filter { selected.contains($0.feedURL) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if catalog.trash.isEmpty {
+                    Text("Papperskorgen är tom.").foregroundStyle(Theme.secondary)
+                        .listRowBackground(Theme.card)
+                } else {
+                    Section {
+                        ForEach(catalog.trash) { p in
+                            Button {
+                                if selected.contains(p.feedURL) { selected.remove(p.feedURL) } else { selected.insert(p.feedURL) }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: selected.contains(p.feedURL) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selected.contains(p.feedURL) ? Theme.accent : Theme.secondary)
+                                    Artwork(url: p.artworkURL, size: 44, radius: 8)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(p.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                        Tx(p.isAudiobook ? "Ljudbok" : "Podcast").font(.caption2).foregroundStyle(Theme.secondary)
+                                    }
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                    } footer: {
+                        Text("Det som ligger här syns inte i appen. Markera några, eller välj ingen för att gälla alla.")
+                    }
+                    .listRowBackground(Theme.card)
+
+                    Section {
+                        Button {
+                            run { try await catalog.restore(chosen) }
+                        } label: { Label(selected.isEmpty ? "Återställ alla" : "Återställ \(selected.count)", systemImage: "arrow.uturn.backward") }
+                        Button(role: .destructive) {
+                            confirmForever = true
+                        } label: { Label(selected.isEmpty ? "Töm papperskorgen" : "Ta bort \(selected.count) för alltid", systemImage: "trash.slash") }
+                    }
+                    .listRowBackground(Theme.card)
+                    .disabled(working)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Papperskorg")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    if working { ProgressView() } else { Button("Klar") { dismiss() }.fontWeight(.bold) }
+                }
+            }
+            .confirmationDialog("Ta bort för alltid?", isPresented: $confirmForever, titleVisibility: .visible) {
+                Button("Ta bort för alltid", role: .destructive) { run { try await catalog.deleteForever(chosen, library: library) } }
+            } message: { Text("Det här går inte att ångra.") }
+            .alert(I18n.t(error ?? ""), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+
+    private func run(_ action: @escaping () async throws -> Void) {
+        working = true
+        Task {
+            do { try await action(); selected.removeAll() } catch { self.error = error.localizedDescription }
             working = false
         }
     }

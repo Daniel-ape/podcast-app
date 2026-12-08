@@ -283,7 +283,7 @@ fun PodcastScreen(initial: Podcast) {
             onDismissRequest = { confirmRemove = false },
             containerColor = W.card2,
             title = { Text("Ta bort podden?") },
-            text = { Text("Podden försvinner för alla användare. Det går inte att ångra.") },
+            text = { Text("Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRemove = false
