@@ -242,18 +242,22 @@ final class ImageCache: @unchecked Sendable {
 
 struct SectionHeader: View {
     let title: String
+    /// Visar om raden är poddar eller ljudböcker
+    var kind: ContentKind? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
-    init(_ title: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(_ title: String, kind: ContentKind? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.title = title
+        self.kind = kind
         self.actionTitle = actionTitle
         self.action = action
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Tx(title).font(.title3.weight(.bold))
+            if let kind { KindTag(kind: kind).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 } }
             Spacer()
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
@@ -562,6 +566,10 @@ struct PodcastTile: View {
                             .padding(8)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    // Språket (SV, EN, FI) i hörnet på omslaget
+                    LangBadge(code: podcast.languageCode).padding(7)
+                }
                 .overlay(alignment: .bottomLeading) {
                     if let rank {
                         Text("\(rank)")
@@ -671,5 +679,40 @@ struct SettingsButton: View {
                 .environmentObject(catalog)
                 .preferredColorScheme(.dark)
         }
+    }
+}
+
+/// Poddar eller ljudböcker – märkningen bredvid rubrikerna på Hem
+enum ContentKind {
+    case podcast, audiobook
+}
+
+struct KindTag: View {
+    let kind: ContentKind
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: kind == .podcast ? "mic.fill" : "book.fill").font(.system(size: 9, weight: .bold))
+            Tx(kind == .podcast ? "Podcast" : "Ljudbok").font(.caption2.weight(.bold))
+        }
+        .foregroundStyle(kind == .podcast ? Theme.accent : Color(red: 0.55, green: 0.78, blue: 0.95))
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background((kind == .podcast ? Theme.accent : Color(red: 0.55, green: 0.78, blue: 0.95)).opacity(0.15), in: Capsule())
+    }
+}
+
+/// Liten märkning med språket (SV, EN, FI) på omslagen
+struct LangBadge: View {
+    let code: String
+
+    var body: some View {
+        Text(verbatim: code.uppercased())
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .accessibilityLabel(code == "sv" ? "Svenska" : code == "fi" ? "Suomi" : "English")
     }
 }

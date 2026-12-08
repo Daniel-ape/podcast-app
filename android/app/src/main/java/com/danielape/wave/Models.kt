@@ -30,6 +30,8 @@ data class Podcast(
     val createdAt: String? = null,
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
+    /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
+    val languageCode: String get() = LanguageGuess.guess(title + " " + (summary ?: "") + " " + author)
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("feedUrl", feedUrl); put("title", title); put("author", author)
@@ -185,3 +187,27 @@ private fun startOfDay(millis: Long): Long = Calendar.getInstance().apply {
     timeInMillis = millis
     set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
 }.timeInMillis
+
+/** Gissar språket i en text genom att räkna vanliga småord på svenska, finska och engelska */
+object LanguageGuess {
+    private val sv = setOf("och", "är", "det", "som", "för", "med", "att", "ett", "på", "av", "om", "vi", "du", "jag", "inte", "har", "till", "från", "här", "alla", "eller", "när", "den", "hur", "vad", "kan", "ska", "man", "också", "mer", "svenska", "podd", "avsnitt")
+    private val fi = setOf("ja", "on", "että", "se", "ei", "olla", "kun", "mutta", "tai", "sekä", "jakso", "suomi", "kanssa", "myös", "joka", "mitä", "tämä", "ovat", "olen", "hän", "me", "te", "he", "kuin", "niin", "vain", "kaikki")
+    private val en = setOf("the", "and", "is", "of", "to", "in", "you", "with", "for", "this", "that", "on", "are", "about", "your", "we", "our", "show", "episode", "it", "be", "from", "by", "at", "an", "they", "what", "how")
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun guess(text: String): String = cache.getOrPut(text) {
+        val lower = text.lowercase()
+        val words = lower.split(Regex("[^\\p{L}]+"))
+        var s = words.count { it in sv }
+        var f = words.count { it in fi }
+        val e = words.count { it in en }
+        if ('å' in lower) s += 2
+        if ("ää" in lower || "yy" in lower || "öö" in lower) f += 2
+        when {
+            f > s && f > e -> "fi"
+            e > s -> "en"
+            s == 0 && e == 0 && f == 0 -> if (Regex("[åäö]").containsMatchIn(lower)) "sv" else "en"
+            else -> "sv"
+        }
+    }
+}

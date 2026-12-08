@@ -268,9 +268,10 @@ struct ChartRow: View {
         HStack(spacing: 12) {
             Artwork(url: podcast.artworkURL, size: 60, radius: 8)
                 .zoomSource(podcast.feedURL)
+                .overlay(alignment: .bottomTrailing) { LangBadge(code: podcast.languageCode).padding(3) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(podcast.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([podcast.author, I18n.t(Theme.categoryName(podcast.category) ?? "")].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
@@ -348,7 +349,7 @@ struct CatalogRow: View {
                 .zoomSource(podcast.feedURL)
             VStack(alignment: .leading, spacing: 2) {
                 Text(podcast.title).font(.body.weight(.bold)).lineLimit(2)
-                Text([podcast.author, Theme.categoryName(podcast.category) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([podcast.author, I18n.t(Theme.categoryName(podcast.category) ?? "")].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)

@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.AutoStories
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -176,12 +178,14 @@ fun BlurredArtwork(url: String?, modifier: Modifier = Modifier, dim: Float = 0.5
 }
 
 @Composable
-fun SectionHeader(title: String, actionTitle: String? = null, action: (() -> Unit)? = null) {
+fun SectionHeader(title: String, actionTitle: String? = null, kind: String? = null, action: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (kind != null) { Spacer(Modifier.width(8.dp)); KindTag(kind) }
+        Spacer(Modifier.weight(1f))
         if (actionTitle != null && action != null) {
             Text(actionTitle, color = W.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.pressable(onClick = action))
@@ -381,6 +385,8 @@ fun PodcastTile(p: Podcast, size: Dp = 140.dp, badge: String? = null, onClick: (
     Column(Modifier.width(size).appear().pressable(onClick = onClick)) {
         Box {
             Artwork(p.artworkUrl, size, 12.dp)
+            // Språket (SV, EN, FI) i hörnet på omslaget
+            LangBadge(p.languageCode, Modifier.align(Alignment.BottomEnd).padding(7.dp))
             if (badge != null) {
                 Text(
                     badge, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = W.onAccent,
@@ -492,4 +498,28 @@ fun playAndOpen(e: Episode) {
     val player = WaveApp.player
     if (player.current?.id != e.id) player.play(e)
     Nav.nowPlaying = true
+}
+
+/** Märkning bredvid rubrikerna på Hem: "podcast" eller "audiobook" */
+@Composable
+fun KindTag(kind: String) {
+    val book = kind == "audiobook"
+    val c = if (book) Color(0xFF8CC7F2) else W.accent
+    Row(
+        Modifier.clip(CircleShape).background(c.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (book) Icons.Rounded.AutoStories else Icons.Rounded.Mic, null, tint = c, modifier = Modifier.size(11.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(if (book) "Ljudbok" else "Podcast", color = c, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Liten märkning med språket (SV, EN, FI) på omslagen */
+@Composable
+fun LangBadge(code: String, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Text(
+        code.uppercase(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = modifier.clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 5.dp, vertical = 2.dp),
+    )
 }

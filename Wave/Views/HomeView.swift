@@ -104,7 +104,7 @@ struct HomeView: View {
                             }
                         }
 
-                        SectionHeader("Dina poddar", actionTitle: "Visa alla") { selectTab(.library) }
+                        SectionHeader("Dina poddar", kind: .podcast, actionTitle: "Visa alla") { selectTab(.library) }
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 12) {
                                 ForEach(pods) { p in
@@ -121,7 +121,7 @@ struct HomeView: View {
                         // Poddar som admin har lagt till och som man inte följer än
                         let fresh = catalog.podcasts.filter { !library.isSubscribed($0) }.prefix(10)
                         if !fresh.isEmpty {
-                            SectionHeader("Nytt i Athena", actionTitle: "Visa alla") { selectTab(.search) }
+                            SectionHeader("Nytt i Athena", kind: .podcast, actionTitle: "Visa alla") { selectTab(.search) }
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(alignment: .top, spacing: 12) {
                                     ForEach(Array(fresh)) { p in
@@ -138,7 +138,7 @@ struct HomeView: View {
                         if !books.isEmpty {
                             let mine = library.subscriptions.filter(\.isAudiobook)
                             let rest = books.filter { !library.isSubscribed($0) }
-                            SectionHeader(mine.isEmpty ? "Nya ljudböcker" : "Ljudböcker", actionTitle: "Visa alla") { selectTab(.books) }
+                            SectionHeader(mine.isEmpty ? "Nya ljudböcker" : "Ljudböcker", kind: .audiobook, actionTitle: "Visa alla") { selectTab(.books) }
                             BookRow(books: Array((mine + rest).prefix(12)))
                         }
 
@@ -248,22 +248,22 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if catalog.podcasts.isEmpty {
-                SectionHeader("Populärt i Athena")
+                SectionHeader("Populärt i Athena", kind: .podcast)
                 SkeletonRows(count: 3)
             } else {
-                SectionHeader("Populärt i Athena", actionTitle: "Visa alla", action: onExplore)
+                SectionHeader("Populärt i Athena", kind: .podcast, actionTitle: "Visa alla", action: onExplore)
                 ChartPager(podcasts: catalog.featured + catalog.podcasts.filter { $0.featured != true }, showFollow: true)
 
                 let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }
                     .filter { !$0.key.isEmpty && $0.value.count >= 2 }
                     .sorted { $0.value.count > $1.value.count }
                 if !catalog.audiobooks.isEmpty {
-                    SectionHeader("Nya ljudböcker", actionTitle: "Visa alla", action: onBooks)
+                    SectionHeader("Nya ljudböcker", kind: .audiobook, actionTitle: "Visa alla", action: onBooks)
                     BookRow(books: Array(catalog.audiobooks.prefix(12)))
                 }
 
                 ForEach(Array(cats.prefix(3)), id: \.key) { entry in
-                    SectionHeader(entry.key)
+                    SectionHeader(entry.key, kind: .podcast)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 12) {
                             ForEach(entry.value) { p in

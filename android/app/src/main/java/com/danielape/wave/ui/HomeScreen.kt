@@ -189,7 +189,7 @@ fun HomeScreen() {
                 }
             }
 
-            item { SectionHeader("Dina poddar", "Visa alla") { Nav.selectTab(3) } }
+            item { SectionHeader("Dina poddar", "Visa alla", kind = "podcast") { Nav.selectTab(3) } }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(subs, key = { it.feedUrl }) { p ->
@@ -202,7 +202,7 @@ fun HomeScreen() {
             // Poddar som admin har lagt till och som man inte följer än
             val fresh = WaveApp.catalog.podcasts.filter { !lib.isSubscribed(it.feedUrl) }.take(10)
             if (fresh.isNotEmpty()) {
-                item { SectionHeader("Nytt i Athena", "Visa alla") { Nav.selectTab(1) } }
+                item { SectionHeader("Nytt i Athena", "Visa alla", kind = "podcast") { Nav.selectTab(1) } }
                 item {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(fresh, key = { "f" + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
@@ -215,7 +215,7 @@ fun HomeScreen() {
             if (books.isNotEmpty()) {
                 val mine = lib.subscriptions.filter { it.isAudiobook }
                 val rest = books.filter { !lib.isSubscribed(it.feedUrl) }
-                item { SectionHeader(if (mine.isEmpty()) "Nya ljudböcker" else "Ljudböcker", "Visa alla") { Nav.selectTab(2) } }
+                item { SectionHeader(if (mine.isEmpty()) "Nya ljudböcker" else "Ljudböcker", "Visa alla", kind = "audiobook") { Nav.selectTab(2) } }
                 item { BookRow((mine + rest).take(12), "hb") }
             }
 
@@ -293,22 +293,22 @@ private fun ContinueCard(e: Episode) {
 private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
     val all = WaveApp.catalog.podcasts.toList()
     if (all.isEmpty()) {
-        item { SectionHeader("Populärt i Athena") }
+        item { SectionHeader("Populärt i Athena", kind = "podcast") }
         item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(color = W.accent) } }
         return
     }
-    item { SectionHeader("Populärt i Athena", "Visa alla") { Nav.selectTab(1) } }
+    item { SectionHeader("Populärt i Athena", "Visa alla", kind = "podcast") { Nav.selectTab(1) } }
     item { ChartPager(all.filter { it.featured } + all.filter { !it.featured }, showFollow = true) }
     val books = WaveApp.catalog.audiobooks
     if (books.isNotEmpty()) {
-        item { SectionHeader("Nya ljudböcker", "Visa alla") { Nav.selectTab(2) } }
+        item { SectionHeader("Nya ljudböcker", "Visa alla", kind = "audiobook") { Nav.selectTab(2) } }
         item { BookRow(books.take(12), "wb") }
     }
     val groups = all.groupBy { com.danielape.wave.Categories.name(it.category) ?: "" }
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }
         .entries.sortedByDescending { it.value.size }.take(3)
     groups.forEach { (cat, pods) ->
-        item { SectionHeader(cat) }
+        item { SectionHeader(cat, kind = "podcast") }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(pods, key = { "w" + cat + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }

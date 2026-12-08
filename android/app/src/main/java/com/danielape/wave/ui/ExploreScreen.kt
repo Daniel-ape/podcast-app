@@ -301,7 +301,7 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
     val followed = WaveApp.library.isSubscribed(p.feedUrl)
     Column(Modifier.fillMaxWidth().appear().pressable { Nav.push(Route.Pod(p)) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(p.artworkUrl, 60.dp, 8.dp)
+            Box { Artwork(p.artworkUrl, 60.dp, 8.dp); LangBadge(p.languageCode, Modifier.align(Alignment.BottomEnd).padding(3.dp)) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

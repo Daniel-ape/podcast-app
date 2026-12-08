@@ -22,6 +22,9 @@ struct Podcast: Codable, Identifiable, Hashable {
 
     var isAudiobook: Bool { kind == "audiobook" }
     var isHidden: Bool { hidden == true }
+
+    /// Språket gissat från titel och beskrivning: "sv", "fi" eller "en"
+    var languageCode: String { LanguageGuess.guess(title + " " + (summary ?? "") + " " + author) }
 }
 
 struct Episode: Codable, Identifiable, Hashable {
@@ -135,4 +138,32 @@ extension String {
         s = s.replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+}
+
+/// Gissar språket i en text genom att räkna vanliga småord på svenska, finska och engelska
+enum LanguageGuess {
+    private static let sv: Set<String> = ["eller", "på", "alla", "den", "ska", "det", "som", "här", "också", "om", "är", "när", "mer", "jag", "med", "du", "podd", "för", "till", "från", "avsnitt", "kan", "av", "att", "har", "man", "inte", "vad", "och", "ett", "vi", "svenska", "hur"]
+    private static let fi: Set<String> = ["olen", "joka", "jakso", "ja", "he", "me", "mitä", "on", "suomi", "kuin", "kun", "hän", "te", "tai", "ei", "niin", "kanssa", "se", "myös", "vain", "kaikki", "ovat", "mutta", "tämä", "olla", "sekä", "että"]
+    private static let en: Set<String> = ["our", "that", "from", "it", "you", "to", "episode", "what", "an", "with", "by", "on", "be", "is", "of", "and", "for", "this", "about", "show", "at", "how", "your", "we", "the", "they", "are", "in"]
+    private static var cache: [String: String] = [:]
+
+    static func guess(_ text: String) -> String {
+        if let hit = cache[text] { return hit }
+        let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+        var s = 0, f = 0, e = 0
+        for w in words {
+            if sv.contains(w) { s += 1 }
+            if fi.contains(w) { f += 1 }
+            if en.contains(w) { e += 1 }
+        }
+        if text.contains("å") { s += 2 }
+        let lower = text.lowercased()
+        if lower.contains("ää") || lower.contains("yy") || lower.contains("öö") { f += 2 }
+        let r = (f > s && f > e) ? "fi" : (e > s ? "en" : (s == 0 && e == 0 && f == 0 ? (text.range(of: "[åäö]", options: .regularExpression) != nil ? "sv" : "en") : "sv"))
+        cache[text] = r
+        return r
+    }
+
+    /// Kort märkning som visas på omslagen
+    static func label(_ code: String) -> String { code.uppercased() }
 }
