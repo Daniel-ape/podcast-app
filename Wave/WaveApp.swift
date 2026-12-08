@@ -16,6 +16,7 @@ struct WaveApp: App {
             if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
         }
         let lib = Library()
+        NewEpisodes.library = lib
         _library = StateObject(wrappedValue: lib)
         _player = StateObject(wrappedValue: Player(library: lib))
     }
@@ -30,6 +31,10 @@ struct WaveApp: App {
                 .scrollIndicators(.hidden)
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)
+        }
+        // Notiser om nya avsnitt: iOS väcker appen i bakgrunden då och då
+        .backgroundTask(.appRefresh(NewEpisodes.taskID)) {
+            await NewEpisodes.runInBackground()
         }
     }
 }

@@ -79,6 +79,7 @@ struct AppSettingsView: View {
     @AppStorage("autoNext") private var autoNext = true
     @AppStorage("autoDownload") private var autoDownload = false
     @AppStorage("deleteAfterPlay") private var deleteAfterPlay = false
+    @AppStorage("notifyNew") private var notifyNew = true
 
     @State private var showLogin = false
     @State private var showAdmin = false
@@ -167,6 +168,24 @@ struct AppSettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    Toggle(isOn: $notifyNew) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Nya avsnitt")
+                            Text("Säger till när poddar och ljudböcker du följer får nya avsnitt")
+                                .font(.caption).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    .tint(Theme.accent)
+                    .onChange(of: notifyNew) { _, on in
+                        Task {
+                            if on { await NewEpisodes.requestPermission() }
+                            NewEpisodes.schedule()
+                        }
+                    }
+                } header: { Text("Notiser") }
                 .listRowBackground(Theme.card)
 
                 Section("Bibliotek") {

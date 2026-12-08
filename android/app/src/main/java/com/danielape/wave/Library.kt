@@ -43,6 +43,8 @@ class Prefs(context: Context) {
         private set
     var rate by mutableStateOf(sp.getFloat("rate", 1f))
         private set
+    var notifyNew by mutableStateOf(sp.getBoolean("notifyNew", true))
+        private set
 
     fun updateName(v: String) { name = v; sp.edit().putString("name", v).apply() }
     fun updateOnboarded(v: Boolean) { onboarded = v; sp.edit().putBoolean("onboarded", v).apply() }
@@ -52,6 +54,7 @@ class Prefs(context: Context) {
     fun updateDeleteAfterPlay(v: Boolean) { deleteAfterPlay = v; sp.edit().putBoolean("deleteAfterPlay", v).apply() }
     fun updateAutoDownload(v: Boolean) { autoDownload = v; sp.edit().putBoolean("autoDownload", v).apply() }
     fun updateRate(v: Float) { rate = v; sp.edit().putFloat("rate", v).apply() }
+    fun updateNotifyNew(v: Boolean) { notifyNew = v; sp.edit().putBoolean("notifyNew", v).apply() }
 
     fun getString(key: String): String? = sp.getString(key, null)
     fun putString(key: String, v: String?) {

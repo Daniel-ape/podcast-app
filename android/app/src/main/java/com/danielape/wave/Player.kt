@@ -20,8 +20,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +46,9 @@ class WaveApp : Application(), coil.ImageLoaderFactory {
         catalog = Catalog(this, prefs, library)
         player = PlayerController(this, prefs, library)
         library.onDownloadError = { toast(it) }
+        // Notiser om nya avsnitt: kom ihåg vad som redan finns, starta bakgrundskollen
+        if (prefs.getString("notifiedLatest") == null) NewEpisodes.rememberLatest()
+        NewEpisodes.schedule(this)
     }
 
     /** Bildladdare för omslagen: stor diskcache, mjuk övertoning, sparar även om servern säger "cacha inte" */
@@ -62,9 +71,13 @@ class WaveApp : Application(), coil.ImageLoaderFactory {
     }
 }
 
-/** Bakgrundstjänsten som spelar ljudet och visar kontroller på låsskärmen. */
-class PlaybackService : MediaSessionService() {
-    private var session: MediaSession? = null
+/**
+ * Bakgrundstjänsten som spelar ljudet och visar kontroller på låsskärmen.
+ * Den är också ett mediabibliotek, så Android Auto kan visa Fortsätt lyssna, Senaste avsnitt,
+ * poddarna man följer och ljudböckerna – och spela dem direkt från bilens skärm.
+ */
+class PlaybackService : MediaLibraryService() {
+    private var session: MediaLibrarySession? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -111,10 +124,108 @@ class PlaybackService : MediaSessionService() {
         val pi = PendingIntent.getActivity(
             this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player).setSessionActivity(pi).build()
+        session = MediaLibrarySession.Builder(this, player, CarLibrary()).setSessionActivity(pi).build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
+
+    /** Det som visas i bilen (Android Auto) */
+    private inner class CarLibrary : MediaLibrarySession.Callback {
+        private val lib get() = WaveApp.library
+
+        private fun folder(id: String, title: String, art: String? = null): MediaItem =
+            MediaItem.Builder().setMediaId(id).setMediaMetadata(
+                MediaMetadata.Builder().setTitle(title).setIsBrowsable(true).setIsPlayable(false)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS)
+                    .setArtworkUri(art?.let { Uri.parse(it) }).build(),
+            ).build()
+
+        private fun playable(e: Episode): MediaItem =
+            MediaItem.Builder().setMediaId("ep:" + e.id).setMediaMetadata(
+                MediaMetadata.Builder().setTitle(e.title).setArtist(e.podcastTitle).setAlbumTitle(e.podcastTitle)
+                    .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+                    .setArtworkUri(e.artworkUrl?.let { Uri.parse(it) }).build(),
+            ).build()
+
+        private fun findEpisode(id: String): Episode? {
+            val raw = id.removePrefix("ep:")
+            return (lib.episodesByFeed.values.flatten() + lib.history + lib.queue + lib.downloads + lib.saved +
+                listOfNotNull(WaveApp.player.current)).firstOrNull { it.id == raw }
+        }
+
+        private fun children(parent: String): List<MediaItem> = when {
+            parent == ROOT -> listOf(
+                folder(CONTINUE, "Fortsätt lyssna"),
+                folder(LATEST, "Senaste avsnitt"),
+                folder(PODS, "Dina poddar"),
+                folder(BOOKS, "Ljudböcker"),
+            )
+            parent == CONTINUE -> lib.inProgress.take(30).map(::playable)
+            parent == LATEST -> lib.latestEpisodes.take(40).map(::playable)
+            parent == PODS -> lib.subscriptions.filter { !it.isAudiobook }.map { folder("pod:" + it.feedUrl, it.title, it.artworkUrl) }
+            parent == BOOKS -> lib.subscriptions.filter { it.isAudiobook }.map { folder("pod:" + it.feedUrl, it.title, it.artworkUrl) }
+            parent.startsWith("pod:") -> {
+                val feed = parent.removePrefix("pod:")
+                val eps = lib.episodesByFeed[feed] ?: emptyList()
+                val book = lib.subscriptions.firstOrNull { it.feedUrl == feed }?.isAudiobook == true
+                (if (book) eps.sortedBy { it.pubDate ?: 0L } else eps).take(60).map(::playable)
+            }
+            else -> emptyList()
+        }
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "Athena"), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String,
+            page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val all = children(parentId)
+            val from = (page * pageSize).coerceAtMost(all.size)
+            val to = (from + pageSize).coerceAtMost(all.size)
+            return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params))
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val e = findEpisode(mediaId) ?: return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+            return Futures.immediateFuture(LibraryResult.ofItem(playable(e), null))
+        }
+
+        /** Bilen vill spela något: gör om till ett riktigt avsnitt och låt appen veta vad som spelas */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
+            startIndex: Int, startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val first = mediaItems.firstOrNull()
+            val e = first?.let { findEpisode(it.mediaId) }
+            if (e == null) {
+                // Appen själv skickar redan färdiga avsnitt med ljudadress
+                return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+            }
+            val start = WaveApp.player.adoptFromCar(e)
+            val item = WaveApp.player.mediaItemFor(e)
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(listOf(item), 0, (start * 1000).toLong()))
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            Futures.immediateFuture(mediaItems.map { m ->
+                if (m.localConfiguration != null) m else findEpisode(m.mediaId)?.let { WaveApp.player.mediaItemFor(it) } ?: m
+            }.toMutableList())
+    }
+
+    companion object {
+        private const val ROOT = "root"
+        private const val CONTINUE = "continue"
+        private const val LATEST = "latest"
+        private const val PODS = "pods"
+        private const val BOOKS = "books"
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
@@ -300,6 +411,35 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
     }
 
     // MARK: Internt
+
+    /** Ljudet för ett avsnitt, med titel och omslag för låsskärmen och bilen */
+    fun mediaItemFor(e: Episode): MediaItem {
+        val uri = library.localUri(e) ?: e.audioUrl
+        val meta = MediaMetadata.Builder()
+            .setTitle(e.title)
+            .setArtist(e.podcastTitle)
+            .setAlbumTitle(e.podcastTitle)
+            .setArtworkUri(e.artworkUrl?.let { Uri.parse(it) })
+            .build()
+        return MediaItem.Builder().setMediaId(e.id).setUri(uri).setMediaMetadata(meta).build()
+    }
+
+    /** Bilen (Android Auto) startade ett avsnitt: uppdatera appen så den visar och sparar rätt. Ger startläget. */
+    fun adoptFromCar(e: Episode): Double {
+        saveProgress()
+        current = e
+        library.dequeue(e)
+        var start = if (library.isPlayed(e)) 0.0 else library.position(e)
+        if (start < 1) {
+            val intro = library.introSkip[e.podcastFeed] ?: 0
+            if (intro > 0) start = intro.toDouble()
+        }
+        position = start
+        duration = e.duration ?: 0.0
+        library.addToHistory(e)
+        prefs.putString("current", e.toJson().toString())
+        return start
+    }
 
     private fun load(e: Episode, autoplay: Boolean, startAt: Double? = null) {
         saveProgress()

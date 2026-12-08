@@ -238,6 +238,26 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 }
             }
             item {
+                // Notiser om nya avsnitt (Android 13+ frågar om lov första gången)
+                val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    prefs.updateNotifyNew(granted)
+                    com.danielape.wave.NewEpisodes.schedule(ctx)
+                    if (!granted) WaveApp.toast("Tillåt notiser för Athena i telefonens inställningar")
+                }
+                Group("Notiser") {
+                    ToggleRow("Nya avsnitt", "Säger till när poddar och ljudböcker du följer får nya avsnitt", prefs.notifyNew) { on ->
+                        if (on && !com.danielape.wave.NewEpisodes.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
+                            askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            prefs.updateNotifyNew(on)
+                            com.danielape.wave.NewEpisodes.schedule(ctx)
+                        }
+                    }
+                }
+            }
+            item {
                 Group("Bibliotek") {
                     SettingRow("Uppdatera alla poddar", icon = Icons.Rounded.Refresh, onClick = { lib.refreshAllAsync(); WaveApp.toast("Uppdaterar…") })
                     if (lib.subscriptions.isNotEmpty()) {

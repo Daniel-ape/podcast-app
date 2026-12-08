@@ -39,6 +39,11 @@ struct RootView: View {
     var body: some View {
         tabs
         .onChange(of: scenePhase) { _, phase in
+            // Notiser om nya avsnitt: kom ihåg vad som redan finns och be iOS väcka appen senare
+            if phase == .background {
+                NewEpisodes.rememberLatest(library)
+                NewEpisodes.schedule()
+            }
             // Poddkatalogen hämtas varje gång appen öppnas, så nya poddar från admin syns direkt för alla
             if phase == .active {
                 Task { await catalog.load(syncing: library) }
@@ -69,6 +74,13 @@ struct RootView: View {
                 SplashView { splashDone = true }
                     .transition(.opacity)
                     .zIndex(10)
+            }
+        }
+        // Frågar en gång om lov att visa notiser om nya avsnitt (inte under skärmbildstesterna)
+        .task(id: onboarded) {
+            if onboarded && !Shot.isActive && NewEpisodes.enabled {
+                await NewEpisodes.requestPermission()
+                NewEpisodes.schedule()
             }
         }
         .fullScreenCover(isPresented: Binding(get: { !onboarded && splashDone }, set: { if !$0 { onboarded = true } })) {
