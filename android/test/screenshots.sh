@@ -68,7 +68,7 @@ for t, x1, y1, x2, y2 in nodes:
         top = y2; break
 if top is not None:
     for t, x1, y1, x2, y2 in nodes:
-        if t.strip() and y1 >= top and x1 < 700 and y2 - y1 < 200:
+        if len(t.strip()) > 3 and y1 >= top and x1 < 700 and y2 - y1 < 200:
             print((x1 + x2) // 2, (y1 + y2) // 2, t.replace('\n', ' ')[:60]); break
 PY
 )
@@ -196,7 +196,7 @@ for n in ET.parse('ui.xml').iter('node'):
 top = next((y2 for t, x1, y1, x2, y2 in nodes if t == 'Ospelade'), None)
 if top:
     for t, x1, y1, x2, y2 in nodes:
-        if t.strip() and y1 >= top and x1 < 700 and y2 - y1 < 200:
+        if len(t.strip()) > 3 and y1 >= top and x1 < 700 and y2 - y1 < 200:
             print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )
