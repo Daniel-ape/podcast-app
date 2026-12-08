@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -263,8 +265,9 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             item {
                 Group("Om appen") {
                     SettingRow("Om Athena", icon = Icons.Rounded.Info, onClick = { Nav.push(Route.About) })
-                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/#integritet") })
-                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { openUrl(ctx, "https://github.com/Daniel-ape/podcast-app/issues") })
+                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { Nav.push(Route.Info("privacy")) })
+                    SettingRow("Användarvillkor", icon = Icons.Rounded.Description, onClick = { Nav.push(Route.Info("terms")) })
+                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { Nav.push(Route.Info("contact")) })
                     SettingRow("Version", value = appVersion(ctx))
                 }
             }
@@ -335,29 +338,16 @@ fun AboutScreen() {
                     Text("Version ${appVersion(ctx)}", color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            item {
-                Group {
-                    Text("Athena är en lugn app för poddar och ljudböcker. Upptäck nya, följ dem du gillar och fortsätt där du slutade. Gratis, utan konto och utan reklam.",
-                        fontSize = 15.sp, modifier = Modifier.padding(16.dp))
+            AppInfo.about.forEach { (h, b) ->
+                item {
+                    Group(h) { Text(b, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(16.dp)) }
                 }
             }
             item {
-                Group("Länkar") {
-                    SettingRow("Hemsida", icon = Icons.Rounded.Language, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/") })
-                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { openUrl(ctx, "https://daniel-ape.github.io/podcast-app/#integritet") })
-                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { openUrl(ctx, "https://github.com/Daniel-ape/podcast-app/issues") })
-                }
-            }
-            item {
-                Group("Integritet") {
-                    Text("Du behöver inget konto. Vad du följer, var du är i ett avsnitt, din kö och dina nedladdningar sparas bara på den här telefonen. Appen har ingen reklam och ingen spårning.",
-                        color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
-                }
-            }
-            item {
-                Group("Upphovsrätt") {
-                    Text("Poddarna och ljudböckerna tillhör sina upphovsmän och spelas direkt från deras egna flöden. Ljudböcker från LibriVox är fria att lyssna på (public domain). Omslagen visas i mindre storlek via bildtjänsten wsrv.nl.",
-                        color = W.secondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                Group("Mer") {
+                    SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { Nav.push(Route.Info("privacy")) })
+                    SettingRow("Användarvillkor", icon = Icons.Rounded.Description, onClick = { Nav.push(Route.Info("terms")) })
+                    SettingRow("Kontakt och support", icon = Icons.Rounded.Email, onClick = { Nav.push(Route.Info("contact")) })
                 }
             }
             item {
@@ -458,5 +448,30 @@ private fun exportOpml(context: android.content.Context) {
         context.startActivity(android.content.Intent.createChooser(send, "Exportera poddar"))
     } catch (e: Exception) {
         WaveApp.toast("Kunde inte exportera: ${e.message}")
+    }
+}
+
+/** En sida med rubriker och text, t.ex. integritetspolicyn, inne i appen */
+@Composable
+fun InfoScreen(kind: String) {
+    val (title, sections) = AppInfo.page(kind)
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        BackBar(title)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+            sections.forEach { (h, b) ->
+                item {
+                    Group(h) { Text(b, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(16.dp)) }
+                }
+            }
+            if (kind == "contact") item {
+                Group {
+                    SettingRow(if (copied) "Kopierad" else "Kopiera adressen", icon = Icons.Rounded.ContentCopy, onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(AppInfo.contactAddress)); copied = true
+                    })
+                }
+            }
+        }
     }
 }

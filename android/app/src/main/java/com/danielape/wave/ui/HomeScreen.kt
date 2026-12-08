@@ -65,7 +65,6 @@ fun Modifier.blockTouches(): Modifier = this.pointerInput(Unit) {
 }
 
 /** Stor rubrik överst på en sida, som på iPhone */
-@Composable
 /** Kugghjulet uppe i hörnet på Hem, Podcast, Ljudböcker och Bibliotek: öppnar inställningarna */
 @Composable
 fun SettingsGear() {

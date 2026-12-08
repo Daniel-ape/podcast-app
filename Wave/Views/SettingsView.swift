@@ -247,10 +247,19 @@ struct AppSettingsView: View {
                     } label: {
                         Label("Om Athena", systemImage: "info.circle")
                     }
-                    Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/#integritet")!) {
+                    NavigationLink {
+                        InfoPage(title: "Integritetspolicy", sections: AppInfo.privacy)
+                    } label: {
                         Label("Integritetspolicy", systemImage: "hand.raised")
                     }
-                    Link(destination: URL(string: "https://github.com/Daniel-ape/podcast-app/issues")!) {
+                    NavigationLink {
+                        InfoPage(title: "Användarvillkor", sections: AppInfo.terms)
+                    } label: {
+                        Label("Användarvillkor", systemImage: "doc.text")
+                    }
+                    NavigationLink {
+                        InfoPage(title: "Kontakt och support", sections: AppInfo.contact, copyText: AppInfo.contactAddress)
+                    } label: {
                         Label("Kontakt och support", systemImage: "envelope")
                     }
                     LabeledContent("Version", value: AboutView.version)
@@ -297,7 +306,7 @@ struct AppSettingsView: View {
     }
 }
 
-/// Om Athena: version, hemsida, integritet, kontakt och upphovsrätt
+/// Om Athena: allt om appen, version, integritet, villkor och kontakt – inget öppnas i webbläsaren
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -323,34 +332,29 @@ struct AboutView: View {
                 .listRowBackground(Color.clear)
             }
 
-            Section {
-                Text("Athena är en lugn app för poddar och ljudböcker. Upptäck nya, följ dem du gillar och fortsätt där du slutade. Gratis, utan konto och utan reklam.")
-                    .font(.subheadline)
-            }
-            .listRowBackground(Theme.card)
-
-            Section("Länkar") {
-                Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/")!) {
-                    Label("Hemsida", systemImage: "globe")
+            ForEach(Array(AppInfo.about.enumerated()), id: \.offset) { _, sec in
+                Section(sec.0) {
+                    Text(sec.1).font(.subheadline)
                 }
-                Link(destination: URL(string: "https://daniel-ape.github.io/podcast-app/#integritet")!) {
+                .listRowBackground(Theme.card)
+            }
+
+            Section("Mer") {
+                NavigationLink {
+                    InfoPage(title: "Integritetspolicy", sections: AppInfo.privacy)
+                } label: {
                     Label("Integritetspolicy", systemImage: "hand.raised")
                 }
-                Link(destination: URL(string: "https://github.com/Daniel-ape/podcast-app/issues")!) {
+                NavigationLink {
+                    InfoPage(title: "Användarvillkor", sections: AppInfo.terms)
+                } label: {
+                    Label("Användarvillkor", systemImage: "doc.text")
+                }
+                NavigationLink {
+                    InfoPage(title: "Kontakt och support", sections: AppInfo.contact, copyText: AppInfo.contactAddress)
+                } label: {
                     Label("Kontakt och support", systemImage: "envelope")
                 }
-            }
-            .listRowBackground(Theme.card)
-
-            Section("Integritet") {
-                Text("Du behöver inget konto. Vad du följer, var du är i ett avsnitt, din kö och dina nedladdningar sparas bara på den här telefonen. Appen har ingen reklam och ingen spårning.")
-                    .font(.footnote).foregroundStyle(Theme.secondary)
-            }
-            .listRowBackground(Theme.card)
-
-            Section("Upphovsrätt") {
-                Text("Poddarna och ljudböckerna tillhör sina upphovsmän och spelas direkt från deras egna flöden. Ljudböcker från LibriVox är fria att lyssna på (public domain). Omslagen visas i mindre storlek via bildtjänsten wsrv.nl.")
-                    .font(.footnote).foregroundStyle(Theme.secondary)
             }
             .listRowBackground(Theme.card)
 
