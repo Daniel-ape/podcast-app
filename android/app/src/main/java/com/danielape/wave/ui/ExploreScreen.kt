@@ -141,7 +141,10 @@ fun ExploreScreen(books: Boolean = false) {
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
             ScreenHeader(if (books) "Ljudböcker" else "Podcast") {
-                if (catalog.isAdmin && !books) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (catalog.isAdmin && !books) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
+                    SettingsGear()
+                }
             }
         }
         item { SearchField(query, if (books) "Sök bland ljudböckerna" else "Sök bland poddarna", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { query = it } }

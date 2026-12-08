@@ -65,7 +65,10 @@ fun LibraryScreen() {
     LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item {
             ScreenHeader("Bibliotek") {
-                if (WaveApp.catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (WaveApp.catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
+                    SettingsGear()
+                }
             }
         }
         // Som i Apple Podcasts: en lista med genvägar, sedan poddarna man följer

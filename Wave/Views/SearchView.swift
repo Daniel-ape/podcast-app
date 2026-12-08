@@ -38,6 +38,7 @@ struct SearchView: View {
                             .buttonStyle(PressableStyle())
                             .accessibilityLabel("Adminpanel")
                         }
+                        SettingsButton()
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)

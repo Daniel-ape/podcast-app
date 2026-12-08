@@ -66,6 +66,18 @@ fun Modifier.blockTouches(): Modifier = this.pointerInput(Unit) {
 
 /** Stor rubrik överst på en sida, som på iPhone */
 @Composable
+/** Kugghjulet uppe i hörnet på Hem, Podcast, Ljudböcker och Bibliotek: öppnar inställningarna */
+@Composable
+fun SettingsGear() {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(W.card2).pressable { Nav.push(Route.Settings) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Rounded.Settings, "Inställningar", tint = Color.White, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
 fun ScreenHeader(title: String, trailing: @Composable (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -125,13 +137,7 @@ fun HomeScreen() {
                             }
                         }
                     }
-                    // Kugghjul: öppnar inställningarna
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(W.card2).pressable { Nav.push(Route.Settings) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(androidx.compose.material.icons.Icons.Rounded.Settings, "Inställningar", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
+                    SettingsGear()
                 }
             }
 

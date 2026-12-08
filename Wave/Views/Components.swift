@@ -646,3 +646,30 @@ struct ExpandableText: View {
             .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
     }
 }
+
+/// Kugghjulet uppe i hörnet på Hem, Podcast, Ljudböcker och Bibliotek: öppnar inställningarna i helskärm
+struct SettingsButton: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var catalog: CatalogService
+    @State private var show = false
+
+    var body: some View {
+        Button { show = true } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(Theme.card2, in: Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel("Inställningar")
+        .fullScreenCover(isPresented: $show) {
+            SettingsView()
+                .environmentObject(library)
+                .environmentObject(player)
+                .environmentObject(catalog)
+                .preferredColorScheme(.dark)
+        }
+    }
+}
