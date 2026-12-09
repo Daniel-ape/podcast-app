@@ -116,6 +116,7 @@ enum I18n {
         "Bakåt # sekunder": "Taaksepäin # sekuntia",
         "Bara de som sköter katalogen loggar in, med ett adminkonto. Deras e-postadress används enbart för inloggningen.": "Vain luetteloa ylläpitävät kirjautuvat sisään ylläpitäjätilillä. Heidän sähköpostiosoitettaan käytetään vain kirjautumiseen.",
         "Bara för den som sköter poddarna i Athena": "Vain Athenan podcasteja ylläpitäville",
+        "Bara för mig": "Vain minulle",
         "Barn": "Lapset",
         "Bibliotek": "Kirjasto",
         "Borttagen": "Poistettu",
@@ -236,6 +237,7 @@ enum I18n {
         "Igår": "Eilen",
         "Importen misslyckades: #": "Tuonti epäonnistui: #",
         "Importera OPML": "Tuo OPML",
+        "Importera privata": "Tuo yksityiset",
         "Importerar # av #…": "Tuodaan # / #…",
         "Importerar…": "Tuodaan…",
         "Inga avsnitt matchar sökningen.": "Mikään jakso ei vastaa hakua.",
@@ -460,6 +462,7 @@ enum I18n {
         "Suomi": "Suomi",
         "Svarar inte eller saknar avsnitt just nu:\n\n": "Ei vastaa tai jaksoja puuttuu juuri nyt:\n\n",
         "Svenska": "Svenska",
+        "Syns bara när du är inloggad som admin": "Näkyy vain, kun olet kirjautunut ylläpitäjänä",
         "Syns inte i appen men finns kvar här. Bra om flödet är trasigt en tid.": "Ei näy sovelluksessa, mutta pysyy täällä. Hyvä, jos syöte on hetken rikki.",
         "Säger till när poddar och ljudböcker du följer får nya avsnitt": "Ilmoittaa, kun seuraamasi podcastit ja äänikirjat saavat uusia jaksoja",
         "Sätt": "Aseta",
@@ -584,6 +587,7 @@ enum I18n {
         "Återställa appen?": "Palautetaanko sovellus?",
         "Återställd": "Palautettu",
         "• Hem visar nya avsnitt från poddarna du följer, det du har börjat lyssna på och vad som är populärt i Athena.\n• Podcast och Ljudböcker har sök, utvalda, topplistor, det senaste och kategorier.\n• Bibliotek samlar din kö, sparade avsnitt, nedladdningar och historik.\n• Spelaren har hastighet, sovtimer, hoppa fram och tillbaka, kö och delning.\n• Ladda ner avsnitt och lyssna utan internet.\n• Exportera poddarna du följer som en OPML-fil och ta med dem till en annan app.": "• Koti näyttää seuraamiesi podcastien uudet jaksot, sen mitä olet alkanut kuunnella ja mikä on suosittua Athenassa.\n• Podcastit ja Äänikirjat sisältävät haun, suositellut, listat, uusimmat ja kategoriat.\n• Kirjasto kokoaa jonosi, tallennetut jaksot, lataukset ja historian.\n• Soittimessa on nopeus, uniajastin, hypyt eteen ja taakse, jono ja jakaminen.\n• Lataa jaksoja ja kuuntele ilman internetiä.\n• Vie seuraamasi podcastit OPML-tiedostona ja ota ne mukaan toiseen sovellukseen.",
+        "🔒 Bara för mig": "🔒 Vain minulle",
     ]
 
     static let en: [String: String] = [
@@ -652,6 +656,7 @@ enum I18n {
         "Bakåt # sekunder": "Back # seconds",
         "Bara de som sköter katalogen loggar in, med ett adminkonto. Deras e-postadress används enbart för inloggningen.": "Only those who manage the catalog sign in, with an admin account. Their email address is used only for signing in.",
         "Bara för den som sköter poddarna i Athena": "Only for those who manage the podcasts in Athena",
+        "Bara för mig": "Only for me",
         "Barn": "Children",
         "Bibliotek": "Library",
         "Borttagen": "Deleted",
@@ -772,6 +777,7 @@ enum I18n {
         "Igår": "Yesterday",
         "Importen misslyckades: #": "Import failed: #",
         "Importera OPML": "Import OPML",
+        "Importera privata": "Import private",
         "Importerar # av #…": "Importing # of #…",
         "Importerar…": "Importing…",
         "Inga avsnitt matchar sökningen.": "No episodes match the search.",
@@ -996,6 +1002,7 @@ enum I18n {
         "Suomi": "Suomi",
         "Svarar inte eller saknar avsnitt just nu:\n\n": "Not responding or missing episodes right now:\n\n",
         "Svenska": "Svenska",
+        "Syns bara när du är inloggad som admin": "Only visible when you're signed in as admin",
         "Syns inte i appen men finns kvar här. Bra om flödet är trasigt en tid.": "Not shown in the app but stays here. Useful if the feed is broken for a while.",
         "Säger till när poddar och ljudböcker du följer får nya avsnitt": "Tells you when podcasts and audiobooks you follow get new episodes",
         "Sätt": "Set",
@@ -1120,6 +1127,7 @@ enum I18n {
         "Återställa appen?": "Reset the app?",
         "Återställd": "Restored",
         "• Hem visar nya avsnitt från poddarna du följer, det du har börjat lyssna på och vad som är populärt i Athena.\n• Podcast och Ljudböcker har sök, utvalda, topplistor, det senaste och kategorier.\n• Bibliotek samlar din kö, sparade avsnitt, nedladdningar och historik.\n• Spelaren har hastighet, sovtimer, hoppa fram och tillbaka, kö och delning.\n• Ladda ner avsnitt och lyssna utan internet.\n• Exportera poddarna du följer som en OPML-fil och ta med dem till en annan app.": "• Home shows new episodes from the podcasts you follow, what you've started listening to and what's popular in Athena.\n• Podcasts and Audiobooks have search, featured, charts, the latest and categories.\n• Library gathers your queue, saved episodes, downloads and history.\n• The player has speed, sleep timer, skip forward and back, queue and sharing.\n• Download episodes and listen without internet.\n• Export the podcasts you follow as an OPML file and take them to another app.",
+        "🔒 Bara för mig": "🔒 Only for me",
     ]
 }
 

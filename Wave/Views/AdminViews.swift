@@ -107,6 +107,8 @@ struct AdminView: View {
     @State private var removing = false
     @State private var message: String?
     @State private var showImporter = false
+    /// Importen läggs in som dolda: syns bara för admin
+    @State private var importPrivate = false
     @State private var importProgress: (done: Int, total: Int)?
     @State private var scanProgress: (done: Int, total: Int)?
     @State private var foundBooks: [Podcast] = []
@@ -256,7 +258,10 @@ struct AdminView: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         AdminTile(icon: "plus", title: books ? "Lägg till ljudbok" : "Lägg till podd", gold: true) { showAdd = true }
                         AdminTile(icon: "square.and.arrow.down", title: importProgress == nil ? "Importera OPML" : "Importerar…") {
-                            if importProgress == nil { showImporter = true }
+                            if importProgress == nil { importPrivate = false; showImporter = true }
+                        }
+                        AdminTile(icon: "lock", title: "Importera privata") {
+                            if importProgress == nil { importPrivate = true; showImporter = true }
                         }
                         AdminTile(icon: "megaphone", title: catalog.announcement?.active == true ? "Meddelande (på)" : "Meddelande") { showAnnouncement = true }
                         AdminTile(icon: "person.2", title: "Admins") { showAdmins = true }
@@ -524,7 +529,7 @@ struct AdminView: View {
         importProgress = (0, 0)
         defer { importProgress = nil }
         do {
-            let r = try await catalog.importOPML(data, asBook: books) { done, total in
+            let r = try await catalog.importOPML(data, asBook: books, privateOnly: importPrivate) { done, total in
                 Task { @MainActor in importProgress = (done, total) }
             }
             if r.total == 0 {
@@ -974,6 +979,7 @@ struct AdminAddView: View {
     @State private var errorText: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var asBook = false
+    @State private var privateOnly = false
     var startAsBook = false
 
     var body: some View {
@@ -990,6 +996,14 @@ struct AdminAddView: View {
                     Label("Ljudbok", systemImage: "book.fill").tag(true)
                 }
                 .pickerStyle(.segmented)
+
+                Toggle(isOn: $privateOnly) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bara för mig").font(.subheadline.weight(.semibold))
+                        Text("Syns bara när du är inloggad som admin").font(.caption).foregroundStyle(Theme.secondary)
+                    }
+                }
+                .tint(Theme.accent)
 
                 if mode == .search { searchPane } else { rssPane }
                 Spacer(minLength: 0)
@@ -1192,6 +1206,7 @@ struct AdminAddView: View {
         var p = p
         // Det admin valde (Podd eller Ljudbok) gäller alltid, inte appens gissning
         p.kind = asBook ? "audiobook" : "podcast"
+        if privateOnly { p.hidden = true }
         do {
             try await catalog.add(p)
         } catch {

@@ -28,8 +28,9 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     /** Allt i katalogen: både poddar och ljudböcker */
     val all = mutableStateListOf<Podcast>()
     /** Bara poddar (ljudböcker har en egen flik) */
-    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.hidden && !it.isTrashed }
-    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.hidden && !it.isTrashed }
+    /** Dolda (privata) poddar syns bara för den som är inloggad som admin */
+    val podcasts: List<Podcast> get() = all.filter { !it.isAudiobook && (isAdmin || !it.hidden) && !it.isTrashed }
+    val audiobooks: List<Podcast> get() = all.filter { it.isAudiobook && (isAdmin || !it.hidden) && !it.isTrashed }
     /** För adminpanelen: med de dolda (men inte de i papperskorgen) */
     val adminPodcasts: List<Podcast> get() = all.filter { !it.isAudiobook && !it.isTrashed }
     val adminAudiobooks: List<Podcast> get() = all.filter { it.isAudiobook && !it.isTrashed }
@@ -392,6 +393,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             .put("category", p.category ?: JSONObject.NULL)
             .put("summary", (p.summary ?: "").take(2000))
         if (p.isAudiobook) row.put("kind", "audiobook")
+        if (p.hidden) row.put("hidden", true)
         val json = try {
             request("/rest/v1/podcasts", "POST", row.toString(), token, "return=representation")
         } catch (e: Exception) { throw explain(e) }
@@ -406,7 +408,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
     data class OpmlResult(val total: Int, val added: Int, val existed: Int, val failed: List<String>)
 
     /** Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar fyra flöden åt gången. */
-    suspend fun importOpml(data: ByteArray, asBook: Boolean = false, progress: (Int, Int) -> Unit): OpmlResult {
+    suspend fun importOpml(data: ByteArray, asBook: Boolean = false, privateOnly: Boolean = false, progress: (Int, Int) -> Unit): OpmlResult {
         validToken() ?: throw Exception("Du är inte inloggad som admin.")
         val seen = HashSet<String>()
         val found = Opml.parse(data)
@@ -421,7 +423,7 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         for (chunk in todo.chunked(4)) {
             val fetched = kotlinx.coroutines.coroutineScope {
                 chunk.map { (title, feed) ->
-                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull()?.copy(kind = if (asBook) "audiobook" else "podcast") }
+                    async { title to runCatching { FeedParser.fetch(feed).podcast }.getOrNull()?.copy(kind = if (asBook) "audiobook" else "podcast", hidden = privateOnly) }
                 }.map { it.await() }
             }
             for ((title, pod) in fetched) {

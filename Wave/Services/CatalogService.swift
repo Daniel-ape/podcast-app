@@ -10,8 +10,9 @@ final class CatalogService: ObservableObject {
     /// Allt i katalogen: både poddar och ljudböcker
     @Published private(set) var all: [Podcast] = []
     /// Bara poddar (ljudböcker har en egen flik)
-    var podcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isHidden && !$0.isTrashed } }
-    var audiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isHidden && !$0.isTrashed } }
+    /// Dolda (privata) poddar syns bara för den som är inloggad som admin
+    var podcasts: [Podcast] { all.filter { !$0.isAudiobook && (isAdmin || !$0.isHidden) && !$0.isTrashed } }
+    var audiobooks: [Podcast] { all.filter { $0.isAudiobook && (isAdmin || !$0.isHidden) && !$0.isTrashed } }
     /// För adminpanelen: med de dolda (men inte de i papperskorgen)
     var adminPodcasts: [Podcast] { all.filter { !$0.isAudiobook && !$0.isTrashed } }
     var adminAudiobooks: [Podcast] { all.filter { $0.isAudiobook && !$0.isTrashed } }
@@ -357,6 +358,7 @@ final class CatalogService: ObservableObject {
             "artwork_url": p.artworkURL, "category": p.category,
             "summary": String((p.summary ?? "").prefix(2000))
         ].merging(p.isAudiobook ? ["kind": "audiobook"] : [:]) { a, _ in a }
+            .merging(p.isHidden ? ["hidden": true] : [:]) { a, _ in a }
         let body = try JSONSerialization.data(withJSONObject: row.mapValues { $0 ?? NSNull() })
         let data: Data
         do {
@@ -472,7 +474,7 @@ final class CatalogService: ObservableObject {
     }
 
     /// Admin: lägger till alla poddar i en OPML-fil i katalogen. Hämtar flera flöden samtidigt.
-    func importOPML(_ data: Data, asBook: Bool = false, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
+    func importOPML(_ data: Data, asBook: Bool = false, privateOnly: Bool = false, progress: @escaping (Int, Int) -> Void) async throws -> OPMLImportResult {
         guard await validToken() != nil else { throw LoginError.notAdmin }
         var seen = Set<String>()
         let found = OPMLParser.parse(data)
@@ -502,6 +504,7 @@ final class CatalogService: ObservableObject {
                 if var pod {
                     // Det admin valde (Podcast eller Ljudböcker) gäller alltid, inte appens gissning
                     pod.kind = asBook ? "audiobook" : "podcast"
+                    if privateOnly { pod.hidden = true }
                     do {
                         if !contains(pod.feedURL) { try await add(pod) }
                         result.added += 1

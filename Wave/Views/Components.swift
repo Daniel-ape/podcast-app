@@ -563,7 +563,15 @@ struct PodcastTile: View {
             Artwork(url: podcast.artworkURL, size: size, radius: 12)
                 .zoomSource(podcast.feedURL)
                 .overlay(alignment: .topLeading) {
-                    if let badge {
+                    if podcast.isHidden {
+                        // Privat: syns bara för admin
+                        Image(systemName: "lock.fill")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(6)
+                            .background(.black.opacity(0.65), in: Circle())
+                            .padding(7)
+                    } else if let badge {
                         Tx(badge)
                             .font(.caption2.weight(.heavy))
                             .foregroundStyle(Theme.onAccent)

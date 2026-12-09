@@ -75,6 +75,8 @@ fun AdminScreen() {
 
     LaunchedEffect(Unit) { catalog.loadAnnouncement() }
 
+    // Importen läggs in som dolda: syns bara för admin
+    var importPrivate by remember { mutableStateOf(false) }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -86,7 +88,7 @@ fun AdminScreen() {
             if (data == null) { message = "Kunde inte öppna filen."; return@launch }
             importing = 0 to 0
             try {
-                val r = catalog.importOpml(data, asBook = AdminMode.books) { d, t -> importing = d to t }
+                val r = catalog.importOpml(data, asBook = AdminMode.books, privateOnly = importPrivate) { d, t -> importing = d to t }
                 message = if (r.total == 0) "Hittade inga poddar i filen. Kontrollera att det är en OPML-fil." else buildString {
                     append(tr("${r.added} nya poddar lades till."))
                     if (r.existed > 0) append("\n" + tr("${r.existed} fanns redan i Athena."))
@@ -169,8 +171,14 @@ fun AdminScreen() {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminTile(Icons.Rounded.Add, if (books) "Lägg till ljudbok" else "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
                         AdminTile(Icons.Rounded.UploadFile, if (importing == null) "Importera OPML" else "Importerar…", Modifier.weight(1f)) {
-                            if (importing == null) picker.launch(arrayOf("*/*"))
+                            if (importing == null) { importPrivate = false; picker.launch(arrayOf("*/*")) }
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdminTile(Icons.Rounded.Lock, "Importera privata", Modifier.weight(1f)) {
+                            if (importing == null) { importPrivate = true; picker.launch(arrayOf("*/*")) }
+                        }
+                        Spacer(Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminTile(Icons.Rounded.Campaign, if (catalog.announcement?.active == true) "Meddelande (på)" else "Meddelande", Modifier.weight(1f)) {

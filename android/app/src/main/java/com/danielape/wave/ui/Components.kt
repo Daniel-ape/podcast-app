@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.AutoStories
 import android.os.Build
@@ -391,7 +392,11 @@ fun PodcastTile(p: Podcast, size: Dp = 140.dp, badge: String? = null, onClick: (
             Artwork(p.artworkUrl, size, 12.dp)
             // Språket (SV, EN, FI) i hörnet på omslaget
             LangBadge(p.languageCode, Modifier.align(Alignment.BottomEnd).padding(7.dp))
-            if (badge != null) {
+            if (p.hidden) {
+                // Privat: syns bara för admin
+                Icon(Icons.Rounded.Lock, null, tint = Color.White,
+                    modifier = Modifier.padding(7.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)).padding(5.dp).size(14.dp))
+            } else if (badge != null) {
                 Text(
                     badge, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = W.onAccent,
                     modifier = Modifier.padding(8.dp).clip(CircleShape).background(W.accent).padding(horizontal = 8.dp, vertical = 3.dp),

@@ -52,6 +52,7 @@ fun AdminAddScreen() {
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(0) }
     var asBook by remember { mutableStateOf(AdminMode.books) }
+    var privateOnly by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val hits = remember { mutableStateListOf<PodcastApi.Hit>() }
     var searching by remember { mutableStateOf(false) }
@@ -73,6 +74,7 @@ fun AdminAddScreen() {
                 artworkUrl = p.artworkUrl ?: full?.artworkUrl,
                 category = genre ?: full?.category ?: p.category,
                 kind = if (asBook) "audiobook" else "podcast", // det admin valde gäller alltid
+                hidden = privateOnly, // "Bara för mig": syns bara för admin
             )
             catalog.add(merged)
             WaveApp.toast("${merged.title} är tillagd")
@@ -134,6 +136,7 @@ fun AdminAddScreen() {
             ) {
                 item { Pill("Podd", !asBook) { asBook = false } }
                 item { Pill("Ljudbok", asBook) { asBook = true } }
+                item { Pill(if (privateOnly) "🔒 Bara för mig" else "Bara för mig", privateOnly) { privateOnly = !privateOnly } }
             }
         }
         if (mode == 0) {
