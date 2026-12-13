@@ -448,6 +448,11 @@ struct EpisodeMenu: View {
                     Label("Ladda ner", systemImage: "arrow.down.circle")
                 }
             }
+            if let url = URL(string: episode.audioURL) {
+                ShareLink(item: url, subject: Text(episode.title), message: Text(episode.podcastTitle + " – " + episode.title)) {
+                    Label("Dela", systemImage: "square.and.arrow.up")
+                }
+            }
             if library.isPlayed(episode) {
                 Button {
                     library.setPlayed(episode, false)

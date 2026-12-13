@@ -268,7 +268,7 @@ struct NowPlayingView: View {
                 HStack {
                     Button { showSpeed = true } label: {
                         BottomItem(title: "Hastighet", active: abs(player.rate - 1) > 0.01) {
-                            Text(rateText(Double(player.rate))).font(.subheadline.weight(.heavy))
+                            Text(rateText(Double(player.rate))).font(.title3.weight(.heavy))
                                 .minimumScaleFactor(0.7)
                         }
                     }
@@ -281,53 +281,30 @@ struct NowPlayingView: View {
                             } else if let end = player.sleepEnd {
                                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                                     Text(max(0, end.timeIntervalSince(ctx.date)).clock)
-                                        .font(.caption.weight(.heavy).monospacedDigit())
+                                        .font(.subheadline.weight(.heavy).monospacedDigit())
                                         .minimumScaleFactor(0.6)
                                 }
                             } else {
-                                Image(systemName: "moon.zzz").font(.headline)
+                                Image(systemName: "moon.zzz").font(.title2)
                             }
                         }
                     }
                     .buttonStyle(PressableStyle())
                     Spacer()
-                    Button {
-                        if library.isDownloaded(e) { library.deleteDownload(e) } else { library.download(e) }
-                    } label: {
-                        BottomItem(title: library.isDownloaded(e) ? "Nedladdad" : "Ladda ner", active: library.isDownloaded(e)) {
-                            if library.downloading.contains(e.id) {
-                                ProgressView().controlSize(.small).tint(.white)
-                            } else {
-                                Image(systemName: library.isDownloaded(e) ? "arrow.down.circle.fill" : "arrow.down.circle")
-                                    .font(.headline)
-                            }
-                        }
-                    }
-                    .buttonStyle(PressableStyle())
-                    Spacer()
-                    if let url = URL(string: e.audioURL) {
-                        ShareLink(item: url, subject: Text(e.title), message: Text(e.podcastTitle + " – " + e.title)) {
-                            BottomItem(title: "Dela") {
-                                Image(systemName: "square.and.arrow.up").font(.headline)
-                            }
-                        }
-                        .buttonStyle(PressableStyle())
-                        Spacer()
-                    }
                     Button {
                         onOpenQueue()
                     } label: {
                         BottomItem(title: "Kö") {
                             if library.queue.isEmpty {
-                                Image(systemName: "list.bullet").font(.headline)
+                                Image(systemName: "list.bullet").font(.title2)
                             } else {
-                                Text("\(library.queue.count)").font(.subheadline.weight(.heavy))
+                                Text("\(library.queue.count)").font(.title3.weight(.heavy))
                             }
                         }
                     }
                     .buttonStyle(PressableStyle())
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 40)
                 .padding(.bottom, 8)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -639,17 +616,16 @@ private struct BottomItem<Value: View>: View {
     @ViewBuilder var value: () -> Value
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 3) {
             value()
-                .frame(width: 46, height: 46)
+                .frame(width: 56, height: 32)
                 .foregroundStyle(active ? Theme.accent : Color.white)
-                .glassCircle(active: active)
             Tx(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(active ? Theme.accent : Color.white.opacity(0.75))
                 .lineLimit(1)
         }
-        .frame(minWidth: 56, minHeight: 66)
+        .frame(minWidth: 70, minHeight: 54)
         .contentShape(Rectangle())
     }
 }

@@ -269,29 +269,22 @@ fun NowPlayingScreen() {
             }
 
             // Nedersta raden
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 val fast = kotlin.math.abs(prefs.rate - 1f) > 0.01f
                 BottomItem("Hastighet", active = fast, onClick = { showSpeed = true }) {
-                    Text(rateText(prefs.rate), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = if (fast) W.accent else Color.White)
+                    Text(rateText(prefs.rate), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = if (fast) W.accent else Color.White)
                 }
                 val sleepActive = player.sleepEnd != null || player.sleepAtEpisodeEnd
                 BottomItem("Sovtimer", active = sleepActive, onClick = { showSleep = true }) {
                     val end = player.sleepEnd
                     when {
                         player.sleepAtEpisodeEnd -> Text("Slut", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = W.accent)
-                        end != null -> Text(clock(maxOf(0L, end - now) / 1000.0), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = W.accent, maxLines = 1)
-                        else -> Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        end != null -> Text(clock(maxOf(0L, end - now) / 1000.0), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = W.accent, maxLines = 1)
+                        else -> Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(26.dp))
                     }
                 }
-                BottomItem(if (lib.isDownloaded(e)) "Nedladdad" else "Ladda ner", active = lib.isDownloaded(e),
-                    onClick = { if (lib.isDownloaded(e)) lib.deleteDownload(e) else lib.download(e) }) {
-                    DownloadIcon(e, Color.White)
-                }
-                BottomItem("Dela", onClick = { share(context, e) }) {
-                    Icon(Icons.Rounded.IosShare, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                }
                 BottomItem("Kö", onClick = { showQueue = true }) {
-                    if (lib.queue.isEmpty()) Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    if (lib.queue.isEmpty()) Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = Color.White, modifier = Modifier.size(26.dp))
                     else Text("${lib.queue.size}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                 }
             }
@@ -376,12 +369,9 @@ private fun SkipButton(seconds: Int, back: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun BottomItem(title: String, active: Boolean = false, onClick: () -> Unit, value: @Composable () -> Unit) {
-    Column(Modifier.width(60.dp).pressable(haptic = true, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(46.dp).clip(CircleShape).background(if (active) W.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center,
-        ) { value() }
-        Spacer(Modifier.height(5.dp))
+    Column(Modifier.width(76.dp).pressable(haptic = true, onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(32.dp).fillMaxWidth(), contentAlignment = Alignment.Center) { value() }
+        Spacer(Modifier.height(3.dp))
         Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (active) W.accent else Color.White.copy(alpha = 0.75f), maxLines = 1)
     }
 }
