@@ -166,6 +166,10 @@ extension RootView {
             showAdminShot = true
         case "podcast":
             shotPodcast = library.subscriptions.first
+        case "book", "bookscrolled":
+            // En LibriVox-bok med många kapitel om den finns (visar kapitellistan)
+            let books = catalog.audiobooks
+            shotPodcast = books.first(where: { $0.feedURL.lowercased().contains("librivox") }) ?? books.first
         default: break
         }
     }

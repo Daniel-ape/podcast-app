@@ -61,10 +61,11 @@ final class FeedParser: NSObject, XMLParserDelegate {
         if channelTitle.isEmpty && episodes.isEmpty {
             throw URLError(.cannotParseResponse)
         }
+        let cleaned = Podcast.cleanTitle(channelTitle.isEmpty ? "Podcast" : channelTitle, author: channelAuthor)
         var podcast = Podcast(
             feedURL: feedURL,
-            title: channelTitle.isEmpty ? "Podcast" : channelTitle,
-            author: channelAuthor,
+            title: cleaned.title,
+            author: cleaned.author,
             artworkURL: channelImage,
             summary: channelSummary.strippedHTML,
             category: channelCategory
@@ -80,7 +81,14 @@ final class FeedParser: NSObject, XMLParserDelegate {
             if e.artworkURL == nil { e.artworkURL = channelImage }
             return e
         }
-        let sorted = eps.sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
+        var eps2 = eps
+        // Ljudböcker (t.ex. LibriVox) har ofta samma eller inget datum på alla kapitel.
+        // Då gäller flödets ordning: första kapitlet i flödet blir "äldst", så "Från början" börjar på kapitel 1.
+        if Set(eps2.map { $0.pubDate?.timeIntervalSince1970 ?? 0 }).count <= 1, eps2.count > 1 {
+            let base = eps2.first?.pubDate ?? Date(timeIntervalSince1970: 1_000_000_000)
+            for i in eps2.indices { eps2[i].pubDate = base.addingTimeInterval(Double(i)) }
+        }
+        let sorted = eps2.sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
         return Result(podcast: podcast, episodes: sorted)
     }
 

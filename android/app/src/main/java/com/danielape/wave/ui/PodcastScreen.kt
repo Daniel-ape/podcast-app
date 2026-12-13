@@ -136,8 +136,11 @@ fun PodcastScreen(initial: Podcast) {
         .filter { !onlyUnplayed || !lib.isPlayed(it) }
         .filter { q.isEmpty() || it.title.lowercase().contains(q) || (it.summary ?: "").lowercase().contains(q) }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // När man har bläddrat förbi omslaget får knapparna en bakgrund och poddens namn
+    val scrolled by remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     Box(Modifier.fillMaxSize().background(W.bg)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
             item {
                 BlurHeader(p.artworkUrl) {
                     Box {
@@ -251,7 +254,8 @@ fun PodcastScreen(initial: Podcast) {
                     if (listed.isEmpty()) {
                         item { Text(if (q.isEmpty()) "Inga ospelade avsnitt." else "Inga avsnitt matchar sökningen.", color = W.secondary, modifier = Modifier.padding(24.dp)) }
                     }
-                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false) { playAndOpen(e) } }
+                    val numbers = if (isBook) episodes.reversed().withIndex().associate { (i, e) -> e.id to i + 1 } else emptyMap()
+                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false, chapter = numbers[e.id]) { playAndOpen(e) } }
                     if (listed.size > shown) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -263,6 +267,15 @@ fun PodcastScreen(initial: Podcast) {
             }
         }
 
+        androidx.compose.animation.AnimatedVisibility(
+            visible = scrolled,
+            enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut(),
+        ) {
+            Box(Modifier.fillMaxWidth().background(W.bg.copy(alpha = 0.97f)).statusBarsPadding().height(56.dp).padding(horizontal = 72.dp),
+                contentAlignment = Alignment.Center) {
+                Text(p.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         TopButtons {
             Box {
                 SmallCircleIcon(Icons.Rounded.MoreHoriz, "Mer", background = Color.Black.copy(alpha = 0.35f)) { menu = true }

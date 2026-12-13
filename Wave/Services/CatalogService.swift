@@ -114,7 +114,8 @@ final class CatalogService: ObservableObject {
     }
 
     private func toPodcast(_ r: Row) -> Podcast {
-        Podcast(feedURL: r.feed_url, title: r.title, author: r.author ?? "", artworkURL: r.artwork_url,
+        let c = Podcast.cleanTitle(r.title, author: r.author ?? "")
+        return Podcast(feedURL: r.feed_url, title: c.title, author: c.author, artworkURL: r.artwork_url,
                 summary: r.summary, category: r.category, catalogID: r.id, featured: r.featured, kind: r.kind,
                 hidden: r.hidden, createdAt: r.created_at, language: r.language, deletedAt: r.deleted_at)
     }

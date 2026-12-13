@@ -479,8 +479,58 @@ struct EpisodeRow: View {
     @EnvironmentObject var player: Player
     let episode: Episode
     var showArtwork = true
+    /// Kapitelnummer (ljudböcker): visas till vänster, och raden blir kortare (inget datum eller beskrivning)
+    var chapter: Int? = nil
 
     var body: some View {
+        if let chapter { chapterRow(chapter) } else { episodeRow }
+    }
+
+    /// Kompakt rad för ett kapitel: nummer, titel och längd
+    private func chapterRow(_ n: Int) -> some View {
+        let isCurrent = player.current?.id == episode.id
+        let played = library.isPlayed(episode) && !isCurrent
+        return HStack(spacing: 14) {
+            Button {
+                player.playAndOpen(episode)
+            } label: {
+                HStack(spacing: 14) {
+                    Text("\(n)")
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(isCurrent ? Theme.accent : Theme.secondary)
+                        .frame(minWidth: 26, alignment: .trailing)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Episode.shortTitle(episode.title, podcast: episode.podcastTitle))
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(played ? Theme.secondary : (isCurrent ? Theme.accent : Color.primary))
+                            .lineLimit(1)
+                        let left = remainingLabel(episode, library: library, player: player)
+                        if !left.isEmpty {
+                            Text(left).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+                .zoomSource(episode.id)
+            }
+            .buttonStyle(PressableStyle())
+
+            if library.isDownloaded(episode) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Nedladdad")
+            }
+            EpisodeMenu(episode: episode)
+            RoundPlayButton(episode: episode, size: 38)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .appearAnimation()
+    }
+
+    private var episodeRow: some View {
         HStack(spacing: 12) {
             Button {
                 player.playAndOpen(episode)
@@ -501,7 +551,7 @@ struct EpisodeRow: View {
                                     .accessibilityLabel("Nytt")
                             }
                         }
-                        Text(episode.title)
+                        Text(Episode.shortTitle(episode.title, podcast: episode.podcastTitle))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(library.isPlayed(episode) ? Theme.secondary : Color.primary)
                             .lineLimit(2)
@@ -516,7 +566,7 @@ struct EpisodeRow: View {
                             Text(s)
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
-                                .lineLimit(2)
+                                .lineLimit(1)
                                 .multilineTextAlignment(.leading)
                                 .padding(.top, 1)
                         }

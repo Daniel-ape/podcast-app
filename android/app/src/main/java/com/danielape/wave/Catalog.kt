@@ -75,7 +75,12 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
         return String(Net.request(base + path, method, headers, body, 15000))
     }
 
-    private fun toPodcast(o: JSONObject) = Podcast(
+    private fun toPodcast(o: JSONObject): Podcast {
+        val (title, author) = Podcast.cleanTitle(o.optString("title", "Podcast"), o.optStr("author") ?: "")
+        return toPodcastRaw(o).copy(title = title, author = author)
+    }
+
+    private fun toPodcastRaw(o: JSONObject) = Podcast(
         feedUrl = o.getString("feed_url"),
         title = o.optString("title", "Podcast"),
         author = o.optStr("author") ?: "",

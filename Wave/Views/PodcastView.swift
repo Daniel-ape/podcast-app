@@ -39,6 +39,15 @@ struct PodcastView: View {
 
     /// Avsnitt eller Om
     @State private var tab = 0
+    @State private var scrolled = false
+    @State private var scrollPos = ScrollPosition(edge: .top)
+
+    /// Kapitelnummer i bokens ordning (kapitel 1 = första i boken)
+    private var chapterNumbers: [String: Int] {
+        var d: [String: Int] = [:]
+        for (i, e) in episodes.reversed().enumerated() { d[e.id] = i + 1 }
+        return d
+    }
 
     /// Avsnittet som "Spela"-knappen startar: det man har börjat på, annars nästa ospelade
     private var nextUp: Episode? {
@@ -236,9 +245,10 @@ struct PodcastView: View {
                             .foregroundStyle(Theme.secondary)
                             .padding(24)
                     }
+                    let numbers = chapterNumbers
                     LazyVStack(spacing: 0) {
                         ForEach(Array(list.prefix(shown))) { e in
-                            EpisodeRow(episode: e, showArtwork: false)
+                            EpisodeRow(episode: e, showArtwork: false, chapter: isBook ? numbers[e.id] : nil)
                         }
                     }
                     if list.count > shown {
@@ -257,8 +267,23 @@ struct PodcastView: View {
         }
         .background(Theme.bg)
         .ignoresSafeArea(edges: .top)
+        .scrollPosition($scrollPos)
+        .task {
+            // Skärmbild av en bläddrad kapitellista (bara i testerna)
+            if Shot.screen == "bookscrolled" {
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                withAnimation { scrollPos.scrollTo(y: 900) }
+            }
+        }
+        // När man har bläddrat förbi omslaget får knapparna en bakgrund och poddens namn,
+        // så listan inte syns rakt under knapparna
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 380 } action: { _, v in
+            withAnimation(.easeOut(duration: 0.2)) { scrolled = v }
+        }
+        .navigationTitle(scrolled ? info.title : "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarBackground(Theme.bg, for: .navigationBar)
+        .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
         .refreshable { await load() }
         .task { await load() }
         .sensoryFeedback(.success, trigger: subscribed)

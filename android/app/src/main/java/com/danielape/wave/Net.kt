@@ -322,18 +322,24 @@ object FeedParser {
         }
         if (channelTitle.isEmpty() && episodes.isEmpty()) throw FeedException("Inget podcastflöde hittades")
 
-        val title = channelTitle.ifEmpty { "Podcast" }
+        val (title, cleanAuthor) = Podcast.cleanTitle(channelTitle.ifEmpty { "Podcast" }, channelAuthor)
         val podcast = Podcast(
-            feedUrl = feedUrl, title = title, author = channelAuthor, artworkUrl = channelImage,
+            feedUrl = feedUrl, title = title, author = cleanAuthor, artworkUrl = channelImage,
             summary = stripHtml(channelSummary), category = channelCategory,
             kind = if (looksLikeAudiobook(
                     listOf(channelTitle, channelSummary, channelAuthor, channelLink, channelGenerator, feedUrl) + channelCategories,
                     channelType, episodes.map { it.title })) "audiobook" else "podcast",
         )
-        val eps = episodes
+        var mapped = episodes
             .map { it.copy(podcastTitle = title, artworkUrl = it.artworkUrl ?: channelImage) }
             .distinctBy { it.id }
-            .sortedByDescending { it.pubDate ?: 0L }
+        // Ljudböcker (t.ex. LibriVox) har ofta samma eller inget datum på alla kapitel.
+        // Då gäller flödets ordning: första kapitlet blir "äldst", så "Från början" börjar på kapitel 1.
+        if (mapped.size > 1 && mapped.map { it.pubDate ?: 0L }.toSet().size <= 1) {
+            val base = mapped.first().pubDate ?: 1_000_000_000_000L
+            mapped = mapped.mapIndexed { i, e -> e.copy(pubDate = base + i * 1000L) }
+        }
+        val eps = mapped.sortedByDescending { it.pubDate ?: 0L }
         return Result(podcast, eps)
     }
 

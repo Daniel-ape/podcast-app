@@ -35,6 +35,16 @@ data class Podcast(
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
     val isTrashed: Boolean get() = deletedAt != null
+
+    companion object {
+        private val byRe = Regex("""^(.+?)\s+by\s+(.+?)\s*\(\s*\d{3,4}\s*[-–]\s*\d{0,4}\s*\)\s*$""")
+        /** "Merirosvo by Frederick Marryat (1792 - 1848)" → titel "Merirosvo", författare "Frederick Marryat" */
+        fun cleanTitle(title: String, author: String): Pair<String, String> {
+            val m = byRe.find(title) ?: return title to author
+            val generic = author.isBlank() || author.lowercase().contains("librivox")
+            return m.groupValues[1] to (if (generic) m.groupValues[2] else author)
+        }
+    }
     /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
     val languageCode: String by lazy { language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author) }
 
@@ -229,4 +239,17 @@ object LanguageGuess {
             else -> "en"
         }
     }
+}
+
+
+/** Kortare rubrik i listor: tar bort poddens namn i början eller slutet ("Heretics | X" → "X") */
+fun shortEpisodeTitle(title: String, podcast: String): String {
+    var t = title.trim()
+    val p = Podcast.cleanTitle(podcast, "").first.trim()
+    if (p.length < 3) return t
+    for (s in listOf(" | ", " - ", " – ", " — ", ": ", " · ")) {
+        if (t.lowercase().startsWith((p + s).lowercase())) { t = t.drop(p.length + s.length); break }
+        if (t.lowercase().endsWith((s + p).lowercase())) { t = t.dropLast(p.length + s.length); break }
+    }
+    return t.trim().ifEmpty { title }
 }

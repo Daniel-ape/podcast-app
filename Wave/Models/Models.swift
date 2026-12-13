@@ -26,10 +26,37 @@ struct Podcast: Codable, Identifiable, Hashable {
 
     var isAudiobook: Bool { kind == "audiobook" }
     var isTrashed: Bool { deletedAt != nil }
+
+    /// "Merirosvo by Frederick Marryat (1792 - 1848)" → titel "Merirosvo", författare "Frederick Marryat"
+    static func cleanTitle(_ title: String, author: String) -> (title: String, author: String) {
+        let pattern = #"^(.+?)\s+by\s+(.+?)\s*\(\s*\d{3,4}\s*[-–]\s*\d{0,4}\s*\)\s*$"#
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)),
+              let t = Range(m.range(at: 1), in: title), let a = Range(m.range(at: 2), in: title) else { return (title, author) }
+        let generic = author.isEmpty || author.lowercased().contains("librivox")
+        return (String(title[t]), generic ? String(title[a]) : author)
+    }
     var isHidden: Bool { hidden == true }
 
     /// Språket gissat från titel och beskrivning: "sv", "fi" eller "en"
     var languageCode: String { language ?? LanguageGuess.guess(title + " " + (summary ?? "") + " " + author) }
+}
+
+extension Episode {
+    /// Kortare rubrik i listor: tar bort poddens namn i början eller slutet
+    /// ("Heretics | Avsnitt 12: X" → "Avsnitt 12: X", "X - Merirosvo" → "X")
+    static func shortTitle(_ title: String, podcast: String) -> String {
+        var t = title.trimmingCharacters(in: .whitespaces)
+        let p = Podcast.cleanTitle(podcast, author: "").title.trimmingCharacters(in: .whitespaces)
+        guard p.count >= 3 else { return t }
+        let seps = [" | ", " - ", " – ", " — ", ": ", " · "]
+        for s in seps {
+            if t.lowercased().hasPrefix((p + s).lowercased()) { t = String(t.dropFirst(p.count + s.count)); break }
+            if t.lowercased().hasSuffix((s + p).lowercased()) { t = String(t.dropLast(p.count + s.count)); break }
+        }
+        let r = t.trimmingCharacters(in: .whitespaces)
+        return r.isEmpty ? title : r
+    }
 }
 
 struct Episode: Codable, Identifiable, Hashable {

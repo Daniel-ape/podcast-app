@@ -333,9 +333,10 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp, white: Boolean = false) {
 
 /** Avsnittsrad som i iPhone-appen: datum · tid, titel, podd */
 @Composable
-fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
+fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, onOpen: () -> Unit) {
     val lib = WaveApp.library
     val played = lib.isPlayed(e)
+    if (chapter != null) { ChapterRow(e, chapter, onOpen); return }
     Row(
         Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -354,13 +355,13 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
                 }
             }
             Text(
-                e.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                shortEpisodeTitle(e.title, e.podcastTitle), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = if (played) W.secondary else Color.White, lineHeight = 19.sp,
             )
             if (showArtwork) {
                 Text(e.podcastTitle, fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else if (!e.summary.isNullOrBlank()) {
-                Text(e.summary, fontSize = 13.sp, color = W.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(e.summary, fontSize = 13.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 1.dp))
             }
         }
@@ -369,6 +370,33 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, onOpen: () -> Unit) {
         }
         EpisodeMenu(e)
         RoundPlayButton(e)
+    }
+}
+
+/** Kompakt rad för ett kapitel i en ljudbok: nummer, titel och längd */
+@Composable
+private fun ChapterRow(e: Episode, n: Int, onOpen: () -> Unit) {
+    val lib = WaveApp.library
+    val isCurrent = WaveApp.player.current?.id == e.id
+    val played = lib.isPlayed(e) && !isCurrent
+    Row(
+        Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (isCurrent) W.accent else W.secondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(28.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(shortEpisodeTitle(e.title, e.podcastTitle), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else if (isCurrent) W.accent else Color.White)
+            val left = remainingLabel(e)
+            if (left.isNotEmpty()) Text(left, fontSize = 12.sp, color = W.secondary, maxLines = 1)
+        }
+        if (lib.isDownloaded(e)) {
+            Icon(Icons.Rounded.DownloadDone, "Nedladdad", tint = W.accent, modifier = Modifier.size(16.dp))
+        }
+        EpisodeMenu(e)
+        RoundPlayButton(e, size = 36.dp)
     }
 }
 
