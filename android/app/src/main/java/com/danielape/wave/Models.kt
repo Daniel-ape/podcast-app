@@ -251,3 +251,26 @@ fun shortEpisodeTitle(title: String, podcast: String): String {
     }
     return t.trim().ifEmpty { title }
 }
+
+
+/**
+ * Sökning bland en podds avsnitt: alla ord ska finnas (i valfri ordning), ä/a och stora/små bokstäver spelar ingen roll,
+ * och ett nummer hittar avsnittet med just det numret ("12" hittar "#12" och "Avsnitt 12", men inte "120").
+ */
+object EpisodeSearch {
+    private val stop = setOf("avsnitt", "ep", "ep.", "episode", "jakso", "del", "part", "kapitel")
+    fun fold(s: String): String =
+        java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    fun tokens(q: String): List<String> =
+        fold(q).split(' ', '#', ',').filter { it.isNotEmpty() && (it !in stop || it.all { c -> c.isDigit() }) }
+    private fun has(text: String, t: String): Boolean =
+        if (t.all { it.isDigit() }) Regex("(^|[^0-9])0*" + t + "([^0-9]|$)").containsMatchIn(text) else text.contains(t)
+    /** 0 = träffar inte, 2 = alla ord i titeln, 1 = med beskrivningen */
+    fun score(e: Episode, toks: List<String>): Int {
+        if (toks.isEmpty()) return 1
+        val title = fold(e.title)
+        if (toks.all { has(title, it) }) return 2
+        val all = title + " " + fold(e.summary ?: "")
+        return if (toks.all { has(all, it) }) 1 else 0
+    }
+}

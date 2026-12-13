@@ -164,8 +164,8 @@ extension RootView {
             NotificationCenter.default.post(name: Shot.openSettings, object: nil)
         case "admin", "adminselect":
             showAdminShot = true
-        case "podcast":
-            shotPodcast = library.subscriptions.first
+        case "podcast", "podcastsearch":
+            shotPodcast = library.subscriptions.first(where: { !$0.isAudiobook }) ?? library.subscriptions.first
         case "book", "bookscrolled":
             // En LibriVox-bok med många kapitel om den finns (visar kapitellistan)
             let books = catalog.audiobooks

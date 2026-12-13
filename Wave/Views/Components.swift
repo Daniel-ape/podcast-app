@@ -481,6 +481,8 @@ struct EpisodeRow: View {
     var showArtwork = true
     /// Kapitelnummer (ljudböcker): visas till vänster, och raden blir kortare (inget datum eller beskrivning)
     var chapter: Int? = nil
+    /// Sökord att markera i titeln (när man söker i en podd)
+    var highlight: [String] = []
 
     var body: some View {
         if let chapter { chapterRow(chapter) } else { episodeRow }
@@ -500,7 +502,7 @@ struct EpisodeRow: View {
                         .foregroundStyle(isCurrent ? Theme.accent : Theme.secondary)
                         .frame(minWidth: 26, alignment: .trailing)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(Episode.shortTitle(episode.title, podcast: episode.podcastTitle))
+                        Text(EpisodeSearch.highlighted(Episode.shortTitle(episode.title, podcast: episode.podcastTitle), highlight))
                             .font(.body.weight(.semibold))
                             .foregroundStyle(played ? Theme.secondary : (isCurrent ? Theme.accent : Color.primary))
                             .lineLimit(1)
@@ -551,7 +553,7 @@ struct EpisodeRow: View {
                                     .accessibilityLabel("Nytt")
                             }
                         }
-                        Text(Episode.shortTitle(episode.title, podcast: episode.podcastTitle))
+                        Text(EpisodeSearch.highlighted(Episode.shortTitle(episode.title, podcast: episode.podcastTitle), highlight))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(library.isPlayed(episode) ? Theme.secondary : Color.primary)
                             .lineLimit(2)

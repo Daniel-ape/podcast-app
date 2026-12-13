@@ -334,10 +334,10 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp, white: Boolean = false) {
 
 /** Avsnittsrad som i iPhone-appen: datum · tid, titel, podd */
 @Composable
-fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, onOpen: () -> Unit) {
+fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, highlight: List<String> = emptyList(), onOpen: () -> Unit) {
     val lib = WaveApp.library
     val played = lib.isPlayed(e)
-    if (chapter != null) { ChapterRow(e, chapter, onOpen); return }
+    if (chapter != null) { ChapterRow(e, chapter, highlight, onOpen); return }
     Row(
         Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -356,7 +356,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, on
                 }
             }
             Text(
-                shortEpisodeTitle(e.title, e.podcastTitle), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                highlightedTitle(shortEpisodeTitle(e.title, e.podcastTitle), highlight), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = if (played) W.secondary else Color.White, lineHeight = 19.sp,
             )
             if (showArtwork) {
@@ -374,9 +374,27 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, on
     }
 }
 
+/** Titeln med sökorden markerade i guld */
+fun highlightedTitle(title: String, toks: List<String>): androidx.compose.ui.text.AnnotatedString {
+    val folded = com.danielape.wave.EpisodeSearch.fold(title)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(title)
+        if (folded.length != title.length) return@buildAnnotatedString
+        for (t in toks) {
+            var from = 0
+            while (true) {
+                val i = folded.indexOf(t, from)
+                if (i < 0 || t.isEmpty()) break
+                addStyle(androidx.compose.ui.text.SpanStyle(color = W.accent), i, i + t.length)
+                from = i + t.length
+            }
+        }
+    }
+}
+
 /** Kompakt rad för ett kapitel i en ljudbok: nummer, titel och längd */
 @Composable
-private fun ChapterRow(e: Episode, n: Int, onOpen: () -> Unit) {
+private fun ChapterRow(e: Episode, n: Int, highlight: List<String>, onOpen: () -> Unit) {
     val lib = WaveApp.library
     val isCurrent = WaveApp.player.current?.id == e.id
     val played = lib.isPlayed(e) && !isCurrent
@@ -388,7 +406,7 @@ private fun ChapterRow(e: Episode, n: Int, onOpen: () -> Unit) {
             textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(28.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(shortEpisodeTitle(e.title, e.podcastTitle), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1,
+            Text(highlightedTitle(shortEpisodeTitle(e.title, e.podcastTitle), highlight), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else if (isCurrent) W.accent else Color.White)
             val left = remainingLabel(e)
             if (left.isNotEmpty()) Text(left, fontSize = 12.sp, color = W.secondary, maxLines = 1)

@@ -42,6 +42,48 @@ struct Podcast: Codable, Identifiable, Hashable {
     var languageCode: String { language ?? LanguageGuess.guess(title + " " + (summary ?? "") + " " + author) }
 }
 
+/// Sökning bland en podds avsnitt: alla ord ska finnas (i valfri ordning), ä/a och stora/små bokstäver spelar ingen roll,
+/// och ett nummer hittar avsnittet med just det numret ("12" hittar "#12" och "Avsnitt 12", men inte "120").
+enum EpisodeSearch {
+    static func fold(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+    }
+    static func tokens(_ q: String) -> [String] {
+        fold(q).split(whereSeparator: { $0 == " " || $0 == "#" || $0 == "," }).map(String.init)
+            .filter { !$0.isEmpty && !["avsnitt", "ep", "ep.", "episode", "jakso", "del", "part", "kapitel"].contains($0) || $0.allSatisfy(\.isNumber) }
+    }
+    private static func has(_ text: String, _ t: String) -> Bool {
+        if t.allSatisfy(\.isNumber) {
+            return text.range(of: "(^|[^0-9])0*\(t)([^0-9]|$)", options: .regularExpression) != nil
+        }
+        return text.contains(t)
+    }
+    /// 0 = träffar inte, 2 = alla ord i titeln, 1 = med beskrivningen
+    static func score(_ e: Episode, _ toks: [String]) -> Int {
+        guard !toks.isEmpty else { return 1 }
+        let title = fold(e.title)
+        if toks.allSatisfy({ has(title, $0) }) { return 2 }
+        let all = title + " " + fold(e.summary ?? "")
+        return toks.allSatisfy({ has(all, $0) }) ? 1 : 0
+    }
+    /// Titeln med sökorden markerade i guld
+    static func highlighted(_ title: String, _ toks: [String]) -> AttributedString {
+        var a = AttributedString(title)
+        let folded = fold(title)
+        guard folded.count == title.count else { return a }
+        for t in toks where !t.isEmpty {
+            var from = folded.startIndex
+            while let r = folded.range(of: t, range: from..<folded.endIndex) {
+                let lo = folded.distance(from: folded.startIndex, to: r.lowerBound), n = folded.distance(from: r.lowerBound, to: r.upperBound)
+                let s = a.index(a.startIndex, offsetByCharacters: lo), e = a.index(s, offsetByCharacters: n)
+                a[s..<e].foregroundColor = Theme.accent
+                from = r.upperBound
+            }
+        }
+        return a
+    }
+}
+
 extension Episode {
     /// Kortare rubrik i listor: tar bort poddens namn i början eller slutet
     /// ("Heretics | Avsnitt 12: X" → "Avsnitt 12: X", "X - Merirosvo" → "X")

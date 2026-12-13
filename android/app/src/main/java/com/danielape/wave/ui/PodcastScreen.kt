@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.danielape.wave.EpisodeSearch
 import com.danielape.wave.Categories
 import com.danielape.wave.Episode
 import com.danielape.wave.Podcast
@@ -132,9 +133,16 @@ fun PodcastScreen(initial: Podcast) {
     }
 
     val q = query.trim().lowercase()
+    val toks = EpisodeSearch.tokens(query)
     val listed = (if (oldestFirst) episodes.reversed() else episodes)
         .filter { !onlyUnplayed || !lib.isPlayed(it) }
-        .filter { q.isEmpty() || it.title.lowercase().contains(q) || (it.summary ?: "").lowercase().contains(q) }
+        .let { l ->
+            if (toks.isEmpty()) l else {
+                // Träffar i titeln först, sedan träffar i beskrivningen
+                val scored = l.map { it to EpisodeSearch.score(it, toks) }.filter { it.second > 0 }
+                scored.filter { it.second == 2 }.map { it.first } + scored.filter { it.second == 1 }.map { it.first }
+            }
+        }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     // När man har bläddrat förbi omslaget får knapparna en bakgrund och poddens namn
@@ -157,7 +165,7 @@ fun PodcastScreen(initial: Podcast) {
                     val meta = listOfNotNull(
                         Categories.name(p.category)?.let { tr(it) },
                         if (episodes.isEmpty()) null else tr("${episodes.size} ${if (isBook) "kapitel" else "avsnitt"}"),
-                        frequency?.let { tr(it) },
+                        if (isBook) null else frequency?.let { tr(it) },
                     ).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, color = W.secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                     if (isBook && bookProgress > 0f) {
@@ -240,7 +248,7 @@ fun PodcastScreen(initial: Podcast) {
                 }
                 episodes.isNotEmpty() -> {
                     item { Spacer(Modifier.height(10.dp)) }
-                    item { SearchField(query, if (isBook) "Sök bland kapitlen" else "Sök bland avsnitten", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), height = 44) { query = it } }
+                    item { SearchField(query, if (isBook) "Sök bland kapitlen" else "Sök titel, ämne eller nummer", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), height = 44) { query = it } }
                     lib.introSkip[p.feedUrl]?.let { intro ->
                         item { Text("Hoppar över de första $intro sekunderna", color = W.accent, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)) }
                     }
@@ -255,7 +263,14 @@ fun PodcastScreen(initial: Podcast) {
                         item { Text(if (q.isEmpty()) "Inga ospelade avsnitt." else "Inga avsnitt matchar sökningen.", color = W.secondary, modifier = Modifier.padding(24.dp)) }
                     }
                     val numbers = if (isBook) episodes.reversed().withIndex().associate { (i, e) -> e.id to i + 1 } else emptyMap()
-                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false, chapter = numbers[e.id]) { playAndOpen(e) } }
+                    if (toks.isNotEmpty() && listed.isNotEmpty()) {
+                        item {
+                            Text(if (isBook) "${listed.size} kapitel hittades" else "${listed.size} avsnitt hittades",
+                                color = W.secondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
+                        }
+                    }
+                    items(listed.take(shown), key = { it.id }) { e -> EpisodeRow(e, showArtwork = false, chapter = numbers[e.id], highlight = toks) { playAndOpen(e) } }
                     if (listed.size > shown) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -401,7 +416,7 @@ private fun AboutPodcast(p: Podcast, episodes: List<Episode>, isBook: Boolean, f
         add("Språk" to when (p.languageCode) { "sv" -> "Svenska"; "fi" -> "Suomi"; else -> "English" })
         if (episodes.isNotEmpty()) add((if (isBook) "Kapitel" else "Avsnitt") to "${episodes.size}")
         if (total > 0) add("Total längd" to shortDuration(total))
-        frequency?.let { add("Nya avsnitt" to tr(it)) }
+        if (!isBook) frequency?.let { add("Nya avsnitt" to tr(it)) }
         dates.maxOrNull()?.let { add("Senaste" to episodeLabel(it)) }
         dates.minOrNull()?.let { add("Första" to episodeLabel(it)) }
         lib.introSkip[p.feedUrl]?.takeIf { it > 0 }?.let { add("Hoppa över intro" to "$it s") }

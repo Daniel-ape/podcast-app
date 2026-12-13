@@ -26,9 +26,11 @@ struct PodcastView: View {
     private var listed: [Episode] {
         var l = oldestFirst ? Array(episodes.reversed()) : episodes
         if onlyUnplayed { l = l.filter { !library.isPlayed($0) } }
-        let q = episodeQuery.trimmingCharacters(in: .whitespaces).lowercased()
-        if !q.isEmpty {
-            l = l.filter { $0.title.lowercased().contains(q) || ($0.summary ?? "").lowercased().contains(q) }
+        let toks = EpisodeSearch.tokens(episodeQuery)
+        if !toks.isEmpty {
+            // Träffar i titeln först, sedan träffar i beskrivningen (ordningen behålls inom varje grupp)
+            let scored = l.map { ($0, EpisodeSearch.score($0, toks)) }.filter { $0.1 > 0 }
+            l = scored.filter { $0.1 == 2 }.map(\.0) + scored.filter { $0.1 == 1 }.map(\.0)
         }
         return l
     }
@@ -105,7 +107,7 @@ struct PodcastView: View {
                         }
                         Text([I18n.t(Theme.categoryName(info.category) ?? ""),
                               episodes.isEmpty ? "" : I18n.t("\(episodes.count) \(isBook ? "kapitel" : "avsnitt")"),
-                              I18n.t(frequency ?? "")]
+                              isBook ? "" : I18n.t(frequency ?? "")]
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(Theme.secondary)
@@ -206,7 +208,7 @@ struct PodcastView: View {
                     Color.clear.frame(height: 10)
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
-                        TextField(isBook ? "Sök bland kapitlen" : "Sök bland avsnitten", text: $episodeQuery)
+                        TextField(isBook ? "Sök bland kapitlen" : "Sök titel, ämne eller nummer", text: $episodeQuery)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                         if !episodeQuery.isEmpty {
@@ -240,6 +242,14 @@ struct PodcastView: View {
                     }
                     .padding(.bottom, 6)
                     let list = listed
+                    if !EpisodeSearch.tokens(episodeQuery).isEmpty && !list.isEmpty {
+                        Text(isBook ? "\(list.count) kapitel hittades" : "\(list.count) avsnitt hittades")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 4)
+                    }
                     if list.isEmpty {
                         Text(episodeQuery.isEmpty ? "Inga ospelade avsnitt." : "Inga avsnitt matchar sökningen.")
                             .foregroundStyle(Theme.secondary)
@@ -248,7 +258,8 @@ struct PodcastView: View {
                     let numbers = chapterNumbers
                     LazyVStack(spacing: 0) {
                         ForEach(Array(list.prefix(shown))) { e in
-                            EpisodeRow(episode: e, showArtwork: false, chapter: isBook ? numbers[e.id] : nil)
+                            EpisodeRow(episode: e, showArtwork: false, chapter: isBook ? numbers[e.id] : nil,
+                                       highlight: EpisodeSearch.tokens(episodeQuery))
                         }
                     }
                     if list.count > shown {
@@ -273,6 +284,13 @@ struct PodcastView: View {
             if Shot.screen == "bookscrolled" {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 withAnimation { scrollPos.scrollTo(y: 900) }
+            }
+            if Shot.screen == "podcastsearch" {
+                // Söker på ett ord ur ett av avsnitten, för att visa sökningen
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                let words = (episodes.dropFirst(3).first?.title ?? "").split(separator: " ").map(String.init)
+                episodeQuery = words.first(where: { $0.count >= 5 && $0.allSatisfy(\.isLetter) }) ?? words.first ?? ""
+                withAnimation { scrollPos.scrollTo(y: 560) }
             }
         }
         // När man har bläddrat förbi omslaget får knapparna en bakgrund och poddens namn,
@@ -362,7 +380,7 @@ struct PodcastView: View {
             infoRow("Språk", info.languageCode == "sv" ? "Svenska" : info.languageCode == "fi" ? "Suomi" : "English", translate: false)
             if !episodes.isEmpty { infoRow(isBook ? "Kapitel" : "Avsnitt", "\(episodes.count)", translate: false) }
             if total > 0 { infoRow("Total längd", total.shortDuration, translate: false) }
-            if let f = frequency { infoRow("Nya avsnitt", f) }
+            if !isBook, let f = frequency { infoRow("Nya avsnitt", f) }
             if let newest = dates.max() { infoRow("Senaste", newest.episodeLabel, translate: false) }
             if let oldest = dates.min() { infoRow("Första", oldest.episodeLabel, translate: false) }
             if let intro = library.introSkip[podcast.feedURL], intro > 0 { infoRow("Hoppa över intro", "\(intro) s", translate: false) }
