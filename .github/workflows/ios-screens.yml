@@ -16,8 +16,38 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      # Spara bygget mellan körningarna, så bara ändrade filer byggs om
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            build
+            ~/Library/Developer/Xcode/DerivedData
+          key: ios-build-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ios-build-${{ github.ref_name }}-
+            ios-build-
+      - name: Bara ändrade filer räknas som nya
+        run: |
+          if [ -f build/.built-sha ]; then
+            OLD=$(cat build/.built-sha)
+            git ls-files -z | xargs -0 touch -t 202001010000
+            git diff --name-only "$OLD" HEAD 2>/dev/null | while read -r f; do [ -f "$f" ] && touch "$f"; done
+            echo "Bygger vidare från $OLD"
+          fi
       - name: Ta skärmbilder i simulatorn
         run: bash scripts/ios-screenshots.sh
+      - name: Kom ihåg vilket bygge som sparas
+        if: always()
+        run: mkdir -p build && git rev-parse HEAD > build/.built-sha
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            build
+            ~/Library/Developer/Xcode/DerivedData
+          key: ios-build-${{ github.ref_name }}-${{ github.sha }}
       - name: Lägg upp skärmbilderna
         uses: softprops/action-gh-release@v2
         with:

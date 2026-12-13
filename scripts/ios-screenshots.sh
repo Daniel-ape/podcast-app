@@ -26,7 +26,12 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --
 xcrun simctl install "$UDID" "$APP"
 BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
 
+# Står det t.ex. [bilder: player playerbook] i commit-meddelandet tas bara de bilderna
+ONLY=$(git log -1 --format=%B | sed -n 's/.*\[bilder: *\([^]]*\)\].*/\1/p' | tail -1)
+echo "Bara: ${ONLY:-alla}"
+
 shot() {
+  if [ -n "$ONLY" ] && ! printf ' %s ' "$ONLY" | grep -q " $1 "; then return; fi
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   xcrun simctl launch "$UDID" "$BUNDLE" -shot "$1"
   sleep "$2"
@@ -58,7 +63,8 @@ shot admin 15
 shot adminselect 15
 ls -la shots-ios
 
-# Film av uppstarten (kallstart)
+# Film av uppstarten (kallstart), bara när alla bilder tas
+if [ -n "$ONLY" ]; then exit 0; fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 sleep 1
 xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots-ios/uppstart.mp4 &
