@@ -6,6 +6,7 @@ extension View {
         self
             .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0).zoomDestination($0.feedURL) }
             .navigationDestination(for: Episode.self) { EpisodeView(episode: $0).zoomDestination($0.id) }
+            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name, books: $0.books, lang: $0.lang) }
     }
 }
 
@@ -253,11 +254,14 @@ struct SectionHeader: View {
     var kind: ContentKind? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    /// "Visa alla" som öppnar en sida med hela listan
+    var showAll: CategoryRoute? = nil
 
-    init(_ title: String, kind: ContentKind? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(_ title: String, kind: ContentKind? = nil, actionTitle: String? = nil, showAll: CategoryRoute? = nil, action: (() -> Void)? = nil) {
         self.title = title
         self.kind = kind
         self.actionTitle = actionTitle
+        self.showAll = showAll
         self.action = action
     }
 
@@ -266,7 +270,11 @@ struct SectionHeader: View {
             Tx(title).font(.title3.weight(.bold))
             if let kind { KindTag(kind: kind).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 } }
             Spacer()
-            if let actionTitle, let action {
+            if let showAll {
+                NavigationLink(value: showAll) { Tx("Visa alla") }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+            } else if let actionTitle, let action {
                 Button(action: action) { Tx(actionTitle) }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
@@ -777,7 +785,9 @@ struct LanguageRows: View {
         let grouped = Dictionary(grouping: items) { $0.languageCode }
         ForEach(order, id: \.self) { code in
             if let list = grouped[code], list.count >= 2, let name = Self.names[code] {
-                SectionHeader(books ? "Ljudböcker på \(name)" : "Poddar på \(name)", kind: books ? .audiobook : .podcast)
+                let title = books ? "Ljudböcker på \(name)" : "Poddar på \(name)"
+                SectionHeader(title, kind: books ? .audiobook : .podcast,
+                              showAll: CategoryRoute(name: title, books: books, lang: code))
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(Array(list.prefix(limit))) { p in

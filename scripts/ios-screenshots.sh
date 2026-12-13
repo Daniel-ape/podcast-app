@@ -47,6 +47,7 @@ shot podcast 25
 shot book 25
 shot bookscrolled 30
 shot podcastsearch 30
+shot showall 25
 shot queue 15
 shot playing 25
 shot player 25

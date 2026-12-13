@@ -72,7 +72,6 @@ struct SearchView: View {
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
-            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name, books: $0.books) }
             .task { await catalog.load(syncing: library) }
             .sheet(isPresented: $showAdmin) {
                 AdminView()
@@ -230,7 +229,8 @@ struct SearchView: View {
     }
 }
 
-struct CategoryRoute: Hashable { let name: String; var books = false }
+/// "Visa alla" för en rad: en kategori, eller ett språk (lang = "sv"/"fi"/"en", name = rubriken)
+struct CategoryRoute: Hashable { let name: String; var books = false; var lang: String? = nil }
 
 /// Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes
 struct ChartPager: View {
@@ -314,16 +314,18 @@ struct CategoryView: View {
     @EnvironmentObject var catalog: CatalogService
     let name: String
     var books = false
+    var lang: String? = nil
 
     var body: some View {
-        let pods = (books ? catalog.audiobooks : catalog.podcasts).filter { Theme.categoryName($0.category) == name }
+        let all = books ? catalog.audiobooks : catalog.podcasts
+        let pods = lang.map { l in all.filter { $0.languageCode == l } } ?? all.filter { Theme.categoryName($0.category) == name }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Tx(name)
                     .font(.system(size: 28, weight: .heavy))
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
-                Text(pods.count == 1 ? "1 podd" : "\(pods.count) poddar")
+                Text(books ? (pods.count == 1 ? "1 ljudbok" : "\(pods.count) ljudböcker") : (pods.count == 1 ? "1 podd" : "\(pods.count) poddar"))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                     .padding(.horizontal, 16)

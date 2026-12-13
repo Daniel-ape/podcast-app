@@ -114,7 +114,7 @@ struct AudiobooksView: View {
                 .filter { !$0.key.isEmpty && $0.value.count >= 2 }
                 .sorted { $0.value.count > $1.value.count }
             ForEach(Array(cats.prefix(4)), id: \.key) { entry in
-                SectionHeader(entry.key)
+                SectionHeader(entry.key, showAll: CategoryRoute(name: entry.key, books: true))
                 BookRow(books: Array(entry.value.prefix(15)))
             }
 

@@ -312,7 +312,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
         .filter { it.key.isNotEmpty() && it.value.size >= 2 }
         .entries.sortedByDescending { it.value.size }.take(3)
     groups.forEach { (cat, pods) ->
-        item { SectionHeader(cat, kind = "podcast") }
+        item { SectionHeader(cat, actionTitle = "Visa alla", kind = "podcast") { Nav.push(Route.Category(cat)) } }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(pods.take(15), key = { "w" + cat + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }

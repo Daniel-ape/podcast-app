@@ -268,7 +268,7 @@ struct WelcomeView: View {
                 LanguageRows(items: catalog.podcasts, limit: 12)
 
                 ForEach(Array(cats.prefix(3)), id: \.key) { entry in
-                    SectionHeader(entry.key, kind: .podcast)
+                    SectionHeader(entry.key, kind: .podcast, showAll: CategoryRoute(name: entry.key))
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(Array(entry.value.prefix(15))) { p in

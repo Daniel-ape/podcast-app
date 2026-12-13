@@ -30,6 +30,7 @@ struct RootView: View {
     @State private var showPlayer = false
     @State private var showAdminShot = false
     @State private var shotPodcast: Podcast?
+    @State private var shotShowAll = false
     @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
@@ -97,6 +98,12 @@ struct RootView: View {
                 await NewEpisodes.requestPermission()
                 NewEpisodes.schedule()
             }
+        }
+        .fullScreenCover(isPresented: $shotShowAll) {
+            // "Visa alla" för svenska poddar (bara i testerna)
+            NavigationStack { CategoryView(name: "Poddar på svenska", lang: "sv").podcastDestinations() }
+                .environmentObject(library).environmentObject(player).environmentObject(catalog)
+                .preferredColorScheme(.dark)
         }
         .fullScreenCover(item: $shotPodcast) { p in
             NavigationStack { PodcastView(podcast: p).podcastDestinations() }
@@ -166,6 +173,8 @@ extension RootView {
             showAdminShot = true
         case "podcast", "podcastsearch":
             shotPodcast = library.subscriptions.first(where: { !$0.isAudiobook }) ?? library.subscriptions.first
+        case "showall":
+            shotShowAll = true
         case "book", "bookscrolled":
             // En LibriVox-bok med många kapitel om den finns (visar kapitellistan)
             let books = catalog.audiobooks

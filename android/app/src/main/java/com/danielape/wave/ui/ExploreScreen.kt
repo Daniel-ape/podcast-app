@@ -326,13 +326,14 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
 
 /** En kategori: alla poddar i den, som en lista */
 @Composable
-fun CategoryScreen(name: String, books: Boolean = false) {
-    val pods = (if (books) WaveApp.catalog.audiobooks else WaveApp.catalog.podcasts.toList()).filter { Categories.name(it.category) == name }
+fun CategoryScreen(name: String, books: Boolean = false, lang: String? = null) {
+    val all = if (books) WaveApp.catalog.audiobooks else WaveApp.catalog.podcasts.toList()
+    val pods = if (lang != null) all.filter { it.languageCode == lang } else all.filter { Categories.name(it.category) == name }
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item {
             Text(name, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp))
-            Text(if (pods.size == 1) "1 podd" else "${pods.size} poddar", color = W.secondary, fontSize = 15.sp,
+            Text(if (books) (if (pods.size == 1) "1 ljudbok" else "${pods.size} ljudböcker") else (if (pods.size == 1) "1 podd" else "${pods.size} poddar"), color = W.secondary, fontSize = 15.sp,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
         }
         items(pods, key = { it.feedUrl }) { CatalogRow(it) }

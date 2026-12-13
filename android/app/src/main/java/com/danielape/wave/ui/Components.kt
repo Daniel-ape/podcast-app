@@ -610,7 +610,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.languageRows(
         if (pods.size < 2) continue
         val name = names[code] ?: continue
         item(key = keyPrefix + "lh" + code) {
-            SectionHeader(if (books) "Ljudböcker på $name" else "Poddar på $name", kind = if (books) "audiobook" else "podcast")
+            val title = if (books) "Ljudböcker på $name" else "Poddar på $name"
+            SectionHeader(title, actionTitle = "Visa alla", kind = if (books) "audiobook" else "podcast") { Nav.push(Route.Category(title, books, code)) }
         }
         item(key = keyPrefix + "lr" + code) {
             androidx.compose.foundation.lazy.LazyRow(

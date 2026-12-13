@@ -133,7 +133,7 @@ fun AudiobooksScreen() {
                     .filter { it.key.isNotEmpty() && it.value.size >= 2 }
                     .entries.sortedByDescending { it.value.size }.take(4)
                 groups.forEach { (cat, list) ->
-                    item { SectionHeader(cat) }
+                    item { SectionHeader(cat, actionTitle = "Visa alla") { Nav.push(Route.Category(cat, books = true)) } }
                     item { BookRow(list.take(15), "g$cat") }
                 }
                 item { SectionHeader("Alla ljudböcker (${books.size})") }
