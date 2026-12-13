@@ -160,12 +160,25 @@ extension RootView {
             for e in library.latestEpisodes.prefix(3) { library.enqueue(e) }
             libSegment = .queue
             tab = .library
-        case "playing", "player":
+        case "playing", "player", "playerspeed":
             if let e = library.latestEpisodes.first {
                 player.play(e)
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 player.pause()
-                if screen == "player" { showPlayer = true }
+                if screen != "playing" { showPlayer = true }
+            }
+        case "playerbook":
+            // Kapitel 3 i en LibriVox-bok, för att visa kapitlen i spelaren
+            let books = catalog.audiobooks
+            if let b = books.first(where: { $0.feedURL.lowercased().contains("librivox") }) ?? books.first,
+               let r = await library.refresh(b) {
+                let chapters = Array(r.episodes.reversed())
+                if chapters.count > 2 {
+                    player.play(chapters[2])
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    player.pause()
+                    showPlayer = true
+                }
             }
         case "settings":
             NotificationCenter.default.post(name: Shot.openSettings, object: nil)

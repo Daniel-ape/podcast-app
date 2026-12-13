@@ -38,6 +38,11 @@
             </intent-filter>
         </service>
 
+        <!-- Chromecast -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.danielape.wave.CastOptionsProvider" />
+
         <!-- Android Auto: appen visas i bilen som en ljudapp -->
         <meta-data
             android:name="com.google.android.gms.car.application"

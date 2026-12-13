@@ -18,6 +18,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.LibraryResult
@@ -99,31 +101,17 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
-        // Knapparna "föregående/nästa" på låsskärmen hoppar bakåt/framåt i avsnittet
-        val player = object : ForwardingPlayer(exo) {
-            private val extra = Player.Commands.Builder()
-                .add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM).add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                .build()
+        this.exo = exo
+        val player = SkipPlayer(exo)
 
-            override fun getAvailableCommands(): Player.Commands =
-                super.getAvailableCommands().buildUpon().addAll(extra).build()
-
-            override fun isCommandAvailable(command: Int): Boolean =
-                extra.contains(command) || super.isCommandAvailable(command)
-
-            private fun jump(seconds: Int) {
-                val target = (currentPosition + seconds * 1000L).coerceAtLeast(0L)
-                val d = duration
-                seekTo(if (d != C.TIME_UNSET && d > 0) target.coerceAtMost(d) else target)
-            }
-
-            override fun seekToNext() = jump(WaveApp.prefs.skipForward)
-            override fun seekToPrevious() = jump(-WaveApp.prefs.skipBack)
-            override fun seekToNextMediaItem() = jump(WaveApp.prefs.skipForward)
-            override fun seekToPreviousMediaItem() = jump(-WaveApp.prefs.skipBack)
-            override fun seekForward() = jump(WaveApp.prefs.skipForward)
-            override fun seekBack() = jump(-WaveApp.prefs.skipBack)
+        // Chromecast: när en Cast-enhet ansluts flyttas avsnittet dit, och tillbaka när den kopplas från
+        Cast.context(this)?.let { ctx ->
+            val cp = CastPlayer(ctx)
+            cp.setSessionAvailabilityListener(object : SessionAvailabilityListener {
+                override fun onCastSessionAvailable() = switchTo(cp, toCast = true)
+                override fun onCastSessionUnavailable() = switchTo(exo, toCast = false)
+            })
+            castPlayer = cp
         }
 
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
@@ -131,6 +119,31 @@ class PlaybackService : MediaLibraryService() {
             this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         session = MediaLibrarySession.Builder(this, player, CarLibrary()).setSessionActivity(pi).build()
+        castPlayer?.let { if (it.isCastSessionAvailable) switchTo(it, toCast = true) }
+    }
+
+    private var exo: ExoPlayer? = null
+    private var castPlayer: CastPlayer? = null
+
+    /** Byter spelare (telefon ↔ Chromecast) och tar med avsnittet och var man var */
+    private fun switchTo(target: Player, toCast: Boolean) {
+        val s = session ?: return
+        val from = (s.player as? SkipPlayer)?.wrappedPlayer ?: return
+        if (from === target) return
+        val e = WaveApp.player.current
+        val pos = from.currentPosition.takeIf { from.mediaItemCount > 0 && it > 0 } ?: (WaveApp.player.position * 1000).toLong()
+        val wasPlaying = from.playWhenReady || toCast
+        val device = if (toCast) Cast.context(this)?.sessionManager?.currentCastSession?.castDevice?.friendlyName else null
+        WaveApp.player.setCasting(toCast, device)
+        from.stop()
+        if (e != null) {
+            val item = if (toCast) WaveApp.player.castItemFor(e) else WaveApp.player.mediaItemFor(e)
+            target.setMediaItem(item, pos.coerceAtLeast(0L))
+            target.setPlaybackSpeed(WaveApp.prefs.rate)
+            target.prepare()
+            target.playWhenReady = toCast && wasPlaying
+        }
+        s.player = SkipPlayer(target)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -239,13 +252,42 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        session?.run {
-            player.release()
-            release()
-        }
+        castPlayer?.setSessionAvailabilityListener(null)
+        castPlayer?.release()
+        castPlayer = null
+        exo?.release()
+        exo = null
+        session?.release()
         session = null
         super.onDestroy()
     }
+}
+
+/** Knapparna "föregående/nästa" på låsskärmen hoppar bakåt/framåt i avsnittet */
+class SkipPlayer(p: Player) : ForwardingPlayer(p) {
+    private val extra = Player.Commands.Builder()
+        .add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_PREVIOUS)
+        .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM).add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+        .build()
+
+    override fun getAvailableCommands(): Player.Commands =
+        super.getAvailableCommands().buildUpon().addAll(extra).build()
+
+    override fun isCommandAvailable(command: Int): Boolean =
+        extra.contains(command) || super.isCommandAvailable(command)
+
+    private fun jump(seconds: Int) {
+        val target = (currentPosition + seconds * 1000L).coerceAtLeast(0L)
+        val d = duration
+        seekTo(if (d != C.TIME_UNSET && d > 0) target.coerceAtMost(d) else target)
+    }
+
+    override fun seekToNext() = jump(WaveApp.prefs.skipForward)
+    override fun seekToPrevious() = jump(-WaveApp.prefs.skipBack)
+    override fun seekToNextMediaItem() = jump(WaveApp.prefs.skipForward)
+    override fun seekToPreviousMediaItem() = jump(-WaveApp.prefs.skipBack)
+    override fun seekForward() = jump(WaveApp.prefs.skipForward)
+    override fun seekBack() = jump(-WaveApp.prefs.skipBack)
 }
 
 /** Det appen pratar med för att spela. Håller koll på läget så UI:t kan visa det. */
@@ -270,6 +312,28 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
     var sleepAtEpisodeEnd by mutableStateOf(false)
         private set
     var isScrubbing = false
+    /** Spelar via Chromecast just nu, och enhetens namn */
+    var isCasting by mutableStateOf(false)
+        private set
+    var castDevice by mutableStateOf<String?>(null)
+        private set
+
+    fun setCasting(on: Boolean, device: String?) {
+        isCasting = on
+        castDevice = if (on) device else null
+    }
+
+    /** Samma avsnitt för Chromecast: alltid adressen på nätet (tv:n når inte filer i telefonen) */
+    fun castItemFor(e: Episode): MediaItem {
+        val meta = MediaMetadata.Builder()
+            .setTitle(e.title)
+            .setArtist(e.podcastTitle)
+            .setAlbumTitle(e.podcastTitle)
+            .setArtworkUri(e.artworkUrl?.let { Uri.parse(it) })
+            .build()
+        return MediaItem.Builder().setMediaId(e.id).setUri(e.audioUrl).setMimeType(Cast.mimeType(e.audioUrl))
+            .setMediaMetadata(meta).build()
+    }
 
     private var lastSaved = 0L
     private var lastTick = 0L
@@ -461,14 +525,7 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
         library.addToHistory(e)
         prefs.putString("current", e.toJson().toString())
 
-        val uri = library.localUri(e) ?: e.audioUrl
-        val meta = MediaMetadata.Builder()
-            .setTitle(e.title)
-            .setArtist(e.podcastTitle)
-            .setAlbumTitle(e.podcastTitle)
-            .setArtworkUri(e.artworkUrl?.let { Uri.parse(it) })
-            .build()
-        val item = MediaItem.Builder().setMediaId(e.id).setUri(uri).setMediaMetadata(meta).build()
+        val item = if (isCasting) castItemFor(e) else mediaItemFor(e)
 
         withController { c ->
             c.setMediaItem(item, (start * 1000).toLong())

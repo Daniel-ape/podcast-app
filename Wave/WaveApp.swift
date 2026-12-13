@@ -18,6 +18,7 @@ struct WaveApp: App {
             UserDefaults.standard.set(Shot.onboardingPage == nil, forKey: "onboarded")
             if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
         }
+        CastManager.setup()
         let lib = Library()
         NewEpisodes.library = lib
         _library = StateObject(wrappedValue: lib)

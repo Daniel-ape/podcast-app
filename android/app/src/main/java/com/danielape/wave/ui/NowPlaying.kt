@@ -1,6 +1,30 @@
 package com.danielape.wave.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.danielape.wave.Episode
+import com.danielape.wave.shortEpisodeTitle
+import com.danielape.wave.shortDuration
+import com.danielape.wave.episodeLabel
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -69,13 +93,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.danielape.wave.WaveApp
 import com.danielape.wave.clock
+import coil.imageLoader
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private fun rateText(r: Float) = (if (r % 1f == 0f) r.toInt().toString() else r.toString()).replace('.', ',') + "×"
 
 /** Spelaren i helskärm, likadan som på iPhone. Dra nedåt för att stänga. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NowPlayingScreen() {
     val player = WaveApp.player
@@ -89,6 +114,24 @@ fun NowPlayingScreen() {
     var showSpeed by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var showChapters by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
+    var showCast by remember { mutableStateOf(false) }
+
+    // Kapitel för ljudböcker: hämta flödet om det inte redan finns
+    val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed } ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
+    LaunchedEffect(e.podcastFeed) {
+        if (lib.episodesByFeed[e.podcastFeed] == null && pod != null) lib.refresh(pod)
+    }
+    val chapters = if (pod?.isAudiobook == true) lib.episodesByFeed[e.podcastFeed]?.reversed() ?: emptyList() else emptyList()
+    val chapterIndex = chapters.indexOfFirst { it.id == e.id }
+    val next: Pair<Episode, String>? = lib.queue.firstOrNull()?.let { it to "Härnäst i kön" }
+        ?: chapters.getOrNull(chapterIndex + 1)?.takeIf { chapterIndex >= 0 }?.let { it to "Nästa kapitel" }
+
+    // Omslagets färg tonar bakgrunden
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(e.artworkUrl) { tint = artTint(context, e.artworkUrl) }
+    val bgTint by animateColorAsState(tint ?: W.navy, label = "tint")
     var dragY by remember { mutableFloatStateOf(0f) }
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -118,20 +161,32 @@ fun NowPlayingScreen() {
                 }
             },
     ) {
-        BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.55f)
+        BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.4f)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.8f)))))
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             // Översta raden
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SmallCircleIcon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", size = 44, background = Color.White.copy(alpha = 0.12f)) { Nav.nowPlaying = false }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("SPELAS FRÅN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.7f))
+                    if (player.isCasting) {
+                        Text(player.castDevice ?: "Chromecast", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.accent, maxLines = 1)
+                    } else {
+                        Text("SPELAS FRÅN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.7f))
+                    }
                     Text(e.podcastTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable {
                             val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed }
                                 ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
                             if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) }
                         })
+                }
+                if (castAvailable(context)) {
+                    SmallCircleIcon(if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast, "Chromecast",
+                        tint = if (player.isCasting) W.accent else Color.White, size = 44,
+                        background = if (player.isCasting) W.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f)) { showCast = true }
+                    Spacer(Modifier.width(8.dp))
                 }
                 Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                     EpisodeMenu(e, color = Color.White)
@@ -140,11 +195,11 @@ fun NowPlayingScreen() {
 
             // Omslaget fyller ytan ovanför kontrollerna
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val side = minOf(maxWidth - 52.dp, maxHeight - 20.dp, 360.dp)
+                val side = minOf(maxWidth - 52.dp, maxHeight - 16.dp, 360.dp)
                 Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) { Artwork(e.artworkUrl, side, 14.dp) }
             }
 
-            Column(Modifier.padding(horizontal = 26.dp).padding(bottom = 14.dp)) {
+            Column(Modifier.padding(horizontal = 26.dp).padding(bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val saved = lib.isSaved(e)
                     val heart by animateFloatAsState(if (saved) 1.15f else 1f, label = "heart")
@@ -153,13 +208,23 @@ fun NowPlayingScreen() {
                             tint = if (saved) W.accent else Color.White, modifier = Modifier.scale(heart))
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(e.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center, lineHeight = 24.sp)
+                        androidx.compose.material3.Text(e.title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2500, velocity = 28.dp))
                         Text(e.podcastTitle, fontSize = 15.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(48.dp))
                 }
-                Spacer(Modifier.height(14.dp))
+                // Kapitel för ljudböcker, annars info om avsnittet
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
+                    if (chapterIndex >= 0) {
+                        Chip(Icons.AutoMirrored.Rounded.List, tr("Kapitel ${chapterIndex + 1} av ${chapters.size}")) { showChapters = true }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    if (!e.summary.isNullOrBlank() || chapters.isEmpty()) {
+                        Chip(Icons.Rounded.Info, tr("Om avsnittet")) { showInfo = true }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Scrubber(
                     value = minOf(shown, total), total = total,
                     onChanged = { v -> player.isScrubbing = true; scrub = v.toFloat() },
@@ -167,9 +232,11 @@ fun NowPlayingScreen() {
                 )
                 Row(Modifier.fillMaxWidth()) {
                     Text(clock(shown), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
-                    Text("-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    if (dur > 0) Text("${(minOf(shown, total) / total * 100).roundToInt()} %", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f))
+                    Text("-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     SkipButton(prefs.skipBack, back = true) { player.skip(-prefs.skipBack) }
                     Box(
                         Modifier.size(76.dp).clip(CircleShape).background(Color.White).pressable(haptic = true) { player.toggle() },
@@ -182,17 +249,37 @@ fun NowPlayingScreen() {
                 }
             }
 
+            // Nästa avsnitt i kön eller nästa kapitel
+            if (next != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 10.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f))
+                        .pressable { if (lib.queue.firstOrNull()?.id == next.first.id) showQueue = true else player.play(next.first) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(next.first.artworkUrl, 34.dp, 6.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(next.second, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.accent)
+                        androidx.compose.material3.Text(next.first.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.5f))
+                }
+            }
+
             // Nedersta raden
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                BottomItem("Hastighet", onClick = { showSpeed = true }) {
-                    Text(rateText(prefs.rate), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                val fast = kotlin.math.abs(prefs.rate - 1f) > 0.01f
+                BottomItem("Hastighet", active = fast, onClick = { showSpeed = true }) {
+                    Text(rateText(prefs.rate), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = if (fast) W.accent else Color.White)
                 }
                 val sleepActive = player.sleepEnd != null || player.sleepAtEpisodeEnd
                 BottomItem("Sovtimer", active = sleepActive, onClick = { showSleep = true }) {
                     val end = player.sleepEnd
                     when {
                         player.sleepAtEpisodeEnd -> Text("Slut", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = W.accent)
-                        end != null -> Text("${maxOf(1L, (end - now + 59_999) / 60_000)}m", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = W.accent)
+                        end != null -> Text(clock(maxOf(0L, end - now) / 1000.0), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = W.accent, maxLines = 1)
                         else -> Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
@@ -212,22 +299,21 @@ fun NowPlayingScreen() {
     }
 
     if (showSpeed) {
-        val rates = listOf(1f, 1.2f, 1.5f, 1.75f, 2f, 0.8f)
-        OptionDialog("Hastighet", rates.map(::rateText), rates.indexOf(prefs.rate),
-            onPick = { player.setRate(rates[it]); showSpeed = false }, onDismiss = { showSpeed = false })
+        ModalBottomSheet(onDismissRequest = { showSpeed = false }, containerColor = W.card) { SpeedSheet() }
     }
     if (showSleep) {
-        val mins = listOf(15, 30, 60)
-        val labels = listOf("Av") + mins.map { "$it min" } + "När avsnittet tar slut"
-        val sel = when { player.sleepAtEpisodeEnd -> labels.size - 1; player.sleepEnd == null -> 0; else -> -1 }
-        OptionDialog("Sovtimer", labels, sel, onPick = { i ->
-            when (i) {
-                0 -> player.setSleep(null)
-                labels.size - 1 -> player.setSleepAtEpisodeEnd()
-                else -> player.setSleep(mins[i - 1])
-            }
-            showSleep = false
-        }, onDismiss = { showSleep = false })
+        ModalBottomSheet(onDismissRequest = { showSleep = false }, containerColor = W.card) { SleepSheet(now) { showSleep = false } }
+    }
+    if (showChapters) {
+        ModalBottomSheet(onDismissRequest = { showChapters = false }, containerColor = W.card) {
+            ChapterSheet(chapters, e.id) { showChapters = false }
+        }
+    }
+    if (showInfo) {
+        ModalBottomSheet(onDismissRequest = { showInfo = false }, containerColor = W.card) { EpisodeInfoSheet(e) }
+    }
+    if (showCast) {
+        ModalBottomSheet(onDismissRequest = { showCast = false }, containerColor = W.card) { CastSheet { showCast = false } }
     }
     if (showQueue) {
         ModalBottomSheet(onDismissRequest = { showQueue = false }, containerColor = W.card) {
@@ -281,10 +367,10 @@ private fun Scrubber(value: Double, total: Double, onChanged: (Double) -> Unit, 
 
 @Composable
 private fun SkipButton(seconds: Int, back: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(56.dp).clip(CircleShape).pressable(haptic = true, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(70.dp).clip(CircleShape).pressable(haptic = true, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Replay, if (back) "Bakåt $seconds sekunder" else "Framåt $seconds sekunder", tint = Color.White,
-            modifier = Modifier.size(40.dp).graphicsLayer { if (!back) scaleX = -1f })
-        Text("$seconds", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp))
+            modifier = Modifier.size(50.dp).graphicsLayer { if (!back) scaleX = -1f })
+        Text("$seconds", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -322,4 +408,238 @@ fun OptionDialog(title: String, options: List<String>, selected: Int, onPick: (I
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Stäng", color = W.accent) } },
     )
+}
+
+/** Omslagets medelfärg, lite mättad, så bakgrunden får poddens egen ton */
+private suspend fun artTint(context: android.content.Context, url: String?): Color? {
+    if (url.isNullOrBlank()) return null
+    val req = coil.request.ImageRequest.Builder(context).data(smallArtworkUrl(url, 160)).size(64).allowHardware(false).build()
+    val result = context.imageLoader.execute(req) as? coil.request.SuccessResult ?: return null
+    val bmp = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return null
+    val px = android.graphics.Bitmap.createScaledBitmap(bmp, 1, 1, true).getPixel(0, 0)
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(px, hsv)
+    val s = if (hsv[1] < 0.08f) hsv[1] else maxOf(hsv[1] * 1.35f, 0.4f).coerceAtMost(0.85f)
+    val v = hsv[2].coerceIn(0.38f, 0.62f)
+    return Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], s, v)))
+}
+
+/** Finns Chromecast på telefonen (Google Play-tjänster)? */
+@Composable
+private fun castAvailable(context: android.content.Context): Boolean =
+    remember { com.danielape.wave.Cast.context(context) != null }
+
+/** Liten rundad knapp under titeln (kapitel, om avsnittet) */
+@Composable
+private fun Chip(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).pressable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.width(5.dp))
+        androidx.compose.material3.Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun SheetTitle(text: String) {
+    Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+}
+
+/** Hastighet: reglage och snabbval */
+@Composable
+private fun SpeedSheet() {
+    val player = WaveApp.player
+    val rate = WaveApp.prefs.rate
+    fun set(r: Float) = player.setRate(((r * 20f).roundToInt() / 20f).coerceIn(0.5f, 3f))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        SheetTitle("Hastighet")
+        Text(rateText(rate), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = W.accent, modifier = Modifier.padding(vertical = 10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SmallCircleIcon(Icons.Rounded.Remove, "Långsammare", size = 40, background = Color.White.copy(alpha = 0.1f)) { set(rate - 0.05f) }
+            Slider(
+                value = rate, onValueChange = { set(it) }, valueRange = 0.5f..3f,
+                colors = SliderDefaults.colors(thumbColor = W.accent, activeTrackColor = W.accent, inactiveTrackColor = Color.White.copy(alpha = 0.2f)),
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            )
+            SmallCircleIcon(Icons.Rounded.Add, "Snabbare", size = 40, background = Color.White.copy(alpha = 0.1f)) { set(rate + 0.05f) }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0.8f, 1f, 1.2f, 1.5f, 1.75f, 2f).forEach { r ->
+                val on = kotlin.math.abs(rate - r) < 0.01f
+                Box(
+                    Modifier.weight(1f).clip(CircleShape).background(if (on) W.accent else Color.White.copy(alpha = 0.1f))
+                        .pressable(haptic = true) { player.setRate(r) }.padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(rateText(r), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (on) W.bg else Color.White, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Sovtimer: tydliga val och nedräkning medan den är på */
+@Composable
+private fun SleepSheet(now: Long, onClose: () -> Unit) {
+    val player = WaveApp.player
+    val end = player.sleepEnd
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        SheetTitle("Sovtimer")
+        Column(Modifier.height(84.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            when {
+                end != null -> {
+                    Text(clock(maxOf(0L, end - now) / 1000.0), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = W.accent)
+                    Text("Ljudet stängs av när tiden är slut", fontSize = 13.sp, color = W.secondary)
+                }
+                player.sleepAtEpisodeEnd -> {
+                    Icon(Icons.Rounded.Bedtime, null, tint = W.accent, modifier = Modifier.size(34.dp))
+                    Text("Stannar när avsnittet tar slut", fontSize = 13.sp, color = W.secondary)
+                }
+                else -> {
+                    Icon(Icons.Rounded.Bedtime, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(34.dp))
+                    Text("Välj när ljudet ska stängas av", fontSize = 13.sp, color = W.secondary)
+                }
+            }
+        }
+        val options: List<Pair<String, () -> Unit>> = listOf(5, 10, 15, 30, 45, 60, 90).map { m ->
+            "$m min" to { player.setSleep(m); onClose() }
+        } + ("Avsnittets slut" to { player.setSleepAtEpisodeEnd(); onClose() })
+        options.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { i, (label, action) ->
+                    val on = label == "Avsnittets slut" && player.sleepAtEpisodeEnd
+                    Box(
+                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (on) W.accent else Color.White.copy(alpha = 0.1f))
+                            .pressable(haptic = true, onClick = action).padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (on) W.bg else Color.White,
+                            textAlign = TextAlign.Center, maxLines = 2, lineHeight = 15.sp)
+                    }
+                }
+            }
+        }
+        if (end != null || player.sleepAtEpisodeEnd) {
+            Box(
+                Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape).background(Color(0x33FF453A))
+                    .pressable { player.setSleep(null) }.padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Stäng av sovtimern", fontWeight = FontWeight.Bold, color = Color(0xFFFF453A)) }
+        }
+    }
+}
+
+/** Ljudbokens kapitel: tryck för att hoppa till ett kapitel */
+@Composable
+private fun ChapterSheet(chapters: List<Episode>, current: String, onClose: () -> Unit) {
+    val player = WaveApp.player
+    val lib = WaveApp.library
+    val start = maxOf(0, chapters.indexOfFirst { it.id == current } - 3)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = start)
+    SheetTitle("Kapitel")
+    LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp), state = state) {
+        itemsIndexed(chapters, key = { _, ch -> ch.id }) { i, ch ->
+            val on = ch.id == current
+            Row(
+                Modifier.fillMaxWidth().clickable { player.play(ch); onClose() }.padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Text("${i + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    color = if (on) W.accent else W.secondary, textAlign = TextAlign.End, modifier = Modifier.width(30.dp))
+                Spacer(Modifier.width(12.dp))
+                androidx.compose.material3.Text(shortEpisodeTitle(ch.title, ch.podcastTitle), fontSize = 15.sp, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    color = if (on) W.accent else if (lib.isPlayed(ch)) W.secondary else Color.White, modifier = Modifier.weight(1f))
+                when {
+                    on -> Icon(Icons.Rounded.GraphicEq, null, tint = W.accent, modifier = Modifier.size(20.dp))
+                    lib.isPlayed(ch) -> Icon(Icons.Rounded.Check, null, tint = W.secondary, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Avsnittets beskrivning direkt i spelaren */
+@Composable
+private fun EpisodeInfoSheet(e: Episode) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+        androidx.compose.material3.Text(e.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 25.sp)
+        Spacer(Modifier.height(6.dp))
+        val meta = listOfNotNull(e.pubDate?.let { episodeLabel(it) }, e.duration?.takeIf { it > 0 }?.let { shortDuration(it) })
+            .filter { it.isNotBlank() }.joinToString(" · ")
+        if (meta.isNotEmpty()) Text(meta, fontSize = 13.sp, color = W.secondary)
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.Text(e.summary?.takeIf { it.isNotBlank() } ?: tr("Ingen beskrivning."),
+            fontSize = 16.sp, lineHeight = 23.sp, color = Color(0xFFDDDDDD))
+    }
+}
+
+/** Chromecast: visar enheterna på samma wifi. Tryck på en för att spela där. */
+@Composable
+private fun CastSheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val cast = remember { com.danielape.wave.Cast.context(context) }
+    val router = remember { androidx.mediarouter.media.MediaRouter.getInstance(context) }
+    val selector = remember { cast?.mergedSelector ?: androidx.mediarouter.media.MediaRouteSelector.EMPTY }
+    var routes by remember { mutableStateOf(listOf<androidx.mediarouter.media.MediaRouter.RouteInfo>()) }
+    var selectedId by remember { mutableStateOf(router.selectedRoute.id) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        fun update() {
+            routes = router.routes.filter { !it.isDefault && it.isEnabled && it.matchesSelector(selector) }
+            selectedId = router.selectedRoute.id
+        }
+        val cb = object : androidx.mediarouter.media.MediaRouter.Callback() {
+            override fun onRouteAdded(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteRemoved(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteChanged(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteSelected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = update()
+            override fun onRouteUnselected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = update()
+        }
+        router.addCallback(selector, cb, androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+        update()
+        onDispose { router.removeCallback(cb) }
+    }
+    val player = WaveApp.player
+    Column(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
+        SheetTitle("Spela på")
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().clickable {
+                if (player.isCasting) cast?.sessionManager?.endCurrentSession(true)
+                onClose()
+            }.padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.GraphicEq, null, tint = if (!player.isCasting) W.accent else Color.White, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(14.dp))
+            Text("Den här telefonen", fontSize = 16.sp, fontWeight = if (!player.isCasting) FontWeight.Bold else FontWeight.Normal,
+                color = if (!player.isCasting) W.accent else Color.White, modifier = Modifier.weight(1f))
+            if (!player.isCasting) Icon(Icons.Rounded.Check, null, tint = W.accent)
+        }
+        routes.forEach { route ->
+            val on = route.id == selectedId && player.isCasting
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    if (!on) route.select()
+                    onClose()
+                }.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (on) Icons.Rounded.CastConnected else Icons.Rounded.Cast, null, tint = if (on) W.accent else Color.White, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(14.dp))
+                androidx.compose.material3.Text(route.name, fontSize = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    color = if (on) W.accent else Color.White, modifier = Modifier.weight(1f))
+                if (on) Icon(Icons.Rounded.Check, null, tint = W.accent)
+            }
+        }
+        if (routes.isEmpty()) {
+            Text("Letar efter Chromecast-enheter på ditt wifi …", fontSize = 13.sp, color = W.secondary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+        }
+    }
 }

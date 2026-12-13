@@ -3,11 +3,18 @@ options:
   bundleIdPrefix: com.danielape
   deploymentTarget:
     iOS: "18.0"
+packages:
+  GoogleCast:
+    url: https://github.com/googlecast/google-cast-ios-sdk
+    from: 4.8.6
 targets:
   Wave:
     type: application
     platform: iOS
     sources: [Wave]
+    dependencies:
+      - package: GoogleCast
+        product: GoogleCastDynamic
     info:
       path: Wave/Info.plist
       properties:
@@ -21,6 +28,8 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [com.danielape.wave.refresh]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Athena letar efter Chromecast-enheter på ditt nätverk så att du kan lyssna via tv:n eller högtalaren.
+        NSBonjourServices: [_googlecast._tcp, _CC1AD845._googlecast._tcp]
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     settings:
