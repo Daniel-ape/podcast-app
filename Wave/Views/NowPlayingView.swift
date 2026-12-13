@@ -1,4 +1,5 @@
 import SwiftUI
+import MediaPlayer
 
 struct NowPlayingView: View {
     @AppStorage("skipBack") private var skipBack = 15
@@ -78,20 +79,20 @@ struct NowPlayingView: View {
         let shownTime = player.isScrubbing ? scrub : clock.time
 
         GeometryReader { geo in
-            let artSize = min(geo.size.width - 52, geo.size.height * (geo.size.height < 700 ? 0.32 : 0.40), 360)
+            let artSize = min(geo.size.width - 40, geo.size.height * (geo.size.height < 700 ? 0.34 : 0.42), 400)
 
             VStack(spacing: 0) {
-                // Översta raden
+                // Översta raden: stäng, var det spelas från, Chromecast
                 HStack {
                     Button { dismiss() } label: {
                         Image(systemName: "chevron.down")
-                            .font(.title3.weight(.semibold))
+                            .font(.title2.weight(.semibold))
                             .frame(width: 44, height: 44)
-                            .glassCircle()
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Stäng spelaren")
                     Spacer()
-                    VStack(spacing: 1) {
+                    VStack(spacing: 2) {
                         if let device = cast.deviceName {
                             Label(device, systemImage: "tv.and.mediabox")
                                 .font(.caption2.weight(.bold))
@@ -100,61 +101,57 @@ struct NowPlayingView: View {
                         } else {
                             Text("SPELAS FRÅN")
                                 .font(.caption2.weight(.bold))
-                                .tracking(1)
-                                .foregroundStyle(.white.opacity(0.7))
+                                .tracking(1.5)
+                                .foregroundStyle(.white.opacity(0.55))
                         }
                         Text(e.podcastTitle)
-                            .font(.footnote.weight(.semibold))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.9))
                             .lineLimit(1)
                     }
                     Spacer()
                     CastButton()
                         .frame(width: 24, height: 24)
                         .frame(width: 44, height: 44)
-                        .glassCircle(active: cast.isConnected)
                         .accessibilityLabel("Chromecast")
-                    EpisodeMenu(episode: e, color: .white)
-                        .frame(width: 44, height: 44)
-                        .glassCircle()
                 }
-                .padding(.horizontal, 10)
-                .padding(.top, 8)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
 
-                // Omslaget fyller ytan ovanför kontrollerna
-                Spacer(minLength: 10)
-                Artwork(url: e.artworkURL, size: artSize, radius: 14)
-                    .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 18)
-                    .scaleEffect(player.isPlaying ? 1 : 0.88)
+                // Stort omslag
+                Spacer(minLength: 8)
+                Artwork(url: e.artworkURL, size: artSize, radius: 12)
+                    .shadow(color: .black.opacity(0.45), radius: 28, x: 0, y: 16)
+                    .scaleEffect(player.isPlaying ? 1 : 0.9)
                     .animation(.spring(response: 0.45, dampingFraction: 0.72), value: player.isPlaying)
-                Spacer(minLength: 10)
+                Spacer(minLength: 8)
 
-                // Titel, tidslinje och knappar nere vid bottenraden
-                VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: 8) {
-                    Button {
-                        library.toggleSaved(e)
-                    } label: {
-                        Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
-                            .contentTransition(.symbolEffect(.replace))
-                            .symbolEffect(.bounce, value: library.isSaved(e))
-                            .font(.title3)
-                            .foregroundStyle(library.isSaved(e) ? Theme.accent : Color.white)
+                VStack(alignment: .leading, spacing: 0) {
+                    // Titel och podd till vänster, spara och meny till höger
+                    HStack(alignment: .center, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            MarqueeText(text: e.title, font: .title2.weight(.bold), alignment: .leading)
+                            Text(e.podcastTitle)
+                                .font(.title3)
+                                .foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Button {
+                            library.toggleSaved(e)
+                        } label: {
+                            Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
+                                .contentTransition(.symbolEffect(.replace))
+                                .symbolEffect(.bounce, value: library.isSaved(e))
+                                .font(.title2)
+                                .foregroundStyle(library.isSaved(e) ? Theme.accent : Color.white.opacity(0.85))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(PressableStyle())
+                        .sensoryFeedback(.success, trigger: library.isSaved(e))
+                        .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
+                        EpisodeMenu(episode: e, color: .white.opacity(0.85))
                             .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .sensoryFeedback(.success, trigger: library.isSaved(e))
-                    .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
-                    VStack(spacing: 4) {
-                        MarqueeText(text: e.title, font: .title2.weight(.heavy))
-                        Text(e.podcastTitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.7))
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    AirPlayButton()
-                        .frame(width: 44, height: 44)
-                        .accessibilityLabel("AirPlay")
                     }
 
                     // Kapitel för ljudböcker, annars info om avsnittet
@@ -172,9 +169,10 @@ struct NowPlayingView: View {
                         }
                     }
                     .buttonStyle(PressableStyle())
-                    .padding(.top, 10)
+                    .padding(.top, 8)
 
-                    VStack(spacing: 4) {
+                    // Rak tidslinje
+                    VStack(spacing: 2) {
                         Scrubber(
                             value: min(shownTime, total),
                             total: total,
@@ -191,49 +189,56 @@ struct NowPlayingView: View {
                         HStack {
                             Text(shownTime.clock)
                             Spacer()
-                            if player.duration > 0 {
-                                Text("\(Int((min(shownTime, total) / total * 100).rounded())) %")
-                                    .foregroundStyle(.white.opacity(0.5))
-                            }
-                            Spacer()
                             Text("-" + max(0, player.duration - shownTime).clock)
                         }
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(.white.opacity(0.6))
                     }
                     .padding(.top, 14)
 
-                    HStack(spacing: 30) {
+                    // Bakåt, spela, framåt – utan ringar
+                    HStack {
+                        Spacer()
                         Button { player.skip(-Double(skipBack)); backTaps += 1 } label: {
-                            Image(systemName: "gobackward.\(skipBack)").font(.system(size: 36, weight: .medium))
+                            Image(systemName: "gobackward.\(skipBack)").font(.system(size: 34, weight: .semibold))
                                 .symbolEffect(.bounce, value: backTaps)
                                 .frame(width: 70, height: 70)
-                                .contentShape(Circle())
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Bakåt \(skipBack) sekunder")
+                        Spacer()
                         Button { player.toggle() } label: {
                             Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                                 .contentTransition(.symbolEffect(.replace))
-                                .font(.system(size: 32, weight: .bold))
-                                .foregroundStyle(Theme.bg)
-                                .frame(width: 76, height: 76)
-                                .background(Color.white, in: Circle())
+                                .font(.system(size: 52, weight: .bold))
+                                .frame(width: 80, height: 80)
+                                .contentShape(Rectangle())
                         }
                         .sensoryFeedback(.impact(weight: .medium), trigger: player.isPlaying)
                         .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+                        Spacer()
                         Button { player.skip(Double(skipForward)); fwdTaps += 1 } label: {
-                            Image(systemName: "goforward.\(skipForward)").font(.system(size: 36, weight: .medium))
+                            Image(systemName: "goforward.\(skipForward)").font(.system(size: 34, weight: .semibold))
                                 .symbolEffect(.bounce, value: fwdTaps)
                                 .frame(width: 70, height: 70)
-                                .contentShape(Circle())
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Framåt \(skipForward) sekunder")
+                        Spacer()
                     }
                     .buttonStyle(PressableStyle())
-                    .padding(.top, 16)
+                    .padding(.top, 10)
+
+                    // Volym
+                    HStack(spacing: 12) {
+                        Image(systemName: "speaker.fill").font(.caption)
+                        VolumeSlider().frame(height: 30)
+                        Image(systemName: "speaker.wave.3.fill").font(.caption)
+                    }
+                    .foregroundStyle(.white.opacity(0.6))
+                    .padding(.top, 10)
                 }
-                .padding(.horizontal, 26)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 28)
 
                 // Nästa avsnitt i kön eller nästa kapitel
                 if let next = nextUp(e) {
@@ -241,7 +246,7 @@ struct NowPlayingView: View {
                         if library.queue.first?.id == next.episode.id { onOpenQueue() } else { player.play(next.episode) }
                     } label: {
                         HStack(spacing: 10) {
-                            Artwork(url: next.episode.artworkURL, size: 34, radius: 6)
+                            Artwork(url: next.episode.artworkURL, size: 30, radius: 6)
                             VStack(alignment: .leading, spacing: 1) {
                                 Tx(next.label)
                                     .font(.caption2.weight(.bold))
@@ -256,56 +261,68 @@ struct NowPlayingView: View {
                                 .foregroundStyle(.white.opacity(0.5))
                         }
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .padding(.vertical, 6)
                         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(PressableStyle())
-                    .padding(.horizontal, 22)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
                 }
 
-                // Nedersta raden: hastighet, sovtimer, kö
+                // Nedersta raden: bara ikoner
                 HStack {
                     Button { showSpeed = true } label: {
-                        BottomItem(title: "Hastighet", active: abs(player.rate - 1) > 0.01) {
-                            Text(rateText(Double(player.rate))).font(.title3.weight(.heavy))
-                                .minimumScaleFactor(0.7)
-                        }
+                        Text(rateText(Double(player.rate)))
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : Color.white.opacity(0.85))
+                            .frame(width: 56, height: 44)
                     }
-                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Hastighet")
                     Spacer()
                     Button { showSleep = true } label: {
-                        BottomItem(title: "Sovtimer", active: sleepActive) {
+                        Group {
                             if player.sleepAtEpisodeEnd {
-                                Tx("Slut").font(.subheadline.weight(.heavy))
+                                Image(systemName: "moon.zzz.fill").font(.title2)
                             } else if let end = player.sleepEnd {
                                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                                     Text(max(0, end.timeIntervalSince(ctx.date)).clock)
-                                        .font(.subheadline.weight(.heavy).monospacedDigit())
-                                        .minimumScaleFactor(0.6)
+                                        .font(.subheadline.weight(.bold).monospacedDigit())
                                 }
                             } else {
                                 Image(systemName: "moon.zzz").font(.title2)
                             }
                         }
+                        .foregroundStyle(sleepActive ? Theme.accent : Color.white.opacity(0.85))
+                        .frame(width: 56, height: 44)
                     }
-                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Sovtimer")
                     Spacer()
-                    Button {
-                        onOpenQueue()
-                    } label: {
-                        BottomItem(title: "Kö") {
-                            if library.queue.isEmpty {
-                                Image(systemName: "list.bullet").font(.title2)
-                            } else {
-                                Text("\(library.queue.count)").font(.title3.weight(.heavy))
+                    AirPlayButton()
+                        .frame(width: 56, height: 44)
+                        .accessibilityLabel("AirPlay")
+                    Spacer()
+                    Button { onOpenQueue() } label: {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: "list.bullet").font(.title2.weight(.medium))
+                            if !library.queue.isEmpty {
+                                Text("\(library.queue.count)")
+                                    .font(.caption2.weight(.heavy))
+                                    .foregroundStyle(Theme.onAccent)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Theme.accent, in: Capsule())
+                                    .offset(x: 12, y: -8)
                             }
                         }
+                        .foregroundStyle(Color.white.opacity(0.85))
+                        .frame(width: 56, height: 44)
                     }
-                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Kö")
                 }
-                .padding(.horizontal, 40)
-                .padding(.bottom, 8)
+                .buttonStyle(PressableStyle())
+                .padding(.horizontal, 34)
+                .padding(.top, 6)
+                .padding(.bottom, 6)
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -313,12 +330,12 @@ struct NowPlayingView: View {
         .background {
             ZStack {
                 Color(red: 0.06, green: 0.06, blue: 0.09)
-                BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.3)
-                    .opacity(0.75)
+                BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.2)
+                    .opacity(0.8)
                 // Omslagets egen färg uppifrån, mörkare nedåt så knapparna syns
-                LinearGradient(colors: [(player.artTint ?? Theme.navy).opacity(0.85),
+                LinearGradient(colors: [(player.artTint ?? Theme.navy).opacity(0.8),
                                         (player.artTint ?? Theme.navy).opacity(0.45),
-                                        Color.black.opacity(0.8)],
+                                        Color.black.opacity(0.85)],
                                startPoint: .top, endPoint: .bottom)
             }
             .animation(.easeInOut(duration: 0.6), value: player.artTint)
@@ -357,6 +374,7 @@ private struct Chip: View {
 struct MarqueeText: View {
     let text: String
     var font: Font = .title3.weight(.heavy)
+    var alignment: Alignment = .center
     @State private var textWidth: CGFloat = 0
     @State private var go = false
     private let gap: CGFloat = 48
@@ -375,7 +393,7 @@ struct MarqueeText: View {
                     .offset(x: over && go ? -(textWidth + gap) : 0)
                     .animation(over && go ? Animation.linear(duration: Double(textWidth + gap) / 28).delay(2.5).repeatForever(autoreverses: false) : nil,
                                value: go)
-                    .frame(width: g.size.width, alignment: over ? .leading : .center)
+                    .frame(width: g.size.width, alignment: over ? .leading : alignment)
                     .mask {
                         if over {
                             LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04),
@@ -610,26 +628,6 @@ private struct EpisodeInfoSheet: View {
     }
 }
 
-private struct BottomItem<Value: View>: View {
-    let title: String
-    var active = false
-    @ViewBuilder var value: () -> Value
-
-    var body: some View {
-        VStack(spacing: 3) {
-            value()
-                .frame(width: 56, height: 32)
-                .foregroundStyle(active ? Theme.accent : Color.white)
-            Tx(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(active ? Theme.accent : Color.white.opacity(0.75))
-                .lineLimit(1)
-        }
-        .frame(minWidth: 70, minHeight: 54)
-        .contentShape(Rectangle())
-    }
-}
-
 /// Egen tidslinje: dra eller tryck var som helst för att hoppa dit
 private struct Scrubber: View {
     let value: Double
@@ -642,11 +640,17 @@ private struct Scrubber: View {
         GeometryReader { g in
             let w = max(g.size.width, 1)
             let f = total > 0 ? min(1, max(0, value / total)) : 0
+            let h: CGFloat = dragging ? 7 : 4
+            let knob: CGFloat = dragging ? 18 : 12
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.22))
-                    .frame(height: dragging ? 10 : 6)
+                Capsule().fill(Color.white.opacity(0.25))
+                    .frame(height: h)
                 Capsule().fill(Color.white)
-                    .frame(width: max(dragging ? 10 : 6, w * f), height: dragging ? 10 : 6)
+                    .frame(width: max(h, w * f), height: h)
+                Circle().fill(Color.white)
+                    .frame(width: knob, height: knob)
+                    .shadow(color: .black.opacity(0.3), radius: 3)
+                    .offset(x: min(max(0, w * f - knob / 2), w - knob))
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -674,4 +678,25 @@ private struct Scrubber: View {
             }
         }
     }
+}
+
+/// Systemets volymreglage (styr telefonens volym, eller AirPlay-enhetens)
+struct VolumeSlider: UIViewRepresentable {
+    func makeUIView(context: Context) -> MPVolumeView {
+        let v = MPVolumeView(frame: .zero)
+        v.showsRouteButton = false
+        v.tintColor = .white
+        v.setVolumeThumbImage(Self.thumb, for: .normal)
+        return v
+    }
+
+    func updateUIView(_ uiView: MPVolumeView, context: Context) {}
+
+    private static let thumb: UIImage = {
+        let size = CGSize(width: 14, height: 14)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor.white.setFill()
+            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
+        }
+    }()
 }

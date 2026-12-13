@@ -9,6 +9,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.VolumeMute
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
@@ -166,56 +170,49 @@ fun NowPlayingScreen() {
             listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.8f)))))
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Översta raden
-            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallCircleIcon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", size = 44, background = Color.White.copy(alpha = 0.12f)) { Nav.nowPlaying = false }
+            // Översta raden: stäng och var det spelas från
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { Nav.nowPlaying = false }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", tint = Color.White, modifier = Modifier.size(32.dp))
+                }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (player.isCasting) {
                         Text(player.castDevice ?: "Chromecast", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.accent, maxLines = 1)
                     } else {
-                        Text("SPELAS FRÅN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.7f))
+                        Text("SPELAS FRÅN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.55f))
                     }
-                    Text(e.podcastTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(e.podcastTitle, fontSize = 14.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable {
-                            val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed }
-                                ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
                             if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) }
                         })
                 }
-                if (castAvailable(context)) {
-                    SmallCircleIcon(if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast, "Chromecast",
-                        tint = if (player.isCasting) W.accent else Color.White, size = 44,
-                        background = if (player.isCasting) W.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f)) { showCast = true }
-                    Spacer(Modifier.width(8.dp))
-                }
-                Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                    EpisodeMenu(e, color = Color.White)
-                }
+                Spacer(Modifier.width(44.dp))
             }
 
-            // Omslaget fyller ytan ovanför kontrollerna
+            // Stort omslag
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val side = minOf(maxWidth - 52.dp, maxHeight - 16.dp, 360.dp)
-                Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) { Artwork(e.artworkUrl, side, 14.dp) }
+                val side = minOf(maxWidth - 40.dp, maxHeight - 16.dp, 400.dp)
+                Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) { Artwork(e.artworkUrl, side, 12.dp) }
             }
 
-            Column(Modifier.padding(horizontal = 26.dp).padding(bottom = 10.dp)) {
+            Column(Modifier.padding(horizontal = 28.dp)) {
+                // Titel och podd till vänster, spara och meny till höger
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(e.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2500, velocity = 28.dp))
+                        androidx.compose.material3.Text(e.podcastTitle, fontSize = 19.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     val saved = lib.isSaved(e)
                     val heart by animateFloatAsState(if (saved) 1.15f else 1f, label = "heart")
                     IconButton(onClick = { lib.toggleSaved(e) }) {
                         Icon(if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (saved) "Sparad" else "Spara",
-                            tint = if (saved) W.accent else Color.White, modifier = Modifier.scale(heart))
+                            tint = if (saved) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(26.dp).scale(heart))
                     }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        androidx.compose.material3.Text(e.title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2500, velocity = 28.dp))
-                        Text(e.podcastTitle, fontSize = 15.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(48.dp))
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White.copy(alpha = 0.85f)) }
                 }
                 // Kapitel för ljudböcker, annars info om avsnittet
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (chapterIndex >= 0) {
                         Chip(Icons.AutoMirrored.Rounded.List, tr("Kapitel ${chapterIndex + 1} av ${chapters.size}")) { showChapters = true }
                         Spacer(Modifier.width(8.dp))
@@ -224,41 +221,40 @@ fun NowPlayingScreen() {
                         Chip(Icons.Rounded.Info, tr("Om avsnittet")) { showInfo = true }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                // Rak tidslinje
+                Spacer(Modifier.height(10.dp))
                 Scrubber(
                     value = minOf(shown, total), total = total,
                     onChanged = { v -> player.isScrubbing = true; scrub = v.toFloat() },
                     onEnded = { v -> scrub = -1f; player.seek(v); player.isScrubbing = false },
                 )
                 Row(Modifier.fillMaxWidth()) {
-                    Text(clock(shown), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
-                    if (dur > 0) Text("${(minOf(shown, total) / total * 100).roundToInt()} %", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f))
-                    Text("-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                    Text(clock(shown), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
+                    Text("-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                // Bakåt, spela, framåt – utan ringar
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     SkipButton(prefs.skipBack, back = true) { player.skip(-prefs.skipBack) }
-                    Box(
-                        Modifier.size(76.dp).clip(CircleShape).background(Color.White).pressable(haptic = true) { player.toggle() },
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    Box(Modifier.size(80.dp).clip(CircleShape).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
                         Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
-                            tint = W.bg, modifier = Modifier.size(40.dp))
+                            tint = Color.White, modifier = Modifier.size(64.dp))
                     }
                     SkipButton(prefs.skipForward, back = false) { player.skip(prefs.skipForward) }
                 }
+                // Volym
+                VolumeRow()
             }
 
             // Nästa avsnitt i kön eller nästa kapitel
             if (next != null) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 10.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 6.dp)
                         .clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f))
                         .pressable { if (lib.queue.firstOrNull()?.id == next.first.id) showQueue = true else player.play(next.first) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Artwork(next.first.artworkUrl, 34.dp, 6.dp)
+                    Artwork(next.first.artworkUrl, 30.dp, 6.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(next.second, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = W.accent)
@@ -268,24 +264,33 @@ fun NowPlayingScreen() {
                 }
             }
 
-            // Nedersta raden
-            Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            // Nedersta raden: bara ikoner
+            Row(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
                 val fast = kotlin.math.abs(prefs.rate - 1f) > 0.01f
-                BottomItem("Hastighet", active = fast, onClick = { showSpeed = true }) {
-                    Text(rateText(prefs.rate), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = if (fast) W.accent else Color.White)
+                BarIcon("Hastighet", onClick = { showSpeed = true }) {
+                    Text(rateText(prefs.rate), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (fast) W.accent else Color.White.copy(alpha = 0.85f))
                 }
                 val sleepActive = player.sleepEnd != null || player.sleepAtEpisodeEnd
-                BottomItem("Sovtimer", active = sleepActive, onClick = { showSleep = true }) {
+                BarIcon("Sovtimer", onClick = { showSleep = true }) {
                     val end = player.sleepEnd
-                    when {
-                        player.sleepAtEpisodeEnd -> Text("Slut", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = W.accent)
-                        end != null -> Text(clock(maxOf(0L, end - now) / 1000.0), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = W.accent, maxLines = 1)
-                        else -> Icon(Icons.Rounded.Bedtime, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    if (end != null) Text(clock(maxOf(0L, end - now) / 1000.0), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = W.accent, maxLines = 1)
+                    else Icon(Icons.Rounded.Bedtime, null, tint = if (sleepActive) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(26.dp))
+                }
+                if (castAvailable(context)) {
+                    BarIcon("Chromecast", onClick = { showCast = true }) {
+                        Icon(if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast, null,
+                            tint = if (player.isCasting) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(26.dp))
                     }
                 }
-                BottomItem("Kö", onClick = { showQueue = true }) {
-                    if (lib.queue.isEmpty()) Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                    else Text("${lib.queue.size}", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                BarIcon("Kö", onClick = { showQueue = true }) {
+                    Box {
+                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(28.dp))
+                        if (lib.queue.isNotEmpty()) {
+                            androidx.compose.material3.Text("${lib.queue.size}", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = W.onAccent,
+                                modifier = Modifier.offset(x = 16.dp, y = (-6).dp).clip(CircleShape).background(W.accent).padding(horizontal = 5.dp))
+                        }
+                    }
                 }
             }
         }
@@ -333,7 +338,7 @@ fun NowPlayingScreen() {
 private fun Scrubber(value: Double, total: Double, onChanged: (Double) -> Unit, onEnded: (Double) -> Unit) {
     var dragging by remember { mutableStateOf(false) }
     var last by remember { mutableFloatStateOf(0f) }
-    val h by animateDpAsState(if (dragging) 10.dp else 6.dp, label = "bar")
+    val h by animateDpAsState(if (dragging) 7.dp else 4.dp, label = "bar")
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(30.dp)
             .pointerInput(total) {
@@ -353,8 +358,10 @@ private fun Scrubber(value: Double, total: Double, onChanged: (Double) -> Unit, 
         contentAlignment = Alignment.CenterStart,
     ) {
         val f = if (total > 0) (value / total).toFloat().coerceIn(0f, 1f) else 0f
-        Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
+        val knob = if (dragging) 18.dp else 12.dp
+        Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
         Box(Modifier.width(maxOf(h, maxWidth * f)).height(h).clip(CircleShape).background(Color.White))
+        Box(Modifier.offset(x = (maxWidth * f - knob / 2).coerceIn(0.dp, maxWidth - knob)).size(knob).clip(CircleShape).background(Color.White))
     }
 }
 
@@ -367,12 +374,43 @@ private fun SkipButton(seconds: Int, back: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Ikon i nedersta raden, utan ring och text */
 @Composable
-private fun BottomItem(title: String, active: Boolean = false, onClick: () -> Unit, value: @Composable () -> Unit) {
-    Column(Modifier.width(76.dp).pressable(haptic = true, onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.height(32.dp).fillMaxWidth(), contentAlignment = Alignment.Center) { value() }
-        Spacer(Modifier.height(3.dp))
-        Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (active) W.accent else Color.White.copy(alpha = 0.75f), maxLines = 1)
+private fun BarIcon(desc: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(56.dp, 44.dp).clip(RoundedCornerShape(12.dp)).pressable(haptic = true, onClick = onClick)
+            .semantics { contentDescription = tr(desc) },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Telefonens volym */
+@Composable
+private fun VolumeRow() {
+    val context = LocalContext.current
+    val audio = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+    val max = remember { audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var vol by remember { mutableFloatStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max) }
+    LaunchedEffect(Unit) {
+        // Följ med om volymen ändras med knapparna på sidan
+        while (true) {
+            delay(700)
+            vol = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.AutoMirrored.Rounded.VolumeMute, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
+        Slider(
+            value = vol,
+            onValueChange = {
+                vol = it
+                audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (it * max).roundToInt(), 0)
+            },
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White.copy(alpha = 0.8f),
+                inactiveTrackColor = Color.White.copy(alpha = 0.25f)),
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
     }
 }
 
