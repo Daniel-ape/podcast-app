@@ -169,7 +169,7 @@ fun AdminScreen() {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AdminTile(Icons.Rounded.Add, if (books) "Lägg till ljudbok" else "Lägg till podd", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
+                        AdminTile(Icons.Rounded.Add, "Lägg till RSS", Modifier.weight(1f), gold = true) { Nav.push(Route.AdminAdd) }
                         AdminTile(Icons.Rounded.UploadFile, if (importing == null) "Importera OPML" else "Importerar…", Modifier.weight(1f)) {
                             if (importing == null) { importPrivate = false; picker.launch(arrayOf("*/*")) }
                         }

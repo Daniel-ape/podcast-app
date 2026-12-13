@@ -281,12 +281,8 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             }
             item {
                 Group("Admin") {
-                    if (catalog.isAdmin) {
-                        SettingRow("Hantera poddar", value = "${catalog.podcasts.size} poddar", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(Route.Admin) })
-                        SettingRow("Logga ut", sub = catalog.adminEmail, icon = Icons.AutoMirrored.Rounded.Logout, onClick = { catalog.logout(); WaveApp.toast("Utloggad") })
-                    } else {
-                        SettingRow("Logga in som admin", sub = "Bara för den som sköter poddarna i Athena", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(Route.Login) })
-                    }
+                    // En knapp: inloggad → adminpanelen direkt, annars inloggningen (utloggning finns i adminpanelen)
+                    SettingRow("Admin", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(if (catalog.isAdmin) Route.Admin else Route.Login) })
                 }
             }
             item {

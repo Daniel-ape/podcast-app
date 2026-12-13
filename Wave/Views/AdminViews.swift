@@ -256,7 +256,7 @@ struct AdminView: View {
                 // Snabbval
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        AdminTile(icon: "plus", title: books ? "Lägg till ljudbok" : "Lägg till podd", gold: true) { showAdd = true }
+                        AdminTile(icon: "plus", title: "Lägg till RSS", gold: true) { showAdd = true }
                         AdminTile(icon: "square.and.arrow.down", title: importProgress == nil ? "Importera OPML" : "Importerar…") {
                             if importProgress == nil { importPrivate = false; showImporter = true }
                         }
@@ -361,7 +361,7 @@ struct AdminView: View {
                         }
                     }
                     if items.isEmpty {
-                        Text(books ? "Inga ljudböcker än. Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." : "Inga poddar än. Tryck på ”Lägg till podd”.")
+                        Text(books ? "Inga ljudböcker än. Tryck på ”Lägg till RSS” eller importera en OPML-fil." : "Inga poddar än. Tryck på ”Lägg till RSS”.")
                             .foregroundStyle(Theme.secondary)
                     }
                     ForEach(filtered) { p in

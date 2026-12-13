@@ -226,32 +226,16 @@ struct AppSettingsView: View {
                 .listRowBackground(Theme.card)
 
                 Section("Admin") {
-                    if catalog.isAdmin {
-                        Button {
-                            showAdmin = true
-                        } label: {
-                            HStack {
-                                Label("Hantera poddar", systemImage: "checkmark.shield")
-                                Spacer()
-                                Text("\(catalog.podcasts.count) poddar").foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        Button {
-                            catalog.logout()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Label("Logga ut", systemImage: "rectangle.portrait.and.arrow.right")
-                                Text(catalog.adminEmail).font(.footnote).foregroundStyle(Theme.secondary)
-                            }
-                        }
-                    } else {
-                        Button {
-                            if catalog.hasBackend { showLogin = true } else { message = "Appen är inte kopplad till databasen än." }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Label("Logga in som admin", systemImage: "checkmark.shield")
-                                Text("Bara för den som sköter poddarna i Athena").font(.footnote).foregroundStyle(Theme.secondary)
-                            }
+                    // En knapp: inloggad → adminpanelen direkt, annars inloggningen (utloggning finns i adminpanelen)
+                    Button {
+                        if catalog.isAdmin { showAdmin = true }
+                        else if catalog.hasBackend { showLogin = true }
+                        else { message = "Appen är inte kopplad till databasen än." }
+                    } label: {
+                        HStack {
+                            Label("Admin", systemImage: "checkmark.shield")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                         }
                     }
                 }
@@ -304,7 +288,13 @@ struct AppSettingsView: View {
         .onChange(of: skipBack) { _, _ in player.applySkipIntervals() }
         .onChange(of: skipForward) { _, _ in player.applySkipIntervals() }
         .fullScreenCover(isPresented: $showLogin) {
-            AdminLoginView(onSuccess: { message = "Inloggad som admin" })
+            AdminLoginView(onSuccess: {
+                // Efter inloggningen öppnas adminpanelen direkt
+                Task {
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                    showAdmin = true
+                }
+            })
                 .environmentObject(catalog).preferredColorScheme(.dark)
         }
         .fullScreenCover(isPresented: $showAdmin) {
