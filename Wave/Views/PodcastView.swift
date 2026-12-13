@@ -99,7 +99,7 @@ struct PodcastView: View {
                             .font(.title.weight(.heavy))
                             .multilineTextAlignment(.center)
                             .lineLimit(3)
-                        if !info.author.isEmpty {
+                        if !info.author.isEmpty && info.author.lowercased() != info.title.lowercased() {
                             Text(info.author)
                                 .font(.headline)
                                 .foregroundStyle(Theme.accent)

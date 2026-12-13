@@ -159,7 +159,7 @@ fun PodcastScreen(initial: Podcast) {
                     KindTag(if (isBook) "audiobook" else "podcast")
                     Spacer(Modifier.height(6.dp))
                     Text(p.title, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 3)
-                    if (p.author.isNotBlank()) {
+                    if (p.author.isNotBlank() && !p.author.equals(p.title, ignoreCase = true)) {
                         Text(p.author, color = W.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                     }
                     val meta = listOfNotNull(

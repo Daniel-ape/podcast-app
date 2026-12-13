@@ -542,6 +542,26 @@ struct EpisodeRow: View {
                         Artwork(url: episode.artworkURL, size: 56, radius: 8)
                             .zoomSource(episode.id)
                     }
+                    if !showArtwork {
+                        // I en podds lista: bara titeln, och datum och längd under (ingen beskrivning)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(EpisodeSearch.highlighted(Episode.shortTitle(episode.title, podcast: episode.podcastTitle), highlight))
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(library.isPlayed(episode) ? Theme.secondary : Color.primary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            HStack(spacing: 5) {
+                                if library.isNew(episode) {
+                                    Circle().fill(Theme.accent).frame(width: 7, height: 7)
+                                        .accessibilityLabel("Nytt")
+                                }
+                                Text(meta)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                    } else {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
                             Text(meta)
@@ -564,14 +584,7 @@ struct EpisodeRow: View {
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
                         }
-                        if !showArtwork, let s = episode.summary, !s.isEmpty {
-                            Text(s)
-                                .font(.footnote)
-                                .foregroundStyle(Theme.secondary)
-                                .lineLimit(1)
-                                .multilineTextAlignment(.leading)
-                                .padding(.top, 1)
-                        }
+                    }
                     }
                     Spacer(minLength: 0)
                 }

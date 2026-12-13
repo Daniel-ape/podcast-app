@@ -346,9 +346,23 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, hi
             Artwork(e.artworkUrl, 56.dp, 8.dp)
             Spacer(Modifier.width(12.dp))
         }
+        val meta = listOf(episodeLabel(e.pubDate), remainingLabel(e)).filter { it.isNotEmpty() }.joinToString(" · ")
+        if (!showArtwork) {
+            // I en podds lista: bara titeln, och datum och längd under (ingen beskrivning)
+            Column(Modifier.weight(1f)) {
+                Text(highlightedTitle(shortEpisodeTitle(e.title, e.podcastTitle), highlight), fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else Color.White, lineHeight = 20.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+                    if (lib.isNew(e)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(W.accent))
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(meta, fontSize = 12.sp, color = W.secondary, maxLines = 1)
+                }
+            }
+        } else
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val meta = listOf(episodeLabel(e.pubDate), remainingLabel(e)).filter { it.isNotEmpty() }.joinToString(" · ")
                 Text(meta, fontSize = 12.sp, color = W.secondary, maxLines = 1)
                 if (lib.isNew(e)) {
                     Spacer(Modifier.width(5.dp))
