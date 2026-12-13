@@ -78,6 +78,7 @@ import com.danielape.wave.Podcast
 import com.danielape.wave.WaveApp
 import com.danielape.wave.episodeLabel
 import com.danielape.wave.shortDuration
+import com.danielape.wave.shortEpisodeTitle
 
 /** Athenas färger – samma som i iPhone-appen */
 object W {

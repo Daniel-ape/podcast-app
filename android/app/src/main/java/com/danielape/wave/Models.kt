@@ -35,16 +35,6 @@ data class Podcast(
 ) {
     val isAudiobook: Boolean get() = kind == "audiobook"
     val isTrashed: Boolean get() = deletedAt != null
-
-    companion object {
-        private val byRe = Regex("""^(.+?)\s+by\s+(.+?)\s*\(\s*\d{3,4}\s*[-–]\s*\d{0,4}\s*\)\s*$""")
-        /** "Merirosvo by Frederick Marryat (1792 - 1848)" → titel "Merirosvo", författare "Frederick Marryat" */
-        fun cleanTitle(title: String, author: String): Pair<String, String> {
-            val m = byRe.find(title) ?: return title to author
-            val generic = author.isBlank() || author.lowercase().contains("librivox")
-            return m.groupValues[1] to (if (generic) m.groupValues[2] else author)
-        }
-    }
     /** Språket gissat från titel och beskrivning: "sv", "fi" eller "en" */
     val languageCode: String by lazy { language ?: LanguageGuess.guess(title + " " + (summary ?: "") + " " + author) }
 
@@ -56,6 +46,14 @@ data class Podcast(
     }
 
     companion object {
+        private val byRe = Regex("""^(.+?)\s+by\s+(.+?)\s*\(\s*\d{3,4}\s*[-–]\s*\d{0,4}\s*\)\s*$""")
+        /** "Merirosvo by Frederick Marryat (1792 - 1848)" → titel "Merirosvo", författare "Frederick Marryat" */
+        fun cleanTitle(title: String, author: String): Pair<String, String> {
+            val m = byRe.find(title) ?: return title to author
+            val generic = author.isBlank() || author.lowercase().contains("librivox")
+            return m.groupValues[1] to (if (generic) m.groupValues[2] else author)
+        }
+
         fun fromJson(o: JSONObject) = Podcast(
             feedUrl = o.getString("feedUrl"),
             title = o.optString("title", "Podcast"),
