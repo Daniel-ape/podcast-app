@@ -262,7 +262,7 @@ struct NowPlayingView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .glassButton(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.horizontal, 24)
@@ -366,7 +366,7 @@ private struct Chip: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
-        .background(Color.white.opacity(0.12), in: Capsule())
+        .glassButton(Color.white.opacity(0.12), in: Capsule())
     }
 }
 
@@ -444,7 +444,7 @@ private struct SpeedSheet: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .foregroundStyle(on ? Theme.onAccent : .white)
-                            .background(on ? Theme.accent : Color.white.opacity(0.1), in: Capsule())
+                            .glassButton(on ? Theme.accent : Color.white.opacity(0.1), tint: on ? Theme.accent : Optional<Color>.none, in: Capsule())
                     }
                 }
             }
@@ -511,7 +511,7 @@ private struct SleepSheet: View {
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(Color.red.opacity(0.18), in: Capsule())
+                        .glassButton(Color.red.opacity(0.18), tint: Color.red.opacity(0.35), in: Capsule())
                         .foregroundStyle(Color.red)
                 }
             }
@@ -532,7 +532,7 @@ private struct SleepSheet: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, 4)
             .foregroundStyle(on ? Theme.onAccent : .white)
-            .background(on ? Theme.accent : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .glassButton(on ? Theme.accent : Color.white.opacity(0.1), tint: on ? Theme.accent : Optional<Color>.none, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

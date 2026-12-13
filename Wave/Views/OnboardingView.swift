@@ -170,7 +170,7 @@ struct PrimaryButton: View {
                 .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .glassButton(Theme.accent, tint: Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

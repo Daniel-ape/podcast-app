@@ -761,7 +761,7 @@ struct SettingsButton: View {
                 .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 40, height: 40)
-                .background(Theme.card2, in: Circle())
+                .glassButton(Theme.card2, in: Circle())
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Inställningar")

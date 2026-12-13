@@ -132,7 +132,7 @@ struct PodcastView: View {
                                 .font(.system(size: 18, weight: .bold))
                                 .foregroundStyle(subscribed ? Theme.bg : .white)
                                 .frame(width: 50, height: 50)
-                                .background(subscribed ? AnyShapeStyle(Color.white) : AnyShapeStyle(.white.opacity(0.14)), in: Circle())
+                                .glassButton(subscribed ? Color.white : Color.white.opacity(0.14), tint: subscribed ? Color.white : Optional<Color>.none, in: Circle())
                                 .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(PressableStyle())
@@ -147,7 +147,7 @@ struct PodcastView: View {
                                 .foregroundStyle(Theme.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 50)
-                                .background(Theme.accent, in: Capsule())
+                                .glassButton(Theme.accent, tint: Theme.accent, in: Capsule())
                         }
                         .buttonStyle(PressableStyle())
                         .disabled(episodes.isEmpty)
@@ -160,7 +160,7 @@ struct PodcastView: View {
                                 .font(.system(size: 18, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 50, height: 50)
-                                .background(.white.opacity(0.14), in: Circle())
+                                .glassButton(Color.white.opacity(0.14), in: Circle())
                         }
                         .accessibilityLabel("Dela")
                     }
@@ -267,7 +267,7 @@ struct PodcastView: View {
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 20)
                             .frame(height: 44)
-                            .background(Theme.card2, in: Capsule())
+                            .glassButton(Theme.card2, in: Capsule())
                             .buttonStyle(PressableStyle())
                             .padding(.vertical, 16)
                     }
@@ -361,7 +361,7 @@ struct PodcastView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(width: 36, height: 36)
-                        .background(.black.opacity(0.35), in: Circle())
+                        .glassButton(Color.black.opacity(0.35), in: Circle())
                 }
                 .accessibilityLabel("Fler val för podden")
             }
@@ -464,11 +464,11 @@ struct EpisodeView: View {
                                     .foregroundStyle(Theme.onAccent)
                                     .frame(minWidth: 170)
                                     .frame(height: 50)
-                                    .background(Theme.accent, in: Capsule())
+                                    .glassButton(Theme.accent, tint: Theme.accent, in: Capsule())
                             }
                             .buttonStyle(PressableStyle())
                             EpisodeMenu(episode: episode, color: .white)
-                                .background(Theme.card2, in: Circle())
+                                .glassButton(Theme.card2, in: Circle())
                         }
                         .padding(.top, 6)
                     }
@@ -513,7 +513,7 @@ struct FilterChip: View {
                 .padding(.horizontal, 15)
                 .frame(height: 36)
                 .foregroundStyle(on ? Theme.bg : Color.white.opacity(0.85))
-                .background(on ? Color.white : Theme.card2, in: Capsule())
+                .glassButton(on ? Color.white : Theme.card2, tint: on ? Color.white : Optional<Color>.none, in: Capsule())
         }
         .buttonStyle(PressableStyle())
     }

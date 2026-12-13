@@ -32,7 +32,7 @@ struct LibraryView: View {
                             Image(systemName: "checkmark.shield")
                                 .font(.headline)
                                 .frame(width: 36, height: 36)
-                                .background(Theme.card2, in: Circle())
+                                .glassButton(Theme.card2, in: Circle())
                         }
                         .buttonStyle(PressableStyle())
                         .accessibilityLabel("Adminpanel")

@@ -207,7 +207,7 @@ struct HomeView: View {
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
-                    .background(Theme.card2, in: Circle())
+                    .glassButton(Theme.card2, in: Circle())
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Inställningar")
@@ -231,7 +231,7 @@ struct HomeView: View {
                             .padding(.horizontal, 15)
                             .frame(height: 36)
                             .foregroundStyle(category == c ? Theme.bg : Color.white.opacity(0.85))
-                            .background(category == c ? Color.white : Theme.card2, in: Capsule())
+                            .glassButton(category == c ? Color.white : Theme.card2, tint: category == c ? Color.white : Optional<Color>.none, in: Capsule())
                     }
                     .buttonStyle(PressableStyle())
                 }

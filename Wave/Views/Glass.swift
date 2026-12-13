@@ -92,3 +92,18 @@ struct ZoomStack<Content: View>: View {
             .environment(\.zoomNS, ns)
     }
 }
+
+// MARK: - Liquid Glass på knappar
+
+extension View {
+    /// Knappens bakgrund som Liquid Glass på iOS 26 och senare.
+    /// `fallback` är den vanliga bakgrunden på äldre iOS; `tint` färgar glaset (t.ex. guld för huvudknappar).
+    @ViewBuilder
+    func glassButton<S: Shape>(_ fallback: Color, tint: Color? = nil, in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(tint.map { Glass.regular.tint($0).interactive() } ?? Glass.regular.interactive(), in: shape)
+        } else {
+            self.background(fallback, in: shape)
+        }
+    }
+}

@@ -43,7 +43,7 @@ struct AdminLoginView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
                     .foregroundStyle(Theme.onAccent)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .glassButton(Theme.accent, tint: Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(busy)
@@ -190,7 +190,7 @@ struct AdminView: View {
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
-            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .glassButton(Theme.accent, tint: Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
         }
         .disabled(working)
@@ -419,7 +419,7 @@ struct AdminView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color(red: 0.85, green: 0.27, blue: 0.23), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .glassButton(Color(red: 0.85, green: 0.27, blue: 0.23), tint: Color(red: 0.85, green: 0.27, blue: 0.23), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
                     }
                     .buttonStyle(PressableStyle())
@@ -1099,7 +1099,7 @@ struct AdminAddView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .foregroundStyle(Theme.onAccent)
-                    .background(Theme.accent, in: Capsule())
+                    .glassButton(Theme.accent, tint: Theme.accent, in: Capsule())
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(fetching)
@@ -1129,7 +1129,7 @@ struct AdminAddView: View {
                             .foregroundStyle(Theme.onAccent)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .glassButton(Theme.accent, tint: Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(PressableStyle())
                     .disabled(adding != nil)
@@ -1166,7 +1166,7 @@ struct AdminAddView: View {
                 .padding(.horizontal, 14)
                 .frame(minWidth: 86)
                 .frame(height: 36)
-                .background(Theme.accent, in: Capsule())
+                .glassButton(Theme.accent, tint: Theme.accent, in: Capsule())
             }
             .buttonStyle(PressableStyle())
             .disabled(adding != nil)

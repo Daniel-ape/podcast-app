@@ -34,7 +34,7 @@ struct AudiobooksView: View {
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 46)
-                        .background(Theme.card2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .glassButton(Theme.card2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
                     }

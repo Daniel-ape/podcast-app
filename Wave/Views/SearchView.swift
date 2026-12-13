@@ -33,7 +33,7 @@ struct SearchView: View {
                                 Image(systemName: "checkmark.shield")
                                     .font(.headline)
                                     .frame(width: 36, height: 36)
-                                    .background(Theme.card2, in: Circle())
+                                    .glassButton(Theme.card2, in: Circle())
                             }
                             .buttonStyle(PressableStyle())
                             .accessibilityLabel("Adminpanel")
@@ -288,7 +288,7 @@ struct ChartRow: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(on ? Theme.onAccent : Theme.accent)
                         .frame(width: 32, height: 32)
-                        .background(on ? Theme.accent : Theme.accent.opacity(0.14), in: Circle())
+                        .glassButton(on ? Theme.accent : Theme.accent.opacity(0.14), tint: on ? Theme.accent : Optional<Color>.none, in: Circle())
                 }
                 .buttonStyle(PressableStyle())
                 .sensoryFeedback(.success, trigger: on)
