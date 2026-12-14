@@ -461,7 +461,9 @@ struct ChartCover: View {
             Text(verbatim: "50")
                 .font(.system(size: size * 0.78, weight: .black))
                 .foregroundStyle(.white.opacity(0.13))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: size, height: size, alignment: .bottomTrailing)
                 .offset(x: size * 0.06, y: size * 0.12)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: size * 0.025) {

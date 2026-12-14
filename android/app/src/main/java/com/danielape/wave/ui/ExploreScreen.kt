@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -421,7 +422,7 @@ fun ChartCover(chart: com.danielape.wave.TopCharts.Chart, size: androidx.compose
         // Stor genomskinlig 50 i bakgrunden
         androidx.compose.material3.Text("50", fontSize = (s * 0.62f).sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.13f),
             maxLines = 1, softWrap = false,
-            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (s * 0.06f).dp, y = (s * 0.14f).dp))
+            modifier = Modifier.align(Alignment.BottomEnd).wrapContentSize(unbounded = true).offset(x = (s * 0.06f).dp, y = (s * 0.14f).dp))
         Column(Modifier.fillMaxSize().padding((s * 0.08f).dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.GraphicEq, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size((s * 0.08f).dp))
