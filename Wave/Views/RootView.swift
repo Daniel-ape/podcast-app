@@ -195,6 +195,16 @@ extension RootView {
             if screen == "libraryempty" { tab = .library }
             return
         }
+        if screen == "settingsen" {
+            // Testar att byta språk medan appen är igång (som i Inställningar), utan omstart
+            if I18n.lang != "en" {
+                UserDefaults.standard.set("en", forKey: "lang")
+                return   // appen byggs om på engelska och kommer hit igen
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            NotificationCenter.default.post(name: Shot.openSettings, object: nil)
+            return
+        }
         if screen == "topchart" {
             shotChart = true
             await TopCharts.shared.refresh()

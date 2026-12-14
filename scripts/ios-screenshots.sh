@@ -77,6 +77,9 @@ shot admin 15
 shot adminselect 15
 ls -la shots-ios
 
+# Sist: byt till engelska medan appen är igång och visa Inställningar (byter språket i appen permanent)
+shot settingsen 25
+
 # Film av uppstarten (kallstart), bara när alla bilder tas
 if [ -n "$ONLY" ]; then exit 0; fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
