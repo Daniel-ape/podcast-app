@@ -1,5 +1,4 @@
 import SwiftUI
-import MediaPlayer
 
 struct NowPlayingView: View {
     @AppStorage("skipBack") private var skipBack = 15
@@ -17,7 +16,6 @@ struct NowPlayingView: View {
     @State private var showSpeed = false
     @State private var showSleep = false
     @State private var showChapters = false
-    @State private var showInfo = false
 
     var body: some View {
         Group {
@@ -35,11 +33,6 @@ struct NowPlayingView: View {
             if let e = player.current {
                 ChapterSheet(chapters: chapters(for: e), current: e.id)
                     .presentationDetents([.medium, .large])
-            }
-        }
-        .sheet(isPresented: $showInfo) {
-            if let e = player.current {
-                EpisodeInfoSheet(episode: e).presentationDetents([.medium, .large])
             }
         }
         .task(id: player.current?.podcastFeed) {
@@ -151,17 +144,12 @@ struct NowPlayingView: View {
                             .frame(width: 44, height: 44)
                     }
 
-                    // Kapitel för ljudböcker, annars info om avsnittet
+                    // Kapitel för ljudböcker
                     HStack(spacing: 8) {
                         let ch = chapters(for: e)
                         if let i = ch.firstIndex(where: { $0.id == e.id }) {
                             Button { showChapters = true } label: {
                                 Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
-                            }
-                        }
-                        if !(e.summary ?? "").isEmpty || ch.isEmpty {
-                            Button { showInfo = true } label: {
-                                Chip(icon: "info.circle", text: I18n.t("Om avsnittet"))
                             }
                         }
                     }
@@ -226,10 +214,6 @@ struct NowPlayingView: View {
                     .buttonStyle(PressableStyle())
                     .padding(.top, 10)
 
-                    // Volym
-                    VolumeSlider()
-                        .frame(height: 30)
-                        .padding(.top, 10)
                 }
                 .padding(.horizontal, 28)
 
@@ -584,42 +568,6 @@ private struct ChapterSheet: View {
     }
 }
 
-/// Avsnittets beskrivning direkt i spelaren
-private struct EpisodeInfoSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let episode: Episode
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(episode.title).font(.title3.weight(.heavy))
-                    Text([episode.pubDate?.episodeLabel ?? "", episode.duration?.shortDuration ?? ""]
-                            .filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                    Text(linkified((episode.summary ?? "").isEmpty ? I18n.t("Ingen beskrivning.") : (episode.summary ?? "")))
-                        .font(.body)
-                        .foregroundStyle(.white.opacity(0.9))
-                        .tint(Theme.accent)
-                        .textSelection(.enabled)
-                        .padding(.top, 4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-            }
-            .navigationTitle(Tx("Om avsnittet"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Tx("Klar") }
-                }
-            }
-        }
-        .foregroundStyle(.white)
-        .presentationBackground(Theme.card)
-    }
-}
 
 /// Egen tidslinje: dra eller tryck var som helst för att hoppa dit
 private struct Scrubber: View {
@@ -673,23 +621,3 @@ private struct Scrubber: View {
     }
 }
 
-/// Systemets volymreglage (styr telefonens volym, eller AirPlay-enhetens)
-struct VolumeSlider: UIViewRepresentable {
-    func makeUIView(context: Context) -> MPVolumeView {
-        let v = MPVolumeView(frame: .zero)
-        v.showsRouteButton = false
-        v.tintColor = .white
-        v.setVolumeThumbImage(Self.thumb, for: .normal)
-        return v
-    }
-
-    func updateUIView(_ uiView: MPVolumeView, context: Context) {}
-
-    private static let thumb: UIImage = {
-        let size = CGSize(width: 14, height: 14)
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            UIColor.white.setFill()
-            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
-        }
-    }()
-}

@@ -119,7 +119,6 @@ fun NowPlayingScreen() {
     var showSleep by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
-    var showInfo by remember { mutableStateOf(false) }
     var showCast by remember { mutableStateOf(false) }
 
     // Kapitel för ljudböcker: hämta flödet om det inte redan finns
@@ -211,14 +210,11 @@ fun NowPlayingScreen() {
                     }
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White.copy(alpha = 0.85f)) }
                 }
-                // Kapitel för ljudböcker, annars info om avsnittet
+                // Kapitel för ljudböcker
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (chapterIndex >= 0) {
                         Chip(Icons.AutoMirrored.Rounded.List, tr("Kapitel ${chapterIndex + 1} av ${chapters.size}")) { showChapters = true }
                         Spacer(Modifier.width(8.dp))
-                    }
-                    if (!e.summary.isNullOrBlank() || chapters.isEmpty()) {
-                        Chip(Icons.Rounded.Info, tr("Om avsnittet")) { showInfo = true }
                     }
                 }
                 // Rak tidslinje
@@ -241,8 +237,6 @@ fun NowPlayingScreen() {
                     }
                     SkipButton(prefs.skipForward, back = false) { player.skip(prefs.skipForward) }
                 }
-                // Volym
-                VolumeRow()
             }
 
             // Nästa avsnitt i kön eller nästa kapitel
@@ -306,9 +300,6 @@ fun NowPlayingScreen() {
         ModalBottomSheet(onDismissRequest = { showChapters = false }, containerColor = W.card) {
             ChapterSheet(chapters, e.id) { showChapters = false }
         }
-    }
-    if (showInfo) {
-        ModalBottomSheet(onDismissRequest = { showInfo = false }, containerColor = W.card) { EpisodeInfoSheet(e) }
     }
     if (showCast) {
         ModalBottomSheet(onDismissRequest = { showCast = false }, containerColor = W.card) { CastSheet { showCast = false } }
@@ -384,33 +375,6 @@ private fun BarIcon(desc: String, onClick: () -> Unit, content: @Composable () -
     ) { content() }
 }
 
-/** Telefonens volym */
-@Composable
-private fun VolumeRow() {
-    val context = LocalContext.current
-    val audio = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
-    val max = remember { audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    var vol by remember { mutableFloatStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max) }
-    LaunchedEffect(Unit) {
-        // Följ med om volymen ändras med knapparna på sidan
-        while (true) {
-            delay(700)
-            vol = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Slider(
-            value = vol,
-            onValueChange = {
-                vol = it
-                audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (it * max).roundToInt(), 0)
-            },
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White.copy(alpha = 0.8f),
-                inactiveTrackColor = Color.White.copy(alpha = 0.25f)),
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
 
 @Composable
 fun OptionDialog(title: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
@@ -590,20 +554,6 @@ private fun ChapterSheet(chapters: List<Episode>, current: String, onClose: () -
     }
 }
 
-/** Avsnittets beskrivning direkt i spelaren */
-@Composable
-private fun EpisodeInfoSheet(e: Episode) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
-        androidx.compose.material3.Text(e.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 25.sp)
-        Spacer(Modifier.height(6.dp))
-        val meta = listOfNotNull(e.pubDate?.let { episodeLabel(it) }, e.duration?.takeIf { it > 0 }?.let { shortDuration(it) })
-            .filter { it.isNotBlank() }.joinToString(" · ")
-        if (meta.isNotEmpty()) Text(meta, fontSize = 13.sp, color = W.secondary)
-        Spacer(Modifier.height(12.dp))
-        androidx.compose.material3.Text(e.summary?.takeIf { it.isNotBlank() } ?: tr("Ingen beskrivning."),
-            fontSize = 16.sp, lineHeight = 23.sp, color = Color(0xFFDDDDDD))
-    }
-}
 
 /** Chromecast: visar enheterna på samma wifi. Tryck på en för att spela där. */
 @Composable
