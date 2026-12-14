@@ -432,31 +432,64 @@ private fun TvHome(onOpen: (Podcast) -> Unit, onChart: (String) -> Unit, onPlay:
     }
 }
 
-/** Stor utvald podd högst upp på Hem */
+/**
+ * Stor utvald podd högst upp på Hem, som på Google TV: omslaget stort till höger som tonar ut mot vänster,
+ * titel, beskrivning och knappar till vänster. Byter till nästa utvalda podd var tionde sekund.
+ */
 @Composable
-private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, onPlay: (Episode) -> Unit) {
+private fun Hero(first: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, onPlay: (Episode) -> Unit) {
+    val c = WaveApp.catalog
     val lib = WaveApp.library
+    val picks = remember(c.featured.size, first.feedUrl) { (c.featured.ifEmpty { listOf(first) }).take(6) }
+    var index by remember { mutableStateOf(0) }
+    LaunchedEffect(picks.size) {
+        while (picks.size > 1) { kotlinx.coroutines.delay(10_000); index = (index + 1) % picks.size }
+    }
+    val p = picks.getOrElse(index) { first }
     LaunchedEffect(p.feedUrl) { if (lib.episodesByFeed[p.feedUrl] == null) lib.refresh(p) }
     val latest = lib.episodesByFeed[p.feedUrl]?.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(440.dp)) {
-        TvBackdrop(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(W.bg.copy(alpha = 0.9f), Color.Transparent))))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, W.bg), startY = 300f)))
-        Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("UTVALT", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = W.accent, letterSpacing = 2.sp)
-                androidx.compose.material3.Text(p.title, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, lineHeight = 50.sp, modifier = Modifier.padding(top = 6.dp))
-                androidx.compose.material3.Text(p.author, fontSize = 20.sp, color = W.secondary, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.padding(top = 26.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    TvButton("Spela senaste", Icons.Rounded.PlayArrow, primary = true, focusRequester = focus) {
-                        if (latest != null) onPlay(latest) else onOpen(p)
-                    }
-                    TvButton("Visa podden", null) { onOpen(p) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(p.artworkUrl) { tint = com.danielape.wave.ui.artTint(ctx, p.artworkUrl) }
+    val bg by androidx.compose.animation.animateColorAsState(tint ?: W.navy, androidx.compose.animation.core.tween(700), label = "hero")
+
+    Box(Modifier.fillMaxWidth().height(460.dp).background(Brush.horizontalGradient(listOf(W.bg, bg.copy(alpha = 0.6f).compositeOver(W.bg))))) {
+        // Omslaget stort till höger, tonar ut mot vänster och nedåt
+        androidx.compose.animation.Crossfade(p.artworkUrl, androidx.compose.animation.core.tween(600), label = "art",
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(620.dp)) { url ->
+            Box(Modifier.fillMaxSize()) {
+                if (url != null) SmartImage(url, 900f, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(bg.copy(alpha = 0.6f).compositeOver(W.bg), Color.Transparent), endX = 380f)))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, W.bg), startY = 300f)))
+            }
+        }
+        Column(
+            Modifier.fillMaxHeight().width(640.dp).padding(start = 56.dp, top = LocalTopInset.current, bottom = 36.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("UTVALT", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = W.accent, letterSpacing = 2.sp)
+            androidx.compose.material3.Text(p.title, fontSize = 46.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, lineHeight = 52.sp, modifier = Modifier.padding(top = 8.dp))
+            androidx.compose.material3.Text(listOfNotNull(p.author.takeIf { it.isNotBlank() }, Categories.name(p.category)).joinToString(" · "),
+                fontSize = 19.sp, color = Color.White.copy(alpha = 0.75f), maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+            val summary = p.summary?.replace(Regex("<[^>]+>"), "")?.trim()
+            if (!summary.isNullOrEmpty()) {
+                androidx.compose.material3.Text(summary, fontSize = 17.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, lineHeight = 24.sp, modifier = Modifier.padding(top = 12.dp))
+            }
+            Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvButton("Spela senaste", Icons.Rounded.PlayArrow, primary = true, focusRequester = focus) {
+                    if (latest != null) onPlay(latest) else onOpen(p)
+                }
+                TvButton("Visa podden", null) { onOpen(p) }
+            }
+            // Prickar: vilken av de utvalda som visas
+            if (picks.size > 1) Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                picks.indices.forEach { k ->
+                    Box(Modifier.size(width = if (k == index) 22.dp else 8.dp, height = 8.dp).clip(CircleShape)
+                        .background(if (k == index) W.accent else Color.White.copy(alpha = 0.3f)))
                 }
             }
-            Spacer(Modifier.width(40.dp))
-            Artwork(p.artworkUrl, 260.dp, 18.dp)
         }
     }
 }
