@@ -33,6 +33,7 @@ struct RootView: View {
     @State private var showAdminShot = false
     @State private var shotPodcast: Podcast?
     @State private var shotShowAll = false
+    @State private var shotChart = false
     @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
@@ -113,6 +114,12 @@ struct RootView: View {
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)
         }
+        .fullScreenCover(isPresented: $shotChart) {
+            // "Visa alla" för Topp 50 i Finland (bara i testerna)
+            NavigationStack { CategoryView(name: TopCharts.title(for: "fi"), chart: "fi").podcastDestinations() }
+                .environmentObject(library).environmentObject(player).environmentObject(catalog)
+                .preferredColorScheme(.dark)
+        }
         .fullScreenCover(item: $shotPodcast) { p in
             NavigationStack { PodcastView(podcast: p).podcastDestinations() }
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
@@ -185,13 +192,18 @@ extension RootView {
             if screen == "libraryempty" { tab = .library }
             return
         }
+        if screen == "topchart" {
+            await TopCharts.shared.refresh()
+            shotChart = true
+            return
+        }
         if screen == "explore" {
             // Podcast-fliken med topplistorna: behöver inte följa några poddar
             await TopCharts.shared.refresh()
             tab = .search
             return
         }
-        if ["player", "playerspeed", "playerbook"].contains(screen) {
+        if ["player", "playerspeed", "playerbook", "playeroutput"].contains(screen) {
             await prepareShotPlayer(screen)
             return
         }

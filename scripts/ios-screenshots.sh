@@ -65,6 +65,8 @@ shot playing 25
 shot player 25
 shot playerbook 55
 shot playerspeed 25
+shot playeroutput 30
+shot topchart 25
 shot settings 18
 shot admin 15
 shot adminselect 15

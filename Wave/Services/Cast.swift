@@ -145,6 +145,12 @@ struct OutputButton: View {
         .sheet(isPresented: $show) {
             OutputSheet().presentationDetents([.medium, .large])
         }
+        .task {
+            if Shot.screen == "playeroutput" {
+                try? await Task.sleep(for: .seconds(1))
+                show = true
+            }
+        }
     }
 }
 
