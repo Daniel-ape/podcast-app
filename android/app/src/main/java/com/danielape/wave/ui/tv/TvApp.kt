@@ -248,7 +248,8 @@ fun TvClickable(
 ) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    val s by animateFloatAsState(if (focused) focusScale else 1f, label = "focus")
+    val s by animateFloatAsState(if (focused) focusScale else 1f,
+        androidx.compose.animation.core.tween(durationMillis = 180, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "focus")
     Box(
         modifier
             .graphicsLayer { scaleX = s; scaleY = s }
@@ -877,6 +878,10 @@ private class HomeRows(
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    // Mjuk, jämn glidning (i stället för fjädern som studsar lite)
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
+        androidx.compose.animation.core.tween(durationMillis = 320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val target = containerSize * 0.3f
         val start = if (size <= containerSize && containerSize - target < size) containerSize - size else target
