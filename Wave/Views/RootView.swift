@@ -173,7 +173,10 @@ extension RootView {
             let chapters = Array(r.episodes.reversed())
             episode = chapters.count > 2 ? chapters[2] : chapters.first
         } else {
-            guard let p = catalog.podcasts.first(where: { !$0.isAudiobook }),
+            // En podd med neutralt omslag, så bilderna passar i reklam
+            let preferred = ["The Rest Is History", "Historiepodden", "Vetenskapsradion Historia"]
+            let pods = catalog.podcasts.filter { !$0.isAudiobook }
+            guard let p = preferred.lazy.compactMap({ name in pods.first { $0.title.localizedCaseInsensitiveContains(name) } }).first ?? pods.first,
                   let r = await library.refresh(p) else { return }
             episode = r.episodes.first
         }
