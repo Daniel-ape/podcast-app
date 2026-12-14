@@ -144,7 +144,6 @@ fun ExploreScreen(books: Boolean = false) {
         item {
             ScreenHeader(if (books) "Ljudböcker" else "Podcast") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (catalog.isAdmin && !books) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
                     SettingsGear()
                 }
             }

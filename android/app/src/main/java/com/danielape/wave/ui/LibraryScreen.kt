@@ -65,7 +65,6 @@ fun LibraryScreen() {
         item {
             ScreenHeader("Bibliotek") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (WaveApp.catalog.isAdmin) SmallCircleIcon(Icons.Rounded.VerifiedUser, "Adminpanel", size = 36) { Nav.push(Route.Admin) }
                     SettingsGear()
                 }
             }

@@ -25,18 +25,6 @@ struct LibraryView: View {
                     HStack {
                         Text("Bibliotek").font(.system(size: 28, weight: .heavy))
                         Spacer()
-                        if catalog.isAdmin {
-                        Button {
-                            showAdmin = true
-                        } label: {
-                            Image(systemName: "checkmark.shield")
-                                .font(.headline)
-                                .frame(width: 36, height: 36)
-                                .glassButton(Theme.card2, in: Circle())
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityLabel("Adminpanel")
-                        }
                         SettingsButton()
                     }
                     .padding(.horizontal, 16)
