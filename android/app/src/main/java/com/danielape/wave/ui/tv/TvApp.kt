@@ -121,14 +121,14 @@ private sealed interface Detail {
 
 /**
  * Tv-appen: svävande meny högst upp, innehåll under, spelaren i helskärm. Styrs med fjärrkontrollen.
- * Allt är ritat för en skärm som är 1920 enheter bred, oavsett tv:ns upplösning och täthet,
+ * Allt är ritat för en skärm som är 1280 enheter bred (läsbart på tre meters avstånd), oavsett tv:ns upplösning och täthet,
  * så att storlekarna blir likadana på alla tv-apparater.
  */
 @Composable
 fun TvRoot(shot: String? = null) {
     val d = androidx.compose.ui.platform.LocalDensity.current
     val widthPx = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
-    val tvDensity = androidx.compose.ui.unit.Density(widthPx / 1920f, d.fontScale)
+    val tvDensity = androidx.compose.ui.unit.Density(widthPx / 1280f, d.fontScale)
     CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides tvDensity) { TvRootContent(shot) }
 }
 
@@ -188,7 +188,7 @@ private fun TvRootContent(shot: String?) {
         },
     ) {
         // Innehållet fyller hela skärmen; menyn svävar ovanpå högst upp
-        CompositionLocalProvider(LocalTopInset provides 110.dp) {
+        CompositionLocalProvider(LocalTopInset provides 96.dp) {
             Box(Modifier.fillMaxSize()) {
                 when (val d = stack.lastOrNull()) {
                     is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
@@ -326,7 +326,7 @@ val LocalTopInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 @Composable
 private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) -> Unit, onPlayer: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(top = 24.dp)
+        modifier.padding(top = 18.dp)
             .clip(CircleShape)
             .background(Color(0xE6070C1E))
             .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
@@ -407,7 +407,7 @@ private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, o
     val lib = WaveApp.library
     LaunchedEffect(p.feedUrl) { if (lib.episodesByFeed[p.feedUrl] == null) lib.refresh(p) }
     val latest = lib.episodesByFeed[p.feedUrl]?.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(520.dp)) {
+    Box(Modifier.fillMaxWidth().height(440.dp)) {
         BlurredArtwork(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(W.bg.copy(alpha = 0.9f), Color.Transparent))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, W.bg), startY = 300f)))
@@ -425,7 +425,7 @@ private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, o
                 }
             }
             Spacer(Modifier.width(40.dp))
-            Artwork(p.artworkUrl, 300.dp, 18.dp)
+            Artwork(p.artworkUrl, 260.dp, 18.dp)
         }
     }
 }
@@ -631,9 +631,9 @@ private fun TvPlayer() {
     Box(Modifier.fillMaxSize().background(W.bg)) {
         BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.5f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
-        Row(Modifier.fillMaxSize().padding(horizontal = 90.dp, vertical = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(e.artworkUrl, 460.dp, 22.dp)
-            Spacer(Modifier.width(70.dp))
+        Row(Modifier.fillMaxSize().padding(horizontal = 70.dp, vertical = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(e.artworkUrl, 420.dp, 22.dp)
+            Spacer(Modifier.width(56.dp))
             Column(Modifier.weight(1f)) {
                 Text("SPELAS FRÅN", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
                 androidx.compose.material3.Text(e.podcastTitle, fontSize = 22.sp, color = W.accent, maxLines = 1)
