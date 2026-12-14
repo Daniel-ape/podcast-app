@@ -414,6 +414,12 @@ struct ChartCover: View {
         case "fi": return [Color(red: 0.0, green: 0.19, blue: 0.53), Color(red: 0.36, green: 0.62, blue: 0.98)]
         case "se": return [Color(red: 0.0, green: 0.33, blue: 0.62), Color(red: 1.0, green: 0.78, blue: 0.0)]
         case "us": return [Color(red: 0.72, green: 0.07, blue: 0.2), Color(red: 0.1, green: 0.18, blue: 0.48)]
+        case "no": return [Color(red: 0.73, green: 0.05, blue: 0.18), Color(red: 0.0, green: 0.13, blue: 0.36)]
+        case "dk": return [Color(red: 0.78, green: 0.06, blue: 0.18), Color(red: 0.48, green: 0.04, blue: 0.11)]
+        case "is": return [Color(red: 0.01, green: 0.32, blue: 0.61), Color(red: 0.86, green: 0.12, blue: 0.21)]
+        case "gb": return [Color(red: 0.0, green: 0.13, blue: 0.41), Color(red: 0.78, green: 0.06, blue: 0.18)]
+        case "ca": return [Color(red: 0.85, green: 0.02, blue: 0.13), Color(red: 0.45, green: 0.03, blue: 0.08)]
+        case "au": return [Color(red: 0.0, green: 0.14, blue: 0.49), Color(red: 0.0, green: 0.55, blue: 0.45)]
         default: return [Theme.navy, Theme.accent]
         }
     }

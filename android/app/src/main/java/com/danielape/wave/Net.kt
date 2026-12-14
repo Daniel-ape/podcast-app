@@ -446,7 +446,13 @@ object TopCharts {
     val countries = listOf(
         Chart("fi", "Topp 50 i Finland", "Finland"),
         Chart("se", "Topp 50 i Sverige", "Sverige"),
+        Chart("no", "Topp 50 i Norge", "Norge"),
+        Chart("dk", "Topp 50 i Danmark", "Danmark"),
+        Chart("is", "Topp 50 i Island", "Island"),
         Chart("us", "Topp 50 i USA", "USA"),
+        Chart("gb", "Topp 50 i Storbritannien", "Storbritannien"),
+        Chart("ca", "Topp 50 i Kanada", "Kanada"),
+        Chart("au", "Topp 50 i Australien", "Australien"),
     )
 
     val lists = androidx.compose.runtime.mutableStateMapOf<String, List<Podcast>>()
@@ -499,13 +505,12 @@ object TopCharts {
         val stale = countries.filter { System.currentTimeMillis() - (loadedAt[it.code] ?: 0L) > 6 * 3600_000L }
         if (stale.isEmpty()) return
         val site = withContext(Dispatchers.IO) { loadFromSite() }
-        if (site != null) {
-            site.forEach { (code, items) -> store(code, items) }
-            return
-        }
-        // Om hemsidan inte svarar: direkt från Apple, som förut
+        site?.forEach { (code, items) -> store(code, items) }
+        // Det som hemsidan inte hade (eller om den inte svarar): direkt från Apple
+        val missing = stale.filter { site?.containsKey(it.code) != true }
+        if (missing.isEmpty()) return
         coroutineScope {
-            stale.map { c ->
+            missing.map { c ->
                 async(Dispatchers.IO) { c.code to runCatching { fetch(c.code) }.getOrNull() }
             }.awaitAll()
         }.forEach { (code, items) ->

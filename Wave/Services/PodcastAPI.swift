@@ -81,7 +81,13 @@ final class TopCharts: ObservableObject {
     static let countries: [Chart] = [
         Chart(code: "fi", title: "Topp 50 i Finland", country: "Finland"),
         Chart(code: "se", title: "Topp 50 i Sverige", country: "Sverige"),
+        Chart(code: "no", title: "Topp 50 i Norge", country: "Norge"),
+        Chart(code: "dk", title: "Topp 50 i Danmark", country: "Danmark"),
+        Chart(code: "is", title: "Topp 50 i Island", country: "Island"),
         Chart(code: "us", title: "Topp 50 i USA", country: "USA"),
+        Chart(code: "gb", title: "Topp 50 i Storbritannien", country: "Storbritannien"),
+        Chart(code: "ca", title: "Topp 50 i Kanada", country: "Kanada"),
+        Chart(code: "au", title: "Topp 50 i Australien", country: "Australien"),
     ]
 
     @Published private(set) var lists: [String: [Podcast]] = [:]
@@ -143,8 +149,8 @@ final class TopCharts: ObservableObject {
         guard Self.countries.contains(where: { Date().timeIntervalSince(loadedAt[$0.code] ?? .distantPast) > 6 * 3600 }) else { return }
         loading = true
         defer { loading = false }
-        if await loadFromSite() { return }
-        // Om hemsidan inte svarar: direkt från Apple, som förut
+        _ = await loadFromSite()
+        // Det som hemsidan inte hade (eller om den inte svarar): direkt från Apple
         await withTaskGroup(of: (String, [Podcast]?).self) { group in
             for c in Self.countries where Date().timeIntervalSince(loadedAt[c.code] ?? .distantPast) > 6 * 3600 {
                 group.addTask { (c.code, try? await PodcastAPI.top(country: c.code)) }

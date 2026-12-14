@@ -395,6 +395,12 @@ fun ChartCover(chart: com.danielape.wave.TopCharts.Chart, size: androidx.compose
         "fi" -> listOf(Color(0xFF003087), Color(0xFF5C9EFA))
         "se" -> listOf(Color(0xFF00549E), Color(0xFFFFC700))
         "us" -> listOf(Color(0xFFB81233), Color(0xFF1A2E7A))
+        "no" -> listOf(Color(0xFFBA0C2F), Color(0xFF00205B))
+        "dk" -> listOf(Color(0xFFC8102E), Color(0xFF7A0A1C))
+        "is" -> listOf(Color(0xFF02529C), Color(0xFFDC1E35))
+        "gb" -> listOf(Color(0xFF012169), Color(0xFFC8102E))
+        "ca" -> listOf(Color(0xFFD80621), Color(0xFF730814))
+        "au" -> listOf(Color(0xFF00247D), Color(0xFF008C73))
         else -> listOf(W.navy, W.accent)
     }
     val s = size.value

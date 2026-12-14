@@ -3,7 +3,7 @@
 Hemsidan byggs om var sjätte timme, så appen behöver bara hämta en liten fil i stället för sex anrop till Apple."""
 import json, urllib.request, datetime, sys
 
-COUNTRIES = ["fi", "se", "us"]
+COUNTRIES = ["fi", "se", "no", "dk", "is", "us", "gb", "ca", "au"]
 HOSTS = ["rss.marketingtools.apple.com", "rss.applemarketingtools.com"]
 
 def get(url):

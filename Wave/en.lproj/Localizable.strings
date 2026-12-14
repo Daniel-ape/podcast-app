@@ -107,6 +107,7 @@
 "Athena är byggt med Swift och SwiftUI på iPhone och Kotlin och Jetpack Compose på Android. Katalogen ligger hos Supabase." = "Athena is built with Swift and SwiftUI on iPhone and Kotlin and Jetpack Compose on Android. The catalog is hosted at Supabase.";
 "Athena är en app för poddar och ljudböcker. Upptäck nya poddar, följ dem du gillar, lyssna på ljudböcker och fortsätt alltid där du slutade. Appen är gratis, du behöver inget konto och det finns ingen reklam." = "Athena is an app for podcasts and audiobooks. Discover new podcasts, follow the ones you like, listen to audiobooks and always pick up where you left off. The app is free, you don't need an account and there are no ads.";
 "Athena är gratis att använda för att lyssna på poddar och ljudböcker för eget bruk." = "Athena is free to use for listening to podcasts and audiobooks for personal use.";
+"Australien" = "Australia";
 "Av" = "Off";
 "Avbryt" = "Cancel";
 "Avmarkera alla" = "Deselect all";
@@ -128,6 +129,7 @@
 "Byt språk…" = "Change language…";
 "Börja lyssna" = "Start listening";
 "Chromecast och Google TV" = "Chromecast and Google TV";
+"Danmark" = "Denmark";
 "Data" = "Data";
 "Databasen behöver uppdateras för ljudböcker: kör filen supabase/ljudbocker.sql i Supabase (SQL Editor → Run)." = "The database needs an update for audiobooks: run the file supabase/ljudbocker.sql in Supabase (SQL Editor → Run).";
 "Databasen behöver uppdateras för papperskorgen: kör filen supabase/papperskorg.sql i Supabase (SQL Editor → Run)." = "The database needs an update for the trash: run the file supabase/papperskorg.sql in Supabase (SQL Editor → Run).";
@@ -301,7 +303,9 @@
 "Inte utvalda" = "Not featured";
 "Inte vald" = "Not selected";
 "Integritetspolicy" = "Privacy policy";
+"Island" = "Iceland";
 "KLART" = "DONE";
+"Kanada" = "Canada";
 "Kapitel" = "Chapters";
 "Kapitel %lld" = "Chapter %lld";
 "Kapitel %@" = "Chapter %@";
@@ -416,6 +420,7 @@
 "Nedladdad" = "Downloaded";
 "Nedladdat" = "Downloaded";
 "Nedladdningar" = "Downloads";
+"Norge" = "Norway";
 "Notiser" = "Notifications";
 "Ny admin" = "New admin";
 "Nya avsnitt" = "New episodes";
@@ -522,6 +527,7 @@
 "Stannar när avsnittet tar slut" = "Stops when the episode ends";
 "Starta om appen för att byta språk helt." = "Restart the app to switch the language fully.";
 "Statistik" = "Statistics";
+"Storbritannien" = "UK";
 "Stäng" = "Close";
 "Stäng av sovtimern" = "Turn off sleep timer";
 "Stäng meddelandet" = "Close the message";
@@ -587,7 +593,13 @@
 "Tillåt notiser för Athena i telefonens inställningar" = "Allow notifications for Athena in the phone's settings";
 "Tips: skriv ett nummer, t.ex. 12, för att hitta avsnitt 12." = "Tip: type a number, e.g. 12, to find episode 12.";
 "Topp 50" = "Top 50";
+"Topp 50 i Australien" = "Top 50 in Australia";
+"Topp 50 i Danmark" = "Top 50 in Denmark";
 "Topp 50 i Finland" = "Top 50 in Finland";
+"Topp 50 i Island" = "Top 50 in Iceland";
+"Topp 50 i Kanada" = "Top 50 in Canada";
+"Topp 50 i Norge" = "Top 50 in Norway";
+"Topp 50 i Storbritannien" = "Top 50 in the UK";
 "Topp 50 i Sverige" = "Top 50 in Sweden";
 "Topp 50 i USA" = "Top 50 in the US";
 "Topplista" = "Top chart";
