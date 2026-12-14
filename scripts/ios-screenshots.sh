@@ -27,7 +27,8 @@ xcrun simctl install "$UDID" "$APP"
 BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
 
 # Står det t.ex. [bilder: player playerbook] i commit-meddelandet tas bara de bilderna
-ONLY=$(git log -1 --format=%B | sed -n 's/.*\[bilder: *\([^]]*\)\].*/\1/p' | tail -1)
+ONLY=""
+[ "${GITHUB_REF_NAME:-}" = "preview" ] && ONLY=$(git log -1 --format=%B | sed -n 's/.*\[bilder: *\([^]]*\)\].*/\1/p' | tail -1)
 echo "Bara: ${ONLY:-alla}"
 
 shot() {
