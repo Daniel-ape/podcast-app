@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -174,9 +175,9 @@ fun TvRoot(shot: String? = null) {
             }
         },
     ) {
-        Row(Modifier.fillMaxSize()) {
-            Rail(section, nowPlaying = player.current != null, onSelect = { section = it; stack.clear() }, onPlayer = { showPlayer = true })
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+        // Innehållet fyller hela skärmen; menyn svävar ovanpå högst upp
+        CompositionLocalProvider(LocalTopInset provides 110.dp) {
+            Box(Modifier.fillMaxSize()) {
                 when (val d = stack.lastOrNull()) {
                     is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
                     is Detail.Chart -> TvChartScreen(d.code, ::open)
@@ -191,6 +192,8 @@ fun TvRoot(shot: String? = null) {
                 }
             }
         }
+        TopDock(section, nowPlaying = player.current != null, onSelect = { section = it; stack.clear() }, onPlayer = { showPlayer = true },
+            modifier = Modifier.align(Alignment.TopCenter))
         if (showPlayer && player.current != null) TvPlayer()
     }
 }
@@ -303,45 +306,54 @@ private fun ChartsRow(onChart: (String) -> Unit) {
     }
 }
 
-// ---------- Menyn ----------
+// ---------- Menyn: en svävande rad högst upp ----------
+
+/** Hur mycket plats menyn tar högst upp, så att innehållet börjar under den */
+val LocalTopInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
 @Composable
-private fun Rail(selected: Section, nowPlaying: Boolean, onSelect: (Section) -> Unit, onPlayer: () -> Unit) {
-    Column(
-        Modifier.width(250.dp).fillMaxHeight().background(Color(0xFF070C1E)).padding(vertical = 36.dp, horizontal = 18.dp),
+private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) -> Unit, onPlayer: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(top = 24.dp)
+            .clip(CircleShape)
+            .background(Color(0xE6070C1E))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(Modifier.padding(start = 14.dp, bottom = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark), null, Modifier.size(40.dp))
-            Spacer(Modifier.width(12.dp))
-            androidx.compose.material3.Text("Athena", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = W.accent)
-        }
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark), null,
+            Modifier.padding(start = 10.dp, end = 8.dp).size(34.dp))
         for (s in Section.entries) {
-            TvClickable({ onSelect(s) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(12.dp), focusScale = 1.03f) { focused ->
+            TvClickable({ onSelect(s) }, shape = CircleShape, focusScale = 1.06f) { focused ->
                 Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (focused) W.accent else if (s == selected) Color.White.copy(alpha = 0.1f) else Color.Transparent)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.background(if (focused) W.accent else if (s == selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val fg = if (focused) W.onAccent else if (s == selected) W.accent else Color.White.copy(alpha = 0.8f)
-                    Icon(s.icon, null, tint = fg, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Text(s.title, fontSize = 20.sp, fontWeight = if (s == selected) FontWeight.Bold else FontWeight.Medium, color = fg)
+                    val fg = if (focused) W.onAccent else if (s == selected) W.accent else Color.White.copy(alpha = 0.85f)
+                    Icon(s.icon, null, tint = fg, modifier = Modifier.size(24.dp))
+                    // Texten syns på den valda och den markerade, så raden hålls kort
+                    if (focused || s == selected) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(s.title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = fg)
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
         if (nowPlaying) {
             val p = WaveApp.player
-            TvClickable(onPlayer, Modifier.fillMaxWidth()) { focused ->
-                Row(Modifier.fillMaxWidth().background(if (focused) W.card2 else W.card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(p.current?.artworkUrl, 48.dp, 8.dp)
+            Spacer(Modifier.width(6.dp))
+            TvClickable(onPlayer, shape = CircleShape, focusScale = 1.06f) { focused ->
+                Row(Modifier.background(if (focused) W.accent else Color.White.copy(alpha = 0.1f)).padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(36.dp).clip(CircleShape)) { Artwork(p.current?.artworkUrl, 36.dp, 18.dp) }
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (p.isPlaying) "Spelas nu" else "Pausad", fontSize = 14.sp, color = W.accent)
-                        androidx.compose.material3.Text(p.current?.title ?: "", fontSize = 15.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    androidx.compose.material3.Text(p.current?.title ?: "", fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (focused) W.onAccent else Color.White, modifier = Modifier.width(180.dp))
+                    Icon(if (p.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null,
+                        tint = if (focused) W.onAccent else W.accent, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -358,6 +370,7 @@ private fun TvHome(onOpen: (Podcast) -> Unit, onChart: (String) -> Unit, onPlay:
     val first = remember { FocusRequester() }
     LaunchedEffect(hero?.feedUrl) { if (hero != null) runCatching { first.requestFocus() } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
+        // Utvalt ligger bakom den svävande menyn
         if (hero != null) item(key = "hero") { Hero(hero, first, onOpen, onPlay) }
         val cont = lib.inProgress
         if (cont.isNotEmpty()) item(key = "cont") {
@@ -382,11 +395,11 @@ private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, o
     val lib = WaveApp.library
     LaunchedEffect(p.feedUrl) { if (lib.episodesByFeed[p.feedUrl] == null) lib.refresh(p) }
     val latest = lib.episodesByFeed[p.feedUrl]?.firstOrNull()
-    Box(Modifier.fillMaxWidth().height(420.dp)) {
+    Box(Modifier.fillMaxWidth().height(520.dp)) {
         BlurredArtwork(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(W.bg.copy(alpha = 0.9f), Color.Transparent))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, W.bg), startY = 300f)))
-        Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 30.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("UTVALT", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = W.accent, letterSpacing = 2.sp)
                 androidx.compose.material3.Text(p.title, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
@@ -413,7 +426,7 @@ private fun TvBrowse(books: Boolean, onOpen: (Podcast) -> Unit, onChart: (String
     val all = if (books) c.audiobooks else c.podcasts
     val cats = all.groupBy { Categories.name(it.category) ?: "" }.filterKeys { it.isNotEmpty() }
         .entries.sortedByDescending { it.value.size }.filter { it.value.size >= 3 }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 20.dp, bottom = 60.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = LocalTopInset.current, bottom = 60.dp)) {
         item { Text(if (books) "Ljudböcker" else "Podcast", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White,
             modifier = Modifier.padding(start = 48.dp, top = 20.dp)) }
         if (!books) item(key = "charts") { ChartsRow(onChart) }
@@ -429,7 +442,8 @@ private fun TvBrowse(books: Boolean, onOpen: (Podcast) -> Unit, onChart: (String
 
 @Composable
 private fun PodcastGrid(title: String, pods: List<Podcast>, onOpen: (Podcast) -> Unit, numbered: Boolean = false, header: @Composable () -> Unit = {}) {
-    LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(48.dp),
+    LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Column { header(); Text(title, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = Color.White) }
@@ -464,7 +478,7 @@ private fun TvPodcastScreen(p: Podcast, onPlay: (Episode) -> Unit) {
     LaunchedEffect(p.feedUrl) { runCatching { first.requestFocus() } }
     Box(Modifier.fillMaxSize()) {
         BlurredArtwork(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.7f)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(48.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Artwork(p.artworkUrl, 300.dp, 18.dp)
@@ -518,7 +532,7 @@ private fun TvPodcastScreen(p: Podcast, onPlay: (Episode) -> Unit) {
 @Composable
 private fun TvLibrary(onOpen: (Podcast) -> Unit, onPlay: (Episode) -> Unit) {
     val lib = WaveApp.library
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 20.dp, bottom = 60.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = LocalTopInset.current, bottom = 60.dp)) {
         item { Text("Bibliotek", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 48.dp, top = 20.dp)) }
         val cont = lib.inProgress
         if (cont.isNotEmpty()) item {
@@ -571,7 +585,7 @@ private fun TvSearch(query: String, onQuery: (String) -> Unit, onOpen: (Podcast)
 
 @Composable
 private fun TvSettings() {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(48.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp)) {
         item { Text("Inställningar", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White) }
         item { Text("Appens språk", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 30.dp, bottom = 14.dp)) }
         item {
