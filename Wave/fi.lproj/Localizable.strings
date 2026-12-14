@@ -32,6 +32,8 @@
 "%@ ljudböcker" = "%@ äänikirjaa";
 "%lld min" = "%lld min";
 "%@ min" = "%@ min";
+"%lld min kvar" = "%lld min jäljellä";
+"%@ min kvar" = "%@ min jäljellä";
 "%lld minuter" = "%lld minuuttia";
 "%@ minuter" = "%@ minuuttia";
 "%lld ny" = "%lld uusi";
@@ -358,6 +360,7 @@
 "Ladda ner avsnitt för att lyssna utan internet." = "Lataa jaksoja kuunnellaksesi ilman internetiä.";
 "Ladda ner nya avsnitt automatiskt" = "Lataa uudet jaksot automaattisesti";
 "Laddar ner…" = "Ladataan…";
+"Laddar …" = "Ladataan …";
 "Letar efter Chromecast-enheter på ditt wifi …" = "Etsitään Chromecast-laitteita wifi-verkostasi …";
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Etsitään äänikirjoja: %lld / %lld podcastia…";
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Etsitään äänikirjoja: %@ / %@ podcastia…";
@@ -512,6 +515,7 @@
 "Spelas" = "Soi";
 "Spelas härnäst" = "Soi seuraavaksi";
 "Spelas nu" = "Soi nyt";
+"Spelat" = "Kuunneltu";
 "Sport" = "Urheilu";
 "Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk." = "Spotify-linkeissä ei ole RSS-syötettä. Käytä Hae podcast -toimintoa tai podcastin RSS-linkkiä.";
 "Språk" = "Kieli";

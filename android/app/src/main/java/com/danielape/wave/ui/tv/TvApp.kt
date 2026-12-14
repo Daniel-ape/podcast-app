@@ -552,61 +552,109 @@ private fun TvChartScreen(code: String, onOpen: (Podcast) -> Unit) {
 
 // ---------- Podd- och bokprofil ----------
 
+/**
+ * Podd- eller boksidan: allt om podden står still till vänster, avsnitten/kapitlen bläddras till höger.
+ * Huvudknappen fortsätter där man var, annars spelar den senaste avsnittet eller första kapitlet.
+ */
 @Composable
 private fun TvPodcastScreen(p: Podcast, onPlay: (Episode) -> Unit) {
     val lib = WaveApp.library
     LaunchedEffect(p.feedUrl) { lib.refresh(p) }
     val eps = lib.episodesByFeed[p.feedUrl] ?: emptyList()
     val list = if (p.isAudiobook) eps.reversed() else eps
+    val resume = list.firstOrNull { (lib.position(it)) > 15 && !lib.isPlayed(it) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(p.feedUrl) { runCatching { first.requestFocus() } }
-    Box(Modifier.fillMaxSize()) {
-        TvBackdrop(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.7f)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp)) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(p.artworkUrl, 300.dp, 18.dp)
-                    Spacer(Modifier.width(40.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (p.isAudiobook) "LJUDBOK" else "PODCAST", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = W.accent, letterSpacing = 2.sp)
-                        androidx.compose.material3.Text(p.title, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis, lineHeight = 48.sp)
-                        androidx.compose.material3.Text(p.author, fontSize = 20.sp, color = W.secondary, maxLines = 1)
-                        val summary = p.summary?.replace(Regex("<[^>]+>"), "")?.trim()
-                        if (!summary.isNullOrEmpty()) androidx.compose.material3.Text(summary, fontSize = 18.sp, color = Color.White.copy(alpha = 0.8f),
-                            maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 26.sp, modifier = Modifier.padding(top = 12.dp))
-                        Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            TvButton(if (p.isAudiobook) "Börja lyssna" else "Spela senaste", Icons.Rounded.PlayArrow, primary = true, focusRequester = first) {
-                                list.firstOrNull()?.let(onPlay)
-                            }
-                            val subscribed = lib.isSubscribed(p.feedUrl)
-                            TvButton(if (subscribed) "Följer" else "Följ", if (subscribed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder) {
-                                lib.toggleSubscription(p)
-                            }
-                        }
-                    }
-                }
-                Text(if (p.isAudiobook) "Kapitel" else "Avsnitt", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White,
-                    modifier = Modifier.padding(top = 36.dp, bottom = 12.dp))
+    LaunchedEffect(p.feedUrl) { kotlinx.coroutines.delay(150); runCatching { first.requestFocus() } }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(p.artworkUrl) { tint = com.danielape.wave.ui.artTint(ctx, p.artworkUrl) }
+    val bg by androidx.compose.animation.animateColorAsState(tint ?: W.navy, label = "pod")
+
+    Row(
+        Modifier.fillMaxSize()
+            .background(Brush.horizontalGradient(listOf(bg.copy(alpha = 0.55f).compositeOver(W.bg), W.bg)))
+            .padding(start = 56.dp, end = 40.dp, top = LocalTopInset.current, bottom = 24.dp),
+    ) {
+        // Vänster: podden
+        Column(Modifier.width(380.dp).fillMaxHeight().padding(end = 36.dp)) {
+            Artwork(p.artworkUrl, 240.dp, 16.dp)
+            Text(if (p.isAudiobook) "LJUDBOK" else "PODCAST", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = W.accent,
+                letterSpacing = 2.sp, modifier = Modifier.padding(top = 18.dp))
+            androidx.compose.material3.Text(p.title, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, lineHeight = 35.sp, modifier = Modifier.padding(top = 4.dp))
+            androidx.compose.material3.Text(p.author, fontSize = 17.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1,
+                modifier = Modifier.padding(top = 4.dp))
+            Text(listOfNotNull(Categories.name(p.category), if (list.isNotEmpty()) tr("${list.size} ${if (p.isAudiobook) "kapitel" else "avsnitt"}") else null)
+                .joinToString(" · "), fontSize = 15.sp, color = W.secondary, modifier = Modifier.padding(top = 4.dp))
+            val summary = p.summary?.replace(Regex("<[^>]+>"), "")?.trim()
+            if (!summary.isNullOrEmpty()) {
+                androidx.compose.material3.Text(summary, fontSize = 15.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 4,
+                    overflow = TextOverflow.Ellipsis, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
-                TvClickable({ onPlay(e) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), focusScale = 1.02f) { focused ->
-                    Row(Modifier.fillMaxWidth().background(if (focused) W.card2 else Color.White.copy(alpha = 0.05f)).padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        if (p.isAudiobook) {
-                            androidx.compose.material3.Text("${i + 1}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = W.accent, modifier = Modifier.width(56.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            androidx.compose.material3.Text(shortEpisodeTitle(e.title, p.title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (lib.isPlayed(e)) W.secondary else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val meta = listOfNotNull(e.pubDate?.takeIf { !p.isAudiobook }?.let { episodeLabel(it) },
-                                e.duration?.takeIf { it > 0 }?.let { shortDuration(it) }).joinToString(" · ")
-                            if (meta.isNotEmpty()) Text(meta, fontSize = 16.sp, color = W.secondary)
-                        }
-                        Icon(Icons.Rounded.PlayArrow, null, tint = if (focused) W.accent else Color.White.copy(alpha = 0.6f), modifier = Modifier.size(32.dp))
-                    }
+            Spacer(Modifier.weight(1f))
+            val mainText = when {
+                resume != null -> tr("Fortsätt lyssna")
+                p.isAudiobook -> tr("Börja lyssna")
+                else -> tr("Spela senaste")
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton(mainText, Icons.Rounded.PlayArrow, primary = true, focusRequester = first) {
+                    (resume ?: list.firstOrNull())?.let(onPlay)
+                }
+                val subscribed = lib.isSubscribed(p.feedUrl)
+                TvButton(if (subscribed) "Följer" else "Följ", if (subscribed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder) {
+                    lib.toggleSubscription(p)
                 }
             }
+        }
+
+        // Höger: avsnitten eller kapitlen
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Text(if (p.isAudiobook) "Kapitel" else "Avsnitt", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                modifier = Modifier.padding(bottom = 12.dp, start = 4.dp))
+            if (list.isEmpty()) {
+                Text("Laddar …", fontSize = 18.sp, color = W.secondary, modifier = Modifier.padding(start = 4.dp))
+            }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(4.dp)) {
+                itemsIndexed(list, key = { _, e -> e.id }) { i, e -> EpisodeRowTv(p, e, i, onPlay) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRowTv(p: Podcast, e: Episode, i: Int, onPlay: (Episode) -> Unit) {
+    val lib = WaveApp.library
+    val played = lib.isPlayed(e)
+    val pos = lib.position(e)
+    val d = e.duration ?: 0.0
+    val playing = WaveApp.player.current?.id == e.id
+    TvClickable({ onPlay(e) }, Modifier.fillMaxWidth().padding(vertical = 3.dp), focusScale = 1.015f) { focused ->
+        Row(
+            Modifier.fillMaxWidth().background(if (focused) Color.White else Color.White.copy(alpha = 0.06f)).padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val fg = if (focused) Color.Black else Color.White
+            val sub = if (focused) Color.Black.copy(alpha = 0.6f) else W.secondary
+            if (p.isAudiobook) {
+                androidx.compose.material3.Text("${i + 1}", fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    color = if (focused) Color.Black else W.accent, modifier = Modifier.width(44.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                androidx.compose.material3.Text(shortEpisodeTitle(e.title, p.title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (played && !focused) W.secondary else fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val left = if (pos > 15 && d > 0 && !played) tr("${((d - pos) / 60).toInt().coerceAtLeast(1)} min kvar") else null
+                val meta = listOfNotNull(e.pubDate?.takeIf { !p.isAudiobook }?.let { episodeLabel(it) },
+                    left ?: e.duration?.takeIf { it > 0 }?.let { shortDuration(it) }, if (played) tr("Spelat") else null).joinToString(" · ")
+                if (meta.isNotEmpty()) androidx.compose.material3.Text(meta, fontSize = 15.sp, color = sub, maxLines = 1)
+                if (pos > 15 && d > 0 && !played) {
+                    Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.5f).height(3.dp).clip(CircleShape).background(sub.copy(alpha = 0.3f))) {
+                        Box(Modifier.fillMaxWidth((pos / d).toFloat().coerceIn(0f, 1f)).height(3.dp).background(if (focused) Color.Black else W.accent))
+                    }
+                }
+            }
+            Icon(if (playing && WaveApp.player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null,
+                tint = if (focused) Color.Black else Color.White.copy(alpha = 0.6f), modifier = Modifier.size(28.dp))
         }
     }
 }
