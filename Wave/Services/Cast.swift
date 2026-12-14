@@ -1,6 +1,7 @@
 import GoogleCast
 import SwiftUI
 import UIKit
+import AVKit
 
 /// Chromecast: hittar enheter på samma wifi och skickar avsnittet dit.
 /// Telefonen blir då en fjärrkontroll; spelaren i appen styr ljudet på tv:n eller högtalaren.
@@ -99,4 +100,52 @@ extension Episode {
         if path.hasSuffix(".wav") { return "audio/wav" }
         return "audio/mpeg"
     }
+}
+
+/// En knapp för att välja var ljudet spelas: AirPlay eller Chromecast
+struct OutputButton: View {
+    @ObservedObject private var cast = CastManager.shared
+    @State private var picker = AirPlayPicker.Holder()
+
+    var body: some View {
+        Menu {
+            Button {
+                picker.show()
+            } label: {
+                Label("AirPlay", systemImage: "airplayaudio")
+            }
+            Button {
+                GCKCastContext.sharedInstance().presentCastDialog()
+            } label: {
+                Label(cast.deviceName ?? "Chromecast", systemImage: cast.isConnected ? "checkmark" : "tv.and.mediabox")
+            }
+        } label: {
+            Image(systemName: cast.isConnected ? "tv.and.mediabox.fill" : "airplayaudio")
+                .font(.title2)
+                .foregroundStyle(cast.isConnected ? Theme.accent : Color.white.opacity(0.85))
+        }
+        .background(AirPlayPicker(holder: picker).frame(width: 1, height: 1).opacity(0.01))
+    }
+}
+
+/// Osynlig AirPlay-väljare som kan öppnas från menyn
+struct AirPlayPicker: UIViewRepresentable {
+    final class Holder {
+        weak var view: AVRoutePickerView?
+        func show() {
+            guard let v = view else { return }
+            for case let b as UIButton in v.subviews { b.sendActions(for: .touchUpInside) }
+        }
+    }
+
+    let holder: Holder
+
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let v = AVRoutePickerView()
+        v.prioritizesVideoDevices = false
+        holder.view = v
+        return v
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) { holder.view = uiView }
 }

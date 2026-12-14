@@ -110,10 +110,7 @@ struct NowPlayingView: View {
                             .lineLimit(1)
                     }
                     Spacer()
-                    CastButton()
-                        .frame(width: 24, height: 24)
-                        .frame(width: 44, height: 44)
-                        .accessibilityLabel("Chromecast")
+                    Color.clear.frame(width: 44, height: 44)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -297,9 +294,9 @@ struct NowPlayingView: View {
                     }
                     .accessibilityLabel("Sovtimer")
                     Spacer()
-                    AirPlayButton()
+                    OutputButton()
                         .frame(width: 56, height: 44)
-                        .accessibilityLabel("AirPlay")
+                        .accessibilityLabel("Spela på")
                     Spacer()
                     Button { onOpenQueue() } label: {
                         ZStack(alignment: .topTrailing) {
