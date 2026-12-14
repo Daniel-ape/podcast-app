@@ -56,6 +56,8 @@
 "%@ togs bort." = "%@ poistettiin.";
 "%lld trasiga flöden" = "%lld rikkinäistä syötettä";
 "%@ trasiga flöden" = "%@ rikkinäistä syötettä";
+"%lld träffar" = "%lld osumaa";
+"%@ träffar" = "%@ osumaa";
 "%lld utvalda" = "%lld suositeltua";
 "%@ utvalda" = "%@ suositeltua";
 "%lld utvalda · %lld" = "%lld suositeltua · %lld";
@@ -160,6 +162,7 @@
 "Du följer %lld" = "Seuraat %lld";
 "Du följer %@" = "Seuraat %@";
 "Du följer inga poddar än" = "Et seuraa vielä yhtään podcastia";
+"Du följer inga poddar än. Öppna en podd och välj Följ." = "Et seuraa vielä yhtään podcastia. Avaa podcast ja valitse Seuraa.";
 "Du är ikapp med allt" = "Olet ajan tasalla kaikesta";
 "Du är inte inloggad som admin." = "Et ole kirjautunut ylläpitäjänä.";
 "Dölj" = "Piilota";
@@ -350,6 +353,7 @@
 "Kö" = "Jono";
 "Kön är tom" = "Jono on tyhjä";
 "Kön är tom. Lägg till avsnitt via •••-menyn." = "Jono on tyhjä. Lisää jaksoja •••-valikosta.";
+"LJUDBOK" = "ÄÄNIKIRJA";
 "Ladda ner" = "Lataa";
 "Ladda ner avsnitt för att lyssna utan internet." = "Lataa jaksoja kuunnellaksesi ilman internetiä.";
 "Ladda ner nya avsnitt automatiskt" = "Lataa uudet jaksot automaattisesti";
@@ -436,11 +440,13 @@
 "Ordning: poddar" = "Järjestys: podcastit";
 "Ordningen sparad" = "Järjestys tallennettu";
 "Ospelade" = "Kuuntelemattomat";
+"PODCAST" = "PODCAST";
 "Papperskorg" = "Roskakori";
 "Papperskorg (%lld)" = "Roskakori (%lld)";
 "Papperskorg (%@)" = "Roskakori (%@)";
 "Papperskorgen är tom." = "Roskakori on tyhjä.";
 "Pausa" = "Tauko";
+"Pausad" = "Tauolla";
 "Per kategori" = "Kategorioittain";
 "Personen kan inte längre ändra poddarna i Athena." = "Henkilö ei voi enää muuttaa Athenan podcasteja.";
 "Podcast" = "Podcastit";
@@ -525,6 +531,7 @@
 "Sätt" = "Aseta";
 "Så fungerar det" = "Näin se toimii";
 "Så når du oss" = "Näin tavoitat meidät";
+"Sök" = "Haku";
 "Sök bland avsnitten" = "Hae jaksoista";
 "Sök bland kapitlen" = "Hae luvuista";
 "Sök bland ljudböckerna" = "Hae äänikirjoista";
@@ -534,6 +541,7 @@
 "Sök i Apple Podcasts" = "Hae Apple Podcastsista";
 "Sök i katalogen" = "Hae luettelosta";
 "Sök podd" = "Hae podcast";
+"Sök poddar och ljudböcker" = "Hae podcasteja ja äänikirjoja";
 "Sök titel, ämne eller nummer" = "Hae nimeä, aihetta tai numeroa";
 "Sökningen misslyckades. Kontrollera anslutningen." = "Haku epäonnistui. Tarkista yhteys.";
 "T.ex. Nya poddar varje vecka!" = "Esim. Uusia podcasteja joka viikko!";
@@ -597,6 +605,7 @@
 "Typ" = "Tyyppi";
 "Töm papperskorgen" = "Tyhjennä roskakori";
 "USA" = "Yhdysvallat";
+"UTVALT" = "SUOSITELTU";
 "Uppdatera alla poddar" = "Päivitä kaikki podcastit";
 "Uppdaterar…" = "Päivitetään…";
 "Uppgifter" = "Tiedot";
@@ -606,6 +615,7 @@
 "Utloggad" = "Kirjauduttu ulos";
 "Utvald" = "Suositeltu";
 "Utvalda" = "Suositellut";
+"Utvalda ljudböcker" = "Suositellut äänikirjat";
 "Utvalda poddar visas överst under Podcast och på startsidan." = "Suositellut podcastit näytetään ylimpänä Podcastit-välilehdellä ja etusivulla.";
 "Utvalt" = "Suositeltua";
 "Vad appen hämtar från internet" = "Mitä sovellus hakee internetistä";
@@ -628,6 +638,7 @@
 "Visa fler" = "Näytä lisää";
 "Visa för alla" = "Näytä kaikille";
 "Visa igen" = "Näytä uudelleen";
+"Visa podden" = "Näytä podcast";
 "Visas i din profil. Du kan hoppa över." = "Näkyy profiilissasi. Voit ohittaa tämän.";
 "Visas igen" = "Näkyy taas";
 "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer." = "Näkyy kansikuvissa merkinnällä SV, FI tai EN. Jos et valitse, sovellus arvaa otsikosta ja kuvauksesta.";

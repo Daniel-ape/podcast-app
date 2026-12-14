@@ -141,10 +141,13 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33) {
+        // På en tv (Android TV / Google TV) visas ett eget gränssnitt som styrs med fjärrkontrollen
+        val tv = com.danielape.wave.ui.tv.isTv(this)
+        if (Build.VERSION.SDK_INT >= 33 && !tv) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        setContent { WaveTheme { Root() } }
+        val tvShot = intent?.getStringExtra("tvshot")
+        setContent { WaveTheme { if (tv) com.danielape.wave.ui.tv.TvRoot(tvShot) else Root() } }
         runFeedTest(intent?.getStringExtra("feedtest"))
         // Poddkatalogen hämtas när appen öppnas och sedan varannan minut medan den syns,
         // så nya poddar från admin dyker upp för alla

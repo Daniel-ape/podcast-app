@@ -56,6 +56,8 @@
 "%@ togs bort." = "%@ removed.";
 "%lld trasiga flöden" = "%lld broken feeds";
 "%@ trasiga flöden" = "%@ broken feeds";
+"%lld träffar" = "%lld results";
+"%@ träffar" = "%@ results";
 "%lld utvalda" = "%lld featured";
 "%@ utvalda" = "%@ featured";
 "%lld utvalda · %lld" = "%lld featured · %lld";
@@ -160,6 +162,7 @@
 "Du följer %lld" = "You follow %lld";
 "Du följer %@" = "You follow %@";
 "Du följer inga poddar än" = "You don't follow any podcasts yet";
+"Du följer inga poddar än. Öppna en podd och välj Följ." = "You don't follow any podcasts yet. Open a podcast and choose Follow.";
 "Du är ikapp med allt" = "You're all caught up";
 "Du är inte inloggad som admin." = "You're not signed in as admin.";
 "Dölj" = "Hide";
@@ -350,6 +353,7 @@
 "Kö" = "Queue";
 "Kön är tom" = "The queue is empty";
 "Kön är tom. Lägg till avsnitt via •••-menyn." = "The queue is empty. Add episodes from the ••• menu.";
+"LJUDBOK" = "AUDIOBOOK";
 "Ladda ner" = "Download";
 "Ladda ner avsnitt för att lyssna utan internet." = "Download episodes to listen without internet.";
 "Ladda ner nya avsnitt automatiskt" = "Download new episodes automatically";
@@ -436,11 +440,13 @@
 "Ordning: poddar" = "Order: podcasts";
 "Ordningen sparad" = "Order saved";
 "Ospelade" = "Unplayed";
+"PODCAST" = "PODCAST";
 "Papperskorg" = "Trash";
 "Papperskorg (%lld)" = "Trash (%lld)";
 "Papperskorg (%@)" = "Trash (%@)";
 "Papperskorgen är tom." = "The trash is empty.";
 "Pausa" = "Pause";
+"Pausad" = "Paused";
 "Per kategori" = "By category";
 "Personen kan inte längre ändra poddarna i Athena." = "The person can no longer change the podcasts in Athena.";
 "Podcast" = "Podcasts";
@@ -525,6 +531,7 @@
 "Sätt" = "Set";
 "Så fungerar det" = "How it works";
 "Så når du oss" = "How to reach us";
+"Sök" = "Search";
 "Sök bland avsnitten" = "Search episodes";
 "Sök bland kapitlen" = "Search chapters";
 "Sök bland ljudböckerna" = "Search audiobooks";
@@ -534,6 +541,7 @@
 "Sök i Apple Podcasts" = "Search Apple Podcasts";
 "Sök i katalogen" = "Search the catalog";
 "Sök podd" = "Search podcast";
+"Sök poddar och ljudböcker" = "Search podcasts and audiobooks";
 "Sök titel, ämne eller nummer" = "Search title, topic or number";
 "Sökningen misslyckades. Kontrollera anslutningen." = "The search failed. Check your connection.";
 "T.ex. Nya poddar varje vecka!" = "E.g. New podcasts every week!";
@@ -597,6 +605,7 @@
 "Typ" = "Type";
 "Töm papperskorgen" = "Empty the trash";
 "USA" = "USA";
+"UTVALT" = "FEATURED";
 "Uppdatera alla poddar" = "Refresh all podcasts";
 "Uppdaterar…" = "Refreshing…";
 "Uppgifter" = "Details";
@@ -606,6 +615,7 @@
 "Utloggad" = "Signed out";
 "Utvald" = "Featured";
 "Utvalda" = "Featured";
+"Utvalda ljudböcker" = "Featured audiobooks";
 "Utvalda poddar visas överst under Podcast och på startsidan." = "Featured podcasts are shown at the top under Podcasts and on the home page.";
 "Utvalt" = "Featured";
 "Vad appen hämtar från internet" = "What the app fetches from the internet";
@@ -628,6 +638,7 @@
 "Visa fler" = "Show more";
 "Visa för alla" = "Show to everyone";
 "Visa igen" = "Show again";
+"Visa podden" = "View podcast";
 "Visas i din profil. Du kan hoppa över." = "Shown in your profile. You can skip this.";
 "Visas igen" = "Shown again";
 "Visas som SV, FI eller EN på omslagen. Appen gissar från titel och beskrivning om du inte väljer." = "Shown as SV, FI or EN on the covers. If you don't choose, the app guesses from the title and description.";

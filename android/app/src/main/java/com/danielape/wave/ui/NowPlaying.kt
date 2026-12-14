@@ -101,7 +101,7 @@ import coil.imageLoader
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private fun rateText(r: Float) = (if (r % 1f == 0f) r.toInt().toString() else r.toString()).replace('.', ',') + "×"
+fun rateText(r: Float) = (if (r % 1f == 0f) r.toInt().toString() else r.toString()).replace('.', ',') + "×"
 
 /** Spelaren i helskärm, likadan som på iPhone. Dra nedåt för att stänga. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
