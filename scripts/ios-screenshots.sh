@@ -30,18 +30,23 @@ BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist"
 ONLY=""
 [ "${GITHUB_REF_NAME:-}" = "preview" ] && ONLY=$(git log -1 --format=%B | sed -n 's/.*\[bilder: *\([^]]*\)\].*/\1/p' | tail -1)
 echo "Bara: ${ONLY:-alla}"
+# [språk: en] i commit-meddelandet tar bilderna på engelska och sparar dem som namn-en.png
+SHOTLANG=""
+[ "${GITHUB_REF_NAME:-}" = "preview" ] && SHOTLANG=$(git log -1 --format=%B | sed -n 's/.*\[språk: *\([a-z][a-z]\)\].*/\1/p' | tail -1)
+SUFFIX=""; LANGARGS=""
+if [ -n "$SHOTLANG" ]; then SUFFIX="-$SHOTLANG"; LANGARGS="-lang $SHOTLANG"; fi
 
 shot() {
   if [ -n "$ONLY" ] && ! printf ' %s ' "$ONLY" | grep -q " $1 "; then return; fi
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -shot "$1"
+  xcrun simctl launch "$UDID" "$BUNDLE" -shot "$1" $LANGARGS
   sleep "$2"
-  xcrun simctl io "$UDID" screenshot "shots-ios/$1.png"
+  xcrun simctl io "$UDID" screenshot "shots-ios/$1$SUFFIX.png"
 }
 
 # Med bara några bilder: starta appen en stund först så katalogen och flödena hinner laddas
 if [ -n "$ONLY" ]; then
-  xcrun simctl launch "$UDID" "$BUNDLE" -shot homeempty
+  xcrun simctl launch "$UDID" "$BUNDLE" -shot homeempty $LANGARGS
   sleep 40
 fi
 
