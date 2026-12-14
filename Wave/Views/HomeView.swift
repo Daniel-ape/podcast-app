@@ -118,6 +118,9 @@ struct HomeView: View {
                             .padding(.horizontal, 16)
                         }
 
+                        // Topp 50 i Finland, Sverige och USA
+                        TopChartsRow()
+
                         // Poddar som admin har lagt till och som man inte följer än
                         let fresh = catalog.podcasts.filter { !library.isSubscribed($0) }.prefix(10)
                         if !fresh.isEmpty {
@@ -256,6 +259,9 @@ struct WelcomeView: View {
             } else {
                 SectionHeader("Populärt i Athena", kind: .podcast, actionTitle: "Visa alla", action: onExplore)
                 ChartPager(podcasts: catalog.featured + catalog.podcasts.filter { $0.featured != true }, showFollow: true)
+
+                // Topp 50 i Finland, Sverige och USA
+                TopChartsRow()
 
                 let cats = Dictionary(grouping: catalog.podcasts) { Theme.categoryName($0.category) ?? "" }
                     .filter { !$0.key.isEmpty && $0.value.count >= 2 }

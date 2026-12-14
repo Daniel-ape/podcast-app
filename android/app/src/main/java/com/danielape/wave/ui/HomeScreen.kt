@@ -198,6 +198,8 @@ fun HomeScreen() {
                     }
                 }
             }
+            // Topp 50 i Finland, Sverige och USA
+            item(key = "home-top") { TopChartsRow() }
 
             // Poddar som admin har lagt till och som man inte följer än
             val fresh = WaveApp.catalog.podcasts.filter { !lib.isSubscribed(it.feedUrl) }.take(10)
@@ -302,6 +304,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.welcome() {
     }
     item { SectionHeader("Populärt i Athena", "Visa alla", kind = "podcast") { Nav.selectTab(1) } }
     item { ChartPager(all.filter { it.featured } + all.filter { !it.featured }, showFollow = true) }
+    // Topp 50 i Finland, Sverige och USA
+    item(key = "welcome-top") { TopChartsRow() }
     val books = WaveApp.catalog.audiobooks
     if (books.isNotEmpty()) {
         item { SectionHeader("Nya ljudböcker", "Visa alla", kind = "audiobook") { Nav.selectTab(2) } }

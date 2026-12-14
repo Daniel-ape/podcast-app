@@ -136,7 +136,6 @@ fun ExploreScreen(books: Boolean = false) {
 
     // Hämta katalogen på nytt varje gång Podcast öppnas
     androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
-    androidx.compose.runtime.LaunchedEffect(books) { if (!books) com.danielape.wave.TopCharts.refresh() }
     val all = if (books) catalog.audiobooks else catalog.podcasts.toList()
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
@@ -197,22 +196,7 @@ fun ExploreScreen(books: Boolean = false) {
                     }
                 }
                 // Topplistor från Apple Podcasts, som spellistor med egna omslag
-                val charts = com.danielape.wave.TopCharts.countries.filter { !com.danielape.wave.TopCharts.lists[it.code].isNullOrEmpty() }
-                if (!books && charts.isNotEmpty()) {
-                    item(key = "top-h") { SectionHeader("Topplistor") }
-                    item(key = "top-row") {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(charts, key = { "top-" + it.code }) { c ->
-                                Column(Modifier.width(160.dp).pressable { Nav.push(Route.Category(c.title, chart = c.code)) }) {
-                                    ChartCover(c, 160.dp)
-                                    Text(c.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 8.dp))
-                                    Text("Från Apple Podcasts", color = W.secondary, fontSize = 12.sp, maxLines = 1)
-                                }
-                            }
-                        }
-                    }
-                }
+                if (!books) item(key = "top-row") { TopChartsRow() }
                 // Som i Apple Podcasts: topplista i kolumner, nya poddar och en lista med kategorier
                 item { SectionHeader(if (books) "Ljudböcker i Athena" else "Poddar i Athena") }
                 item { ChartPager(all) }
@@ -433,6 +417,27 @@ fun ChartCover(chart: com.danielape.wave.TopCharts.Chart, size: androidx.compose
             Spacer(Modifier.weight(1f))
             Text("Topp 50", fontSize = (s * 0.15f).sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, lineHeight = (s * 0.17f).sp)
             Text(chart.country, fontSize = (s * 0.085f).sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
+        }
+    }
+}
+
+/** Raden "Topplistor": Topp 50 i Finland, Sverige och USA som spellistor (på Hem och Podcast) */
+@Composable
+fun TopChartsRow() {
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.danielape.wave.TopCharts.refresh() }
+    val charts = com.danielape.wave.TopCharts.countries.filter { !com.danielape.wave.TopCharts.lists[it.code].isNullOrEmpty() }
+    if (charts.isEmpty()) return
+    Column {
+        SectionHeader("Topplistor")
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(charts, key = { "top-" + it.code }) { c ->
+                Column(Modifier.width(160.dp).pressable { Nav.push(Route.Category(c.title, chart = c.code)) }) {
+                    ChartCover(c, 160.dp)
+                    Text(c.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp))
+                    Text("Från Apple Podcasts", color = W.secondary, fontSize = 12.sp, maxLines = 1)
+                }
+            }
         }
     }
 }

@@ -154,33 +154,7 @@ struct SearchView: View {
         }
 
         // Topplistor från Apple Podcasts, som spellistor med egna omslag
-        if !books, TopCharts.countries.contains(where: { !(charts.lists[$0.code] ?? []).isEmpty }) {
-            SectionHeader("Topplistor")
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(TopCharts.countries, id: \.self) { c in
-                        if let list = charts.lists[c.code], !list.isEmpty {
-                            NavigationLink(value: CategoryRoute(name: c.title, chart: c.code)) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    ChartCover(chart: c, size: 160)
-                                    Tx(c.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.white)
-                                        .lineLimit(1)
-                                        .padding(.top, 5)
-                                    Tx("Från Apple Podcasts")
-                                        .font(.caption)
-                                        .foregroundStyle(Theme.secondary)
-                                }
-                                .frame(width: 160, alignment: .leading)
-                            }
-                            .buttonStyle(PressableStyle())
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-        }
+        if !books { TopChartsRow() }
 
         SectionHeader(books ? "Ljudböcker i Athena" : "Poddar i Athena")
             .task { if !books { await TopCharts.shared.refresh() } }
@@ -491,5 +465,44 @@ struct ChartCover: View {
         .clipShape(RoundedRectangle(cornerRadius: size * 0.06, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Tx(chart.title))
+    }
+}
+
+/// Raden "Topplistor": Topp 50 i Finland, Sverige och USA som spellistor (på Hem och Podcast)
+struct TopChartsRow: View {
+    @ObservedObject private var charts = TopCharts.shared
+
+    var body: some View {
+        // VStack (inte Group) så att .task körs även innan listorna har laddats
+        VStack(alignment: .leading, spacing: 0) {
+            if TopCharts.countries.contains(where: { !(charts.lists[$0.code] ?? []).isEmpty }) {
+                SectionHeader("Topplistor")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(TopCharts.countries, id: \.self) { c in
+                            if let list = charts.lists[c.code], !list.isEmpty {
+                                NavigationLink(value: CategoryRoute(name: c.title, chart: c.code)) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        ChartCover(chart: c, size: 160)
+                                        Tx(c.title)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                            .lineLimit(1)
+                                            .padding(.top, 5)
+                                        Tx("Från Apple Podcasts")
+                                            .font(.caption)
+                                            .foregroundStyle(Theme.secondary)
+                                    }
+                                    .frame(width: 160, alignment: .leading)
+                                }
+                                .buttonStyle(PressableStyle())
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+        }
+        .task { await TopCharts.shared.refresh() }
     }
 }
