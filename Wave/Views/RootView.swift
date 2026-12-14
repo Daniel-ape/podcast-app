@@ -185,6 +185,12 @@ extension RootView {
             if screen == "libraryempty" { tab = .library }
             return
         }
+        if screen == "explore" {
+            // Podcast-fliken med topplistorna: behöver inte följa några poddar
+            await TopCharts.shared.refresh()
+            tab = .search
+            return
+        }
         if ["player", "playerspeed", "playerbook"].contains(screen) {
             await prepareShotPlayer(screen)
             return

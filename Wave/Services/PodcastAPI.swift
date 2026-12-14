@@ -4,6 +4,7 @@ import Foundation
 enum PodcastAPI {
     private struct SearchResponse: Decodable { let results: [Item] }
     private struct Item: Decodable {
+        var collectionId: Int? = nil
         let collectionName: String?
         let artistName: String?
         let artworkUrl600: String?
@@ -31,15 +32,19 @@ enum PodcastAPI {
         return map(try JSONDecoder().decode(SearchResponse.self, from: data).results)
     }
 
-    static func top(country: String) async throws -> [Podcast] {
-        guard let url = URL(string: "https://rss.applemarketingtools.com/api/v2/\(country)/podcasts/top/30/podcasts.json") else { return [] }
+    /// Apple Podcasts topplista för ett land, i rätt ordning (nummer 1 först)
+    static func top(country: String, limit: Int = 50) async throws -> [Podcast] {
+        guard let url = URL(string: "https://rss.applemarketingtools.com/api/v2/\(country)/podcasts/top/\(limit)/podcasts.json") else { return [] }
         let (data, _) = try await URLSession.shared.data(from: url)
         let ids = try JSONDecoder().decode(TopResponse.self, from: data).feed.results.map { $0.id }
         guard !ids.isEmpty,
-              let lookup = URL(string: "https://itunes.apple.com/lookup?entity=podcast&id=\(ids.joined(separator: ","))")
+              let lookup = URL(string: "https://itunes.apple.com/lookup?entity=podcast&country=\(country)&id=\(ids.joined(separator: ","))")
         else { return [] }
         let (d2, _) = try await URLSession.shared.data(from: lookup)
-        return map(try JSONDecoder().decode(SearchResponse.self, from: d2).results)
+        let items = try JSONDecoder().decode(SearchResponse.self, from: d2).results
+        let rank = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        let sorted = items.sorted { (rank[$0.collectionId.map(String.init) ?? ""] ?? 999) < (rank[$1.collectionId.map(String.init) ?? ""] ?? 999) }
+        return map(sorted)
     }
 
     private static func map(_ items: [Item]) -> [Podcast] {
@@ -50,6 +55,65 @@ enum PodcastAPI {
             return Podcast(feedURL: feed, title: name, author: i.artistName ?? "",
                            artworkURL: i.artworkUrl600 ?? i.artworkUrl100, summary: nil,
                            category: i.primaryGenreName)
+        }
+    }
+}
+
+/// Topplistor från Apple Podcasts (Finland, Sverige, USA). Sparas en dag så att de syns direkt.
+@MainActor
+final class TopCharts: ObservableObject {
+    static let shared = TopCharts()
+    struct Chart: Hashable {
+        let code: String
+        let title: String
+    }
+
+    static let countries: [Chart] = [
+        Chart(code: "fi", title: "Topp 50 i Finland"),
+        Chart(code: "se", title: "Topp 50 i Sverige"),
+        Chart(code: "us", title: "Topp 50 i USA"),
+    ]
+
+    @Published private(set) var lists: [String: [Podcast]] = [:]
+    private var loadedAt: [String: Date] = [:]
+    private var loading = false
+
+    private struct Cached: Codable {
+        let date: Date
+        let items: [Podcast]
+    }
+
+    private init() {
+        for c in Self.countries {
+            if let d = UserDefaults.standard.data(forKey: "topchart." + c.code),
+               let cached = try? JSONDecoder().decode(Cached.self, from: d) {
+                lists[c.code] = cached.items
+                loadedAt[c.code] = cached.date
+            }
+        }
+    }
+
+    static func title(for code: String) -> String {
+        countries.first { $0.code == code }?.title ?? "Topplista"
+    }
+
+    /// Hämtar listorna som är äldre än sex timmar
+    func refresh() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        await withTaskGroup(of: (String, [Podcast]?).self) { group in
+            for c in Self.countries where Date().timeIntervalSince(loadedAt[c.code] ?? .distantPast) > 6 * 3600 {
+                group.addTask { (c.code, try? await PodcastAPI.top(country: c.code)) }
+            }
+            for await (code, items) in group {
+                guard let items, !items.isEmpty else { continue }
+                lists[code] = items
+                loadedAt[code] = Date()
+                if let d = try? JSONEncoder().encode(Cached(date: Date(), items: items)) {
+                    UserDefaults.standard.set(d, forKey: "topchart." + code)
+                }
+            }
         }
     }
 }

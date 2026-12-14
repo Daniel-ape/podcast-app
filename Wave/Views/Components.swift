@@ -6,7 +6,7 @@ extension View {
         self
             .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0).zoomDestination($0.feedURL) }
             .navigationDestination(for: Episode.self) { EpisodeView(episode: $0).zoomDestination($0.id) }
-            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name, books: $0.books, lang: $0.lang) }
+            .navigationDestination(for: CategoryRoute.self) { CategoryView(name: $0.name, books: $0.books, lang: $0.lang, chart: $0.chart) }
     }
 }
 

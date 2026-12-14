@@ -7,6 +7,7 @@ struct SearchView: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var catalog: CatalogService
     @State private var query = ""
+    @ObservedObject private var charts = TopCharts.shared
     @State private var showAdmin = false
     /// true = fliken Ljudböcker (samma layout, men med ljudböckerna)
     var books = false
@@ -152,7 +153,18 @@ struct SearchView: View {
             }
         }
 
+        // Topplistor från Apple Podcasts
+        if !books {
+            ForEach(TopCharts.countries, id: \.self) { c in
+                if let list = charts.lists[c.code], !list.isEmpty {
+                    SectionHeader(c.title, showAll: CategoryRoute(name: c.title, chart: c.code))
+                    ChartPager(podcasts: Array(list.prefix(15)), ranked: true)
+                }
+            }
+        }
+
         SectionHeader(books ? "Ljudböcker i Athena" : "Poddar i Athena")
+            .task { if !books { await TopCharts.shared.refresh() } }
         ChartPager(podcasts: pods)
 
         if pods.count > 6 {
@@ -230,12 +242,14 @@ struct SearchView: View {
 }
 
 /// "Visa alla" för en rad: en kategori, eller ett språk (lang = "sv"/"fi"/"en", name = rubriken)
-struct CategoryRoute: Hashable { let name: String; var books = false; var lang: String? = nil }
+struct CategoryRoute: Hashable { let name: String; var books = false; var lang: String? = nil; var chart: String? = nil }
 
 /// Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes
 struct ChartPager: View {
     let podcasts: [Podcast]
     var showFollow = false
+    /// Visa placeringen (1, 2, 3 …) framför varje podd
+    var ranked = false
 
     var body: some View {
         let columns = stride(from: 0, to: podcasts.count, by: 3).map { Array(podcasts[$0..<min($0 + 3, podcasts.count)]) }
@@ -245,7 +259,8 @@ struct ChartPager: View {
                     VStack(spacing: 0) {
                         ForEach(Array(col.enumerated()), id: \.element.id) { ri, p in
                             NavigationLink(value: p) {
-                                ChartRow(podcast: p, last: ri == col.count - 1, showFollow: showFollow)
+                                ChartRow(podcast: p, last: ri == col.count - 1, showFollow: showFollow,
+                                         rank: ranked ? ci * 3 + ri + 1 : nil)
                             }
                             .buttonStyle(PressableStyle())
                         }
@@ -265,9 +280,16 @@ struct ChartRow: View {
     let podcast: Podcast
     let last: Bool
     var showFollow = false
+    var rank: Int? = nil
 
     var body: some View {
         HStack(spacing: 12) {
+            if let rank {
+                Text("\(rank)")
+                    .font(.headline.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(rank <= 3 ? Theme.accent : Theme.secondary)
+                    .frame(width: 24)
+            }
             Artwork(url: podcast.artworkURL, size: 60, radius: 8)
                 .zoomSource(podcast.feedURL)
                 .overlay(alignment: .bottomTrailing) { LangBadge(code: podcast.languageCode).padding(3) }
@@ -303,7 +325,7 @@ struct ChartRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
-            if !last { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 72) }
+            if !last { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, rank == nil ? 72 : 108) }
         }
         .appearAnimation()
     }
@@ -312,13 +334,17 @@ struct ChartRow: View {
 /// En kategori: alla poddar i den, som en lista
 struct CategoryView: View {
     @EnvironmentObject var catalog: CatalogService
+    @ObservedObject private var charts = TopCharts.shared
     let name: String
     var books = false
     var lang: String? = nil
+    /// Topplista från Apple Podcasts (landskod)
+    var chart: String? = nil
 
     var body: some View {
         let all = books ? catalog.audiobooks : catalog.podcasts
-        let pods = lang.map { l in all.filter { $0.languageCode == l } } ?? all.filter { Theme.categoryName($0.category) == name }
+        let pods = chart.map { charts.lists[$0] ?? [] }
+            ?? lang.map { l in all.filter { $0.languageCode == l } } ?? all.filter { Theme.categoryName($0.category) == name }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Tx(name)
@@ -331,8 +357,19 @@ struct CategoryView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
                 LazyVStack(spacing: 0) {
-                    ForEach(pods) { p in
-                        NavigationLink(value: p) { CatalogRow(podcast: p) }.buttonStyle(PressableStyle())
+                    ForEach(Array(pods.enumerated()), id: \.element.id) { i, p in
+                        NavigationLink(value: p) {
+                            HStack(spacing: 0) {
+                                if chart != nil {
+                                    Text("\(i + 1)")
+                                        .font(.headline.weight(.heavy).monospacedDigit())
+                                        .foregroundStyle(i < 3 ? Theme.accent : Theme.secondary)
+                                        .frame(width: 40)
+                                }
+                                CatalogRow(podcast: p)
+                            }
+                        }
+                        .buttonStyle(PressableStyle())
                     }
                 }
             }

@@ -1,6 +1,9 @@
 package com.danielape.wave
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
@@ -433,5 +436,77 @@ object Opml {
             "    <outline type=\"rss\" text=\"${x(it.title)}\" title=\"${x(it.title)}\" xmlUrl=\"${x(it.feedUrl)}\"/>"
         }
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head><title>Athena – mina poddar</title></head>\n  <body>\n$body\n  </body>\n</opml>\n"
+    }
+}
+
+/** Topplistor från Apple Podcasts (Finland, Sverige, USA). Sparas så att de syns direkt nästa gång. */
+object TopCharts {
+    data class Chart(val code: String, val title: String)
+
+    val countries = listOf(
+        Chart("fi", "Topp 50 i Finland"),
+        Chart("se", "Topp 50 i Sverige"),
+        Chart("us", "Topp 50 i USA"),
+    )
+
+    val lists = androidx.compose.runtime.mutableStateMapOf<String, List<Podcast>>()
+    private val loadedAt = mutableMapOf<String, Long>()
+    private var restored = false
+
+    fun title(code: String) = countries.firstOrNull { it.code == code }?.title ?: "Topplista"
+
+    private fun restore() {
+        if (restored) return
+        restored = true
+        for (c in countries) {
+            val raw = WaveApp.prefs.getString("topchart.${c.code}") ?: continue
+            runCatching {
+                val o = JSONObject(raw)
+                loadedAt[c.code] = o.optLong("at")
+                lists[c.code] = (o.optJSONArray("items") ?: JSONArray()).objects().map {
+                    Podcast(feedUrl = it.getString("f"), title = it.optStr("t") ?: "Podcast", author = it.optStr("a") ?: "",
+                        artworkUrl = it.optStr("i"), category = it.optStr("c"))
+                }
+            }
+        }
+    }
+
+    /** Hämtar listorna som är äldre än sex timmar */
+    suspend fun refresh() {
+        restore()
+        coroutineScope {
+            countries.filter { System.currentTimeMillis() - (loadedAt[it.code] ?: 0L) > 6 * 3600_000L }.map { c ->
+                async(Dispatchers.IO) { c.code to runCatching { fetch(c.code) }.getOrNull() }
+            }.awaitAll()
+        }.forEach { (code, items) ->
+            if (items.isNullOrEmpty()) return@forEach
+            lists[code] = items
+            loadedAt[code] = System.currentTimeMillis()
+            val arr = JSONArray()
+            items.forEach { p ->
+                arr.put(JSONObject().put("f", p.feedUrl).put("t", p.title).put("a", p.author).put("i", p.artworkUrl).put("c", p.category))
+            }
+            WaveApp.prefs.putString("topchart.$code", JSONObject().put("at", loadedAt[code]).put("items", arr).toString())
+        }
+    }
+
+    private suspend fun fetch(cc: String): List<Podcast> {
+        val top = JSONObject(String(Net.request("https://rss.applemarketingtools.com/api/v2/$cc/podcasts/top/50/podcasts.json")))
+        val ids = (top.optJSONObject("feed")?.optJSONArray("results") ?: JSONArray()).objects().mapNotNull { it.optStr("id") }
+        if (ids.isEmpty()) return emptyList()
+        val look = JSONObject(String(Net.request("https://itunes.apple.com/lookup?entity=podcast&country=$cc&id=${ids.joinToString(",")}")))
+        val rank = ids.withIndex().associate { it.value to it.index }
+        return (look.optJSONArray("results") ?: JSONArray()).objects()
+            .sortedBy { rank[it.optLong("collectionId").toString()] ?: 999 }
+            .mapNotNull { o ->
+                val feed = o.optStr("feedUrl") ?: return@mapNotNull null
+                Podcast(
+                    feedUrl = feed,
+                    title = o.optStr("collectionName") ?: "Podcast",
+                    author = o.optStr("artistName") ?: "",
+                    artworkUrl = o.optStr("artworkUrl600") ?: o.optStr("artworkUrl100"),
+                    category = o.optStr("primaryGenreName"),
+                )
+            }.distinctBy { it.feedUrl }
     }
 }

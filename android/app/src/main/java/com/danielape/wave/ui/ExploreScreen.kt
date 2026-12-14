@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -133,6 +134,7 @@ fun ExploreScreen(books: Boolean = false) {
 
     // Hämta katalogen på nytt varje gång Podcast öppnas
     androidx.compose.runtime.LaunchedEffect(Unit) { catalog.load() }
+    androidx.compose.runtime.LaunchedEffect(books) { if (!books) com.danielape.wave.TopCharts.refresh() }
     val all = if (books) catalog.audiobooks else catalog.podcasts.toList()
     val categories = all.mapNotNull { Categories.name(it.category) }.distinct()
     val q = query.trim().lowercase()
@@ -189,6 +191,18 @@ fun ExploreScreen(books: Boolean = false) {
                                     Text(Categories.name(p.category) ?: p.author, color = W.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
+                        }
+                    }
+                }
+                // Topplistor från Apple Podcasts
+                if (!books) {
+                    for (c in com.danielape.wave.TopCharts.countries) {
+                        val list = com.danielape.wave.TopCharts.lists[c.code]
+                        if (!list.isNullOrEmpty()) {
+                            item(key = "top-h-" + c.code) {
+                                SectionHeader(c.title, actionTitle = "Visa alla") { Nav.push(Route.Category(c.title, chart = c.code)) }
+                            }
+                            item(key = "top-" + c.code) { ChartPager(list.take(15), ranked = true) }
                         }
                     }
                 }
@@ -278,7 +292,7 @@ fun BackBar(title: String = "", actions: @Composable () -> Unit = {}) {
 
 /** Topplista som i Apple Podcasts: tre poddar per kolumn, man sveper sidledes */
 @Composable
-fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false) {
+fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false, ranked: Boolean = false) {
     val cols = pods.chunked(3)
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - (if (cols.size > 1) 48.dp else 32.dp)
@@ -291,17 +305,22 @@ fun ChartPager(pods: List<Podcast>, showFollow: Boolean = false) {
         items(cols.size) { ci ->
             val col = cols[ci]
             Column(Modifier.width(width)) {
-                col.forEachIndexed { ri, p -> ChartRow(p, last = ri == col.size - 1, showFollow = showFollow) }
+                col.forEachIndexed { ri, p -> ChartRow(p, last = ri == col.size - 1, showFollow = showFollow, rank = if (ranked) ci * 3 + ri + 1 else null) }
             }
         }
     }
 }
 
 @Composable
-private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
+private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false, rank: Int? = null) {
     val followed = WaveApp.library.isSubscribed(p.feedUrl)
     Column(Modifier.fillMaxWidth().appear().pressable { Nav.push(Route.Pod(p)) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (rank != null) {
+                Text("$rank", fontSize = 17.sp, fontWeight = FontWeight.Black, color = if (rank <= 3) W.accent else W.secondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(26.dp))
+                Spacer(Modifier.width(8.dp))
+            }
             Box { Artwork(p.artworkUrl, 60.dp, 8.dp); LangBadge(p.languageCode, Modifier.align(Alignment.BottomEnd).padding(3.dp)) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -320,15 +339,19 @@ private fun ChartRow(p: Podcast, last: Boolean, showFollow: Boolean = false) {
                 }
             } else if (followed) Icon(Icons.Rounded.Check, "Följer", tint = W.accent, modifier = Modifier.size(16.dp))
         }
-        if (!last) Box(Modifier.padding(start = 72.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+        if (!last) Box(Modifier.padding(start = if (rank == null) 72.dp else 106.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
     }
 }
 
 /** En kategori: alla poddar i den, som en lista */
 @Composable
-fun CategoryScreen(name: String, books: Boolean = false, lang: String? = null) {
+fun CategoryScreen(name: String, books: Boolean = false, lang: String? = null, chart: String? = null) {
     val all = if (books) WaveApp.catalog.audiobooks else WaveApp.catalog.podcasts.toList()
-    val pods = if (lang != null) all.filter { it.languageCode == lang } else all.filter { Categories.name(it.category) == name }
+    val pods = when {
+        chart != null -> com.danielape.wave.TopCharts.lists[chart] ?: emptyList()
+        lang != null -> all.filter { it.languageCode == lang }
+        else -> all.filter { Categories.name(it.category) == name }
+    }
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item {
@@ -336,7 +359,17 @@ fun CategoryScreen(name: String, books: Boolean = false, lang: String? = null) {
             Text(if (books) (if (pods.size == 1) "1 ljudbok" else "${pods.size} ljudböcker") else (if (pods.size == 1) "1 podd" else "${pods.size} poddar"), color = W.secondary, fontSize = 15.sp,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
         }
-        items(pods, key = { it.feedUrl }) { CatalogRow(it) }
+        if (chart != null) {
+            itemsIndexed(pods, key = { _, p -> p.feedUrl }) { i, p ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", fontSize = 17.sp, fontWeight = FontWeight.Black, color = if (i < 3) W.accent else W.secondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(start = 8.dp).width(32.dp))
+                    Box(Modifier.weight(1f)) { CatalogRow(p) }
+                }
+            }
+        } else {
+            items(pods, key = { it.feedUrl }) { CatalogRow(it) }
+        }
     }
 }
 
