@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
@@ -633,9 +634,19 @@ private fun TvSearch(query: String, onQuery: (String) -> Unit, onOpen: (Podcast)
 
 @Composable
 private fun TvSettings() {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp)) {
+    val prefs = WaveApp.prefs
+    val player = WaveApp.player
+    val lib = WaveApp.library
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var confirmHistory by remember { mutableStateOf(false) }
+    var refreshed by remember { mutableStateOf(false) }
+    fun <T> next(list: List<T>, cur: T): T = list[(list.indexOf(cur) + 1) % list.size]
+    val rates = listOf(0.8f, 1f, 1.2f, 1.5f, 1.75f, 2f)
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 60.dp)) {
         item { Text("Inställningar", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White) }
-        item { Text("Appens språk", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 30.dp, bottom = 14.dp)) }
+
+        item { SettingsTitle("Appens språk") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 for ((code, name) in listOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English")) {
@@ -643,13 +654,75 @@ private fun TvSettings() {
                 }
             }
         }
+
+        item { SettingsTitle("Uppspelning") }
+        item { TvSettingRow("Hoppa bakåt", "${prefs.skipBack} s") { prefs.updateSkipBack(next(listOf(10, 15, 30), prefs.skipBack)) } }
+        item { TvSettingRow("Hoppa framåt", "${prefs.skipForward} s") { prefs.updateSkipForward(next(listOf(15, 30, 45, 60), prefs.skipForward)) } }
         item {
-            Text("Athena · The home of voices", fontSize = 18.sp, color = W.secondary, modifier = Modifier.padding(top = 50.dp))
+            TvSettingRow("Hastighet", com.danielape.wave.ui.rateText(prefs.rate)) {
+                val i = rates.indexOfFirst { kotlin.math.abs(it - prefs.rate) < 0.01f }
+                player.setRate(rates[(i + 1) % rates.size])
+            }
+        }
+        item {
+            TvSettingRow("Spela nästa i kön automatiskt", tr(if (prefs.autoNext) "På" else "Av"), sub = "När ett avsnitt tar slut") {
+                prefs.updateAutoNext(!prefs.autoNext)
+            }
+        }
+
+        item { SettingsTitle("Bibliotek") }
+        item {
+            TvSettingRow("Uppdatera alla poddar", if (refreshed) tr("Uppdaterar…") else null) {
+                lib.refreshAllAsync(); refreshed = true
+            }
+        }
+        item {
+            TvSettingRow(
+                "Rensa lyssningshistorik",
+                if (confirmHistory) tr("Tryck igen för att rensa") else null,
+                color = if (confirmHistory) Color(0xFFFF6B6B) else Color.White,
+            ) {
+                if (confirmHistory) { lib.clearHistoryList(); confirmHistory = false } else confirmHistory = true
+            }
+        }
+
+        item { SettingsTitle("Om") }
+        item { TvSettingRow("Version", com.danielape.wave.ui.appVersion(ctx), focusable = false) {} }
+        item {
+            Text("Athena · The home of voices", fontSize = 18.sp, color = W.secondary, modifier = Modifier.padding(top = 30.dp))
         }
     }
 }
 
-// ---------- Spelaren ----------
+@Composable
+private fun SettingsTitle(text: String) {
+    Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = W.accent, modifier = Modifier.padding(top = 36.dp, bottom = 12.dp))
+}
+
+/** En rad i inställningarna: namnet till vänster, värdet till höger. Tryck byter till nästa värde. */
+@Composable
+private fun TvSettingRow(label: String, value: String?, sub: String? = null, color: Color = Color.White, focusable: Boolean = true, onClick: () -> Unit) {
+    val row: @Composable (Boolean) -> Unit = { focused ->
+        Row(
+            Modifier.fillMaxWidth().background(if (focused) W.card2 else Color.White.copy(alpha = 0.05f)).padding(horizontal = 24.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = color)
+                if (sub != null) Text(sub, fontSize = 16.sp, color = W.secondary)
+            }
+            if (value != null) androidx.compose.material3.Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                color = if (focused) W.accent else Color.White.copy(alpha = 0.85f))
+        }
+    }
+    if (focusable) {
+        TvClickable(onClick, Modifier.fillMaxWidth().padding(vertical = 4.dp), focusScale = 1.01f) { focused -> row(focused) }
+    } else {
+        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp))) { row(false) }
+    }
+}
+
+// ---------- Spelaren (som Spotify på tv: omslag och titel, tidslinje och knappar längst ner) ----------
 
 @Composable
 private fun TvPlayer() {
@@ -657,84 +730,126 @@ private fun TvPlayer() {
     val prefs = WaveApp.prefs
     val e = player.current ?: return
     val lib = WaveApp.library
+    val context = androidx.compose.ui.platform.LocalContext.current
     val pod = lib.subscriptions.firstOrNull { it.feedUrl == e.podcastFeed } ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == e.podcastFeed }
     val chapters = if (pod?.isAudiobook == true) lib.episodesByFeed[e.podcastFeed]?.reversed() ?: emptyList() else emptyList()
     val chapterIndex = chapters.indexOfFirst { it.id == e.id }
     val playFocus = remember { FocusRequester() }
-    LaunchedEffect(e.id) { runCatching { playFocus.requestFocus() } }
+    LaunchedEffect(e.id) { kotlinx.coroutines.delay(100); runCatching { playFocus.requestFocus() } }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(player.sleepEnd) { while (player.sleepEnd != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+    // Bakgrunden får omslagets färg
+    var tint by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(e.artworkUrl) { tint = com.danielape.wave.ui.artTint(context, e.artworkUrl) }
+    val bg by androidx.compose.animation.animateColorAsState(tint ?: W.navy, label = "tint")
 
-    Box(Modifier.fillMaxSize().background(W.bg)) {
-        TvBackdrop(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.5f)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
-        Row(Modifier.fillMaxSize().padding(horizontal = 70.dp, vertical = 50.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(e.artworkUrl, 420.dp, 22.dp)
-            Spacer(Modifier.width(56.dp))
-            Column(Modifier.weight(1f)) {
-                Text("SPELAS FRÅN", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
-                androidx.compose.material3.Text(e.podcastTitle, fontSize = 22.sp, color = W.accent, maxLines = 1)
-                androidx.compose.material3.Text(e.title, fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, lineHeight = 46.sp, modifier = Modifier.padding(top = 10.dp))
-                if (chapterIndex >= 0) {
-                    Text(tr("Kapitel ${chapterIndex + 1} av ${chapters.size}"), fontSize = 20.sp, color = Color.White.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(top = 8.dp))
-                }
-                // Tidslinje
-                val dur = player.duration
-                val pos = player.position
-                Box(Modifier.padding(top = 36.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
-                    Box(Modifier.fillMaxWidth(if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f).height(6.dp).background(Color.White))
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    androidx.compose.material3.Text(clock(pos), fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Text("-" + clock(maxOf(0.0, dur - pos)), fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f))
-                }
-                // Knappar
-                Row(Modifier.padding(top = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                    RoundButton(Icons.Rounded.Replay, "Bakåt ${prefs.skipBack} sekunder") { player.skip(-prefs.skipBack) }
-                    RoundButton(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
-                        big = true, focusRequester = playFocus) { player.toggle() }
-                    RoundButton(Icons.Rounded.Forward30, "Framåt ${prefs.skipForward} sekunder") { player.skip(prefs.skipForward) }
-                }
-                Row(Modifier.padding(top = 30.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    val rates = listOf(1f, 1.2f, 1.5f, 1.75f, 2f, 0.8f)
-                    TvButton(com.danielape.wave.ui.rateText(prefs.rate), Icons.Rounded.Speed) {
-                        val i = rates.indexOfFirst { kotlin.math.abs(it - prefs.rate) < 0.01f }
-                        player.setRate(rates[(i + 1) % rates.size])
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(Color.Black), Color.Black)))) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 80.dp, vertical = 48.dp)) {
+            // Överst: varifrån det spelas
+            Text("SPELAS FRÅN", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
+            androidx.compose.material3.Text(e.podcastTitle, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+
+            // Mitten: omslag och titel
+            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Artwork(e.artworkUrl, 340.dp, 10.dp)
+                Spacer(Modifier.width(56.dp))
+                Column(Modifier.weight(1f)) {
+                    androidx.compose.material3.Text(e.title, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 3,
+                        overflow = TextOverflow.Ellipsis, lineHeight = 50.sp)
+                    androidx.compose.material3.Text(e.podcastTitle, fontSize = 24.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1,
+                        modifier = Modifier.padding(top = 12.dp))
+                    if (chapterIndex >= 0) {
+                        Text(tr("Kapitel ${chapterIndex + 1} av ${chapters.size}"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                            color = W.accent, modifier = Modifier.padding(top = 10.dp))
                     }
-                    val end = player.sleepEnd
-                    val sleepText = when {
+                }
+            }
+
+            // Tidslinje över hela bredden
+            val dur = player.duration
+            val pos = player.position
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.fillMaxWidth(if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f).height(5.dp).background(Color.White))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                androidx.compose.material3.Text(clock(pos), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
+                androidx.compose.material3.Text("-" + clock(maxOf(0.0, dur - pos)), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f))
+            }
+
+            // Knappar i mitten längst ner: hastighet, bakåt, spela, framåt, sovtimer
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                val rates = listOf(1f, 1.2f, 1.5f, 1.75f, 2f, 0.8f)
+                PlayerTextButton(com.danielape.wave.ui.rateText(prefs.rate), active = kotlin.math.abs(prefs.rate - 1f) > 0.01f) {
+                    val i = rates.indexOfFirst { kotlin.math.abs(it - prefs.rate) < 0.01f }
+                    player.setRate(rates[(i + 1) % rates.size])
+                }
+                Spacer(Modifier.width(36.dp))
+                PlayerIcon(Icons.Rounded.Replay, "Bakåt ${prefs.skipBack} sekunder") { player.skip(-prefs.skipBack) }
+                Spacer(Modifier.width(28.dp))
+                PlayerIcon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
+                    big = true, focusRequester = playFocus) { player.toggle() }
+                Spacer(Modifier.width(28.dp))
+                PlayerIcon(Icons.Rounded.Forward30, "Framåt ${prefs.skipForward} sekunder") { player.skip(prefs.skipForward) }
+                Spacer(Modifier.width(36.dp))
+                val end = player.sleepEnd
+                val sleepActive = end != null || player.sleepAtEpisodeEnd
+                PlayerTextButton(
+                    when {
                         end != null -> clock(maxOf(0L, end - now) / 1000.0)
                         player.sleepAtEpisodeEnd -> tr("Avsnittets slut")
                         else -> tr("Sovtimer")
+                    },
+                    icon = Icons.Rounded.Bedtime, active = sleepActive,
+                ) {
+                    // Bläddrar: av → 15 → 30 → 60 min → avsnittets slut → av
+                    when {
+                        player.sleepAtEpisodeEnd -> player.setSleep(null)
+                        end == null -> player.setSleep(15)
+                        end - now < 16 * 60_000 -> player.setSleep(30)
+                        end - now < 31 * 60_000 -> player.setSleep(60)
+                        else -> player.setSleepAtEpisodeEnd()
                     }
-                    TvButton(sleepText, Icons.Rounded.Bedtime) {
-                        // Bläddrar: av → 15 → 30 → 60 min → avsnittets slut → av
-                        when {
-                            player.sleepAtEpisodeEnd -> player.setSleep(null)
-                            end == null -> player.setSleep(15)
-                            end - now < 16 * 60_000 -> player.setSleep(30)
-                            end - now < 31 * 60_000 -> player.setSleep(60)
-                            else -> player.setSleepAtEpisodeEnd()
-                        }
-                    }
-                    if (chapterIndex >= 0 && chapterIndex + 1 < chapters.size) {
-                        TvButton("Nästa kapitel", null) { player.play(chapters[chapterIndex + 1]) }
-                    }
+                }
+                if (chapterIndex >= 0 && chapterIndex + 1 < chapters.size) {
+                    Spacer(Modifier.width(20.dp))
+                    PlayerTextButton(tr("Nästa kapitel"), icon = null) { player.play(chapters[chapterIndex + 1]) }
                 }
             }
         }
     }
 }
 
+/** Rund ikonknapp utan ram; den markerade får en vit cirkel, spela-knappen är alltid vit */
 @Composable
-private fun RoundButton(icon: ImageVector, desc: String, big: Boolean = false, focusRequester: FocusRequester? = null, onClick: () -> Unit) {
-    val size = if (big) 104.dp else 80.dp
-    TvClickable(onClick, Modifier.size(size), shape = CircleShape, focusScale = 1.12f, focusRequester = focusRequester) { focused ->
-        Box(Modifier.fillMaxSize().background(if (focused) W.accent else if (big) Color.White else Color.White.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center) {
-            Icon(icon, desc, tint = if (focused || big) W.onAccent else Color.White, modifier = Modifier.size(if (big) 56.dp else 40.dp))
+private fun PlayerIcon(icon: ImageVector, desc: String, big: Boolean = false, focusRequester: FocusRequester? = null, onClick: () -> Unit) {
+    val size = if (big) 84.dp else 64.dp
+    TvClickable(onClick, Modifier.size(size), shape = CircleShape, focusScale = 1.1f, focusRequester = focusRequester) { focused ->
+        Box(
+            Modifier.fillMaxSize().background(
+                when {
+                    big -> if (focused) W.accent else Color.White
+                    focused -> Color.White
+                    else -> Color.Transparent
+                }
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, desc, tint = if (big || focused) Color.Black else Color.White, modifier = Modifier.size(if (big) 48.dp else 38.dp))
+        }
+    }
+}
+
+/** Liten textknapp (hastighet, sovtimer, nästa kapitel) */
+@Composable
+private fun PlayerTextButton(text: String, icon: ImageVector? = null, active: Boolean = false, onClick: () -> Unit) {
+    TvClickable(onClick, shape = CircleShape, focusScale = 1.06f) { focused ->
+        Row(
+            Modifier.background(if (focused) Color.White else Color.White.copy(alpha = 0.1f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val fg = if (focused) Color.Black else if (active) W.accent else Color.White
+            if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)) }
+            androidx.compose.material3.Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
         }
     }
 }

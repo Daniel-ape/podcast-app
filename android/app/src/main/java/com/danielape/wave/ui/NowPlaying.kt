@@ -402,7 +402,7 @@ fun OptionDialog(title: String, options: List<String>, selected: Int, onPick: (I
 }
 
 /** Omslagets medelfärg, lite mättad, så bakgrunden får poddens egen ton */
-private suspend fun artTint(context: android.content.Context, url: String?): Color? {
+internal suspend fun artTint(context: android.content.Context, url: String?): Color? {
     if (url.isNullOrBlank()) return null
     val req = coil.request.ImageRequest.Builder(context).data(smallArtworkUrl(url, 160)).size(64).allowHardware(false).build()
     val result = context.imageLoader.execute(req) as? coil.request.SuccessResult ?: return null

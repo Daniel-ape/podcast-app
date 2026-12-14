@@ -468,6 +468,7 @@
 "Politik" = "Politics";
 "Populärt i Athena" = "Popular in Athena";
 "Prova färre ord eller ett annat stavsätt." = "Try fewer words or a different spelling.";
+"På" = "On";
 "RSS-länk" = "RSS link";
 "Rensa" = "Clear";
 "Rensa lyssningshistorik" = "Clear listening history";
@@ -592,6 +593,7 @@
 "Trasiga flöden (%lld)" = "Broken feeds (%lld)";
 "Trasiga flöden (%@)" = "Broken feeds (%@)";
 "True crime" = "True crime";
+"Tryck igen för att rensa" = "Press again to clear";
 "Tryck på Följ på en podd under Podcast så hamnar den här." = "Tap Follow on a podcast under Podcasts and it ends up here.";
 "Tryck på en podd för att ändra namn, kategori eller omslag. Alla användare ser poddarna här." = "Tap a podcast to change its name, category or cover art. All users see the podcasts here.";
 "Tryck på hjärtat i spelaren eller välj ”Spara avsnitt” i •••-menyn." = "Tap the heart in the player or choose “Save episode” in the ••• menu.";
