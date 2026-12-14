@@ -26,6 +26,19 @@ android {
         }
     }
 
+    // Två appar från samma kod: en för mobilen och en för Android TV (egen APK-fil var)
+    flavorDimensions += "device"
+    productFlavors {
+        create("mobile") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_TV", "false")
+        }
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_TV", "true")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -45,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         abortOnError = false

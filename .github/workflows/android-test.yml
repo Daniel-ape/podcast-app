@@ -34,7 +34,7 @@ jobs:
       - name: Bygg förhandsversion
         if: github.ref != 'refs/heads/main'
         working-directory: android
-        run: gradle assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk ../Wave.apk
+        run: gradle assembleMobileRelease --no-daemon && cp app/build/outputs/apk/mobile/release/app-mobile-release.apk ../Wave.apk
 
       - name: Slå på KVM
         run: |
@@ -71,7 +71,7 @@ jobs:
 
       - name: Hämta senaste APK
         if: github.ref == 'refs/heads/main'
-        run: curl -sL -o Wave.apk https://github.com/${{ github.repository }}/releases/download/latest/Athena.apk
+        run: curl -sL -o Wave.apk https://github.com/${{ github.repository }}/releases/download/latest/AthenaTV.apk
 
       - uses: actions/setup-java@v4
         if: github.ref != 'refs/heads/main'
@@ -85,7 +85,7 @@ jobs:
       - name: Bygg förhandsversion
         if: github.ref != 'refs/heads/main'
         working-directory: android
-        run: gradle assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk ../Wave.apk
+        run: gradle assembleTvRelease --no-daemon && cp app/build/outputs/apk/tv/release/app-tv-release.apk ../Wave.apk
 
       - name: Slå på KVM
         run: |

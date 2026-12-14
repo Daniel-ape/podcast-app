@@ -57,15 +57,19 @@ jobs:
 
       - name: Build APK
         working-directory: android
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleMobileRelease assembleTvRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk Athena.apk
+        run: |
+          cp android/app/build/outputs/apk/mobile/release/app-mobile-release.apk Athena.apk
+          cp android/app/build/outputs/apk/tv/release/app-tv-release.apk AthenaTV.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: Athena.apk
+          path: |
+            Athena.apk
+            AthenaTV.apk
 
   publish:
     needs: [ios, android]
@@ -95,6 +99,7 @@ jobs:
           name: Athena (senaste bygget)
           body: |
             Athena.ipa – iPhone (installera med Sideloadly)
-            Athena.apk – Android (öppna filen på telefonen och installera)
+            Athena.apk – Android-mobil (öppna filen på telefonen och installera)
+            AthenaTV.apk – Android TV / Google TV (installera t.ex. med appen Downloader)
           files: out/*
           make_latest: true

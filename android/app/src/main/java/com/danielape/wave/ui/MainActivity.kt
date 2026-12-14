@@ -141,8 +141,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        // På en tv (Android TV / Google TV) visas ett eget gränssnitt som styrs med fjärrkontrollen
-        val tv = com.danielape.wave.ui.tv.isTv(this)
+        // Tv-appen (AthenaTV.apk) visar ett eget gränssnitt som styrs med fjärrkontrollen
+        val tv = com.danielape.wave.BuildConfig.IS_TV
         if (Build.VERSION.SDK_INT >= 33 && !tv) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
