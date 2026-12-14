@@ -90,7 +90,7 @@ import com.danielape.wave.episodeLabel
 import com.danielape.wave.shortDuration
 import com.danielape.wave.shortEpisodeTitle
 import com.danielape.wave.ui.Artwork
-import com.danielape.wave.ui.BlurredArtwork
+import com.danielape.wave.ui.SmartImage
 import com.danielape.wave.ui.ChartCover
 import com.danielape.wave.ui.I18n
 import com.danielape.wave.ui.Text
@@ -337,27 +337,22 @@ private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) 
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark), null,
             Modifier.padding(start = 10.dp, end = 8.dp).size(34.dp))
+        // Bara ikoner i fast storlek: inget växer eller flyttar sig när man byter sida
         for (s in Section.entries) {
-            TvClickable({ onSelect(s) }, shape = CircleShape, focusScale = 1.06f) { focused ->
-                Row(
-                    Modifier.background(if (focused) W.accent else if (s == selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            TvClickable({ onSelect(s) }, shape = CircleShape, focusScale = 1f) { focused ->
+                Box(
+                    Modifier.size(52.dp).background(if (focused) W.accent else if (s == selected) Color.White.copy(alpha = 0.14f) else Color.Transparent),
+                    contentAlignment = Alignment.Center,
                 ) {
                     val fg = if (focused) W.onAccent else if (s == selected) W.accent else Color.White.copy(alpha = 0.85f)
-                    Icon(s.icon, null, tint = fg, modifier = Modifier.size(24.dp))
-                    // Texten syns på den valda och den markerade, så raden hålls kort
-                    if (focused || s == selected) {
-                        Spacer(Modifier.width(10.dp))
-                        Text(s.title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = fg)
-                    }
+                    Icon(s.icon, tr(s.title), tint = fg, modifier = Modifier.size(26.dp))
                 }
             }
         }
         if (nowPlaying) {
             val p = WaveApp.player
             Spacer(Modifier.width(6.dp))
-            TvClickable(onPlayer, shape = CircleShape, focusScale = 1.06f) { focused ->
+            TvClickable(onPlayer, shape = CircleShape, focusScale = 1f) { focused ->
                 Row(Modifier.background(if (focused) W.accent else Color.White.copy(alpha = 0.1f)).padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(36.dp).clip(CircleShape)) { Artwork(p.current?.artworkUrl, 36.dp, 18.dp) }
@@ -379,12 +374,24 @@ private fun TvHome(onOpen: (Podcast) -> Unit, onChart: (String) -> Unit, onPlay:
     val c = WaveApp.catalog
     val lib = WaveApp.library
     val hero = c.featured.firstOrNull() ?: c.podcasts.firstOrNull()
+    val rows by androidx.compose.runtime.produceState(HomeRows(), c.podcasts.size, c.audiobooks.size, lib.subscriptions.size) {
+        val pods = c.podcasts.toList(); val books = c.audiobooks.toList(); val feat = c.featured
+        val cont = runCatching { lib.inProgress.take(15) }.getOrDefault(emptyList())
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            HomeRows(
+                popular = (feat + pods.filter { !it.featured }).take(20),
+                books = books.take(20),
+                byLang = listOf("sv", "fi", "en").associateWith { code -> pods.asSequence().filter { it.languageCode == code }.take(20).toList() },
+                cont = cont,
+            )
+        }
+    }
     val first = remember { FocusRequester() }
     LaunchedEffect(hero?.feedUrl) { if (hero != null) runCatching { first.requestFocus() } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
         // Utvalt ligger bakom den svävande menyn
         if (hero != null) item(key = "hero") { Hero(hero, first, onOpen, onPlay) }
-        val cont = lib.inProgress
+        val cont = rows.cont
         if (cont.isNotEmpty()) item(key = "cont") {
             RowTitle("Fortsätt lyssna")
             LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -393,10 +400,10 @@ private fun TvHome(onOpen: (Podcast) -> Unit, onChart: (String) -> Unit, onPlay:
         }
         if (lib.subscriptions.isNotEmpty()) item(key = "subs") { PodcastRow("Dina poddar", lib.subscriptions.toList(), onOpen) }
         item(key = "charts") { ChartsRow(onChart) }
-        item(key = "pop") { PodcastRow("Populärt i Athena", (c.featured + c.podcasts.filter { !it.featured }).take(20), onOpen) }
-        item(key = "books") { PodcastRow("Nya ljudböcker", c.audiobooks.take(20), onOpen) }
+        item(key = "pop") { PodcastRow("Populärt i Athena", rows.popular, onOpen) }
+        item(key = "books") { PodcastRow("Nya ljudböcker", rows.books, onOpen) }
         for ((code, name) in listOf("sv" to "Poddar på svenska", "fi" to "Poddar på finska", "en" to "Poddar på engelska")) {
-            item(key = "lang-$code") { PodcastRow(name, c.podcasts.filter { it.languageCode == code }.take(20), onOpen) }
+            item(key = "lang-$code") { PodcastRow(name, rows.byLang[code] ?: emptyList(), onOpen) }
         }
     }
 }
@@ -408,7 +415,7 @@ private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, o
     LaunchedEffect(p.feedUrl) { if (lib.episodesByFeed[p.feedUrl] == null) lib.refresh(p) }
     val latest = lib.episodesByFeed[p.feedUrl]?.firstOrNull()
     Box(Modifier.fillMaxWidth().height(440.dp)) {
-        BlurredArtwork(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
+        TvBackdrop(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.45f)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(W.bg.copy(alpha = 0.9f), Color.Transparent))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, W.bg), startY = 300f)))
         Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 30.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -436,8 +443,16 @@ private fun Hero(p: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Unit, o
 private fun TvBrowse(books: Boolean, onOpen: (Podcast) -> Unit, onChart: (String) -> Unit) {
     val c = WaveApp.catalog
     val all = if (books) c.audiobooks else c.podcasts
-    val cats = all.groupBy { Categories.name(it.category) ?: "" }.filterKeys { it.isNotEmpty() }
-        .entries.sortedByDescending { it.value.size }.filter { it.value.size >= 3 }
+    val data by androidx.compose.runtime.produceState(Pair(emptyMap<String, List<Podcast>>(), emptyList<Map.Entry<String, List<Podcast>>>()), books, all.size) {
+        val list = all.toList()
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val langs = listOf("sv", "fi", "en").associateWith { code -> list.asSequence().filter { it.languageCode == code }.take(24).toList() }
+            val cats = list.groupBy { Categories.name(it.category) ?: "" }.filterKeys { it.isNotEmpty() }
+                .entries.sortedByDescending { it.value.size }.filter { it.value.size >= 3 }
+            langs to cats
+        }
+    }
+    val cats = data.second
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = LocalTopInset.current, bottom = 60.dp)) {
         item { Text(if (books) "Ljudböcker" else "Podcast", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White,
             modifier = Modifier.padding(start = 48.dp, top = 20.dp)) }
@@ -446,7 +461,7 @@ private fun TvBrowse(books: Boolean, onOpen: (Podcast) -> Unit, onChart: (String
             PodcastRow(if (books) "Utvalda ljudböcker" else "Utvalt", (if (books) c.featuredBooks else c.featured).ifEmpty { all.take(12) }, onOpen)
         }
         for ((code, name) in listOf("sv" to "på svenska", "fi" to "på finska", "en" to "på engelska")) {
-            item(key = "l$code") { PodcastRow((if (books) "Ljudböcker " else "Poddar ") + name, all.filter { it.languageCode == code }.take(24), onOpen) }
+            item(key = "l$code") { PodcastRow((if (books) "Ljudböcker " else "Poddar ") + name, data.first[code] ?: emptyList(), onOpen) }
         }
         for (e in cats.take(8)) item(key = "c" + e.key) { PodcastRow(e.key, e.value.take(24), onOpen) }
     }
@@ -489,7 +504,7 @@ private fun TvPodcastScreen(p: Podcast, onPlay: (Episode) -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(p.feedUrl) { runCatching { first.requestFocus() } }
     Box(Modifier.fillMaxSize()) {
-        BlurredArtwork(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.7f)
+        TvBackdrop(p.artworkUrl, Modifier.fillMaxSize(), dim = 0.7f)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = LocalTopInset.current, bottom = 48.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -629,7 +644,7 @@ private fun TvPlayer() {
     LaunchedEffect(player.sleepEnd) { while (player.sleepEnd != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
-        BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.5f)
+        TvBackdrop(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.5f)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))))
         Row(Modifier.fillMaxSize().padding(horizontal = 70.dp, vertical = 50.dp), verticalAlignment = Alignment.CenterVertically) {
             Artwork(e.artworkUrl, 420.dp, 22.dp)
@@ -701,3 +716,20 @@ private fun RoundButton(icon: ImageVector, desc: String, big: Boolean = false, f
         }
     }
 }
+
+/** Bakgrund av omslaget utan blur (tungt för tv:ns grafikchip): en liten bild uppförstorad blir mjuk av sig själv */
+@Composable
+private fun TvBackdrop(url: String?, modifier: Modifier = Modifier, dim: Float = 0.55f) {
+    Box(modifier.background(W.card)) {
+        if (url != null) SmartImage(url, 100f, Modifier.fillMaxSize().graphicsLayer { alpha = 0.9f })
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim + 0.15f)))
+    }
+}
+
+/** Raderna på Hem räknas fram i bakgrunden (språkgissning för ~2000 poddar tar tid), så att starten inte hackar */
+private class HomeRows(
+    val popular: List<Podcast> = emptyList(),
+    val books: List<Podcast> = emptyList(),
+    val byLang: Map<String, List<Podcast>> = emptyMap(),
+    val cont: List<Episode> = emptyList(),
+)

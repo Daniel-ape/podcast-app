@@ -270,16 +270,22 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
             val page = 1000
             while (true) {
                 val json = request("/rest/v1/podcasts?select=*&order=sort_order.asc,created_at.desc,id.asc&limit=$page&offset=${list.size}")
-                val chunk = JSONArray(json).objects().map(::toPodcast)
+                // Tolka svaret i bakgrunden, inte på huvudtråden (annars hackar appen, särskilt på tv)
+                val chunk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { JSONArray(json).objects().map(::toPodcast) }
                 list += chunk
                 if (chunk.size < page || list.size >= 20000) break
             }
+            // Inget att göra om katalogen är oförändrad sedan förra hämtningen (den hämtas varannan minut)
+            val changed = list.size != all.size || list.zip(all).any { (a, b) -> a != b }
+            if (!changed && state == State.OK) return
             all.clear()
             all.addAll(list)
-            // Hämta de små omslagen i förväg så listorna visas direkt
+            // Hämta de små omslagen i förväg så listorna visas direkt, en gång per start och bara de första
             val loader = coil.Coil.imageLoader(ctx)
+            val prefetch = if (prefetched) emptyList() else list.mapNotNull { it.artworkUrl }.take(300)
+            prefetched = true
             // De första (det som syns på Hem och Podcast) direkt i minnet, resten bara till disken
-            list.mapNotNull { it.artworkUrl }.forEachIndexed { i, u ->
+            prefetch.forEachIndexed { i, u ->
                 for (b in intArrayOf(400, 160)) {
                     val r = coil.request.ImageRequest.Builder(ctx)
                         .data(com.danielape.wave.ui.smallArtworkUrl(u, b)).size(b).memoryCacheKey("$u#$b")
@@ -288,16 +294,18 @@ class Catalog(context: Context, private val prefs: Prefs, private val library: L
                 }
             }
             state = State.OK
-            saveCache()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { saveCache(list) }
             library.syncWithCatalog(list)
         } catch (_: Exception) {
             state = if (all.isEmpty()) State.ERROR else State.OK
         }
     }
 
-    private fun saveCache() {
+    private var prefetched = false
+
+    private fun saveCache(list: List<Podcast> = all.toList()) {
         val a = JSONArray()
-        all.forEach { a.put(it.toJson()) }
+        list.forEach { a.put(it.toJson()) }
         runCatching { cacheFile.writeText(a.toString()) }
     }
 
