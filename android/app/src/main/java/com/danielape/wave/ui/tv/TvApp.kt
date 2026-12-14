@@ -119,9 +119,21 @@ private sealed interface Detail {
     data class Chart(val code: String) : Detail
 }
 
-/** Tv-appen: meny till vänster, innehåll till höger, spelaren i helskärm. Styrs med fjärrkontrollen. */
+/**
+ * Tv-appen: svävande meny högst upp, innehåll under, spelaren i helskärm. Styrs med fjärrkontrollen.
+ * Allt är ritat för en skärm som är 1920 enheter bred, oavsett tv:ns upplösning och täthet,
+ * så att storlekarna blir likadana på alla tv-apparater.
+ */
 @Composable
 fun TvRoot(shot: String? = null) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val widthPx = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
+    val tvDensity = androidx.compose.ui.unit.Density(widthPx / 1920f, d.fontScale)
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides tvDensity) { TvRootContent(shot) }
+}
+
+@Composable
+private fun TvRootContent(shot: String?) {
     val player = WaveApp.player
     var section by remember { mutableStateOf(Section.Home) }
     val stack = remember { mutableStateListOf<Detail>() }
@@ -565,7 +577,6 @@ private fun TvSearch(query: String, onQuery: (String) -> Unit, onOpen: (Podcast)
     }
     PodcastGrid(if (q.length < 2) "" else tr("${hits.size} träffar"), hits, onOpen) {
         val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         Row(
             Modifier.fillMaxWidth().padding(bottom = 24.dp).clip(RoundedCornerShape(14.dp)).background(W.card2)
                 .padding(horizontal = 24.dp, vertical = 18.dp),
