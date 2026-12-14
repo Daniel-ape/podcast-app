@@ -249,7 +249,7 @@ fun TvClickable(
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val s by animateFloatAsState(if (focused) focusScale else 1f,
-        androidx.compose.animation.core.tween(durationMillis = 180, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "focus")
+        androidx.compose.animation.core.tween(durationMillis = 120, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "focus")
     Box(
         modifier
             .graphicsLayer { scaleX = s; scaleY = s }
@@ -263,7 +263,7 @@ fun TvClickable(
 @Composable
 private fun RowTitle(text: String) {
     Text(text, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White,
-        modifier = Modifier.padding(start = 48.dp, top = 28.dp, bottom = 14.dp))
+        modifier = Modifier.padding(start = 48.dp, top = 18.dp, bottom = 0.dp))
 }
 
 /** Knapp med ikon och text (Spela, Följ …) */
@@ -296,7 +296,7 @@ private fun PodcastCard(p: Podcast, size: Dp = 200.dp, onClick: () -> Unit) {
 private fun PodcastRow(title: String, pods: List<Podcast>, onOpen: (Podcast) -> Unit) {
     if (pods.isEmpty()) return
     RowTitle(title)
-    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         items(pods, key = { it.feedUrl }) { p -> PodcastCard(p) { onOpen(p) } }
     }
 }
@@ -331,7 +331,7 @@ private fun ChartsRow(onChart: (String) -> Unit) {
     val charts = TopCharts.countries.filter { !TopCharts.lists[it.code].isNullOrEmpty() }
     if (charts.isEmpty()) return
     RowTitle("Topplistor")
-    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         items(charts, key = { it.code }) { c ->
             Column(Modifier.width(200.dp)) {
                 TvClickable({ onChart(c.code) }) { ChartCover(c, 200.dp) }
@@ -411,14 +411,13 @@ private fun TvHome(onOpen: (Podcast) -> Unit, onChart: (String) -> Unit, onPlay:
         }
     }
     val first = remember { FocusRequester() }
-    LaunchedEffect(hero?.feedUrl) { if (hero != null) runCatching { first.requestFocus() } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
-        // Utvalt ligger bakom den svävande menyn
-        if (hero != null) item(key = "hero") { Hero(hero, first, onOpen, onPlay) }
+        // Plats för den svävande menyn högst upp
+        item(key = "top") { Spacer(Modifier.height(LocalTopInset.current - 20.dp)) }
         val cont = rows.cont
         if (cont.isNotEmpty()) item(key = "cont") {
             RowTitle("Fortsätt lyssna")
-            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 items(cont, key = { it.id }) { EpisodeCard(it, onPlay) }
             }
         }
@@ -673,13 +672,13 @@ private fun TvLibrary(onOpen: (Podcast) -> Unit, onPlay: (Episode) -> Unit) {
         val cont = lib.inProgress
         if (cont.isNotEmpty()) item {
             RowTitle("Fortsätt lyssna")
-            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 items(cont, key = { it.id }) { EpisodeCard(it, onPlay) }
             }
         }
         if (lib.queue.isNotEmpty()) item {
             RowTitle("Härnäst")
-            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 items(lib.queue.toList(), key = { "q" + it.id }) { EpisodeCard(it, onPlay) }
             }
         }
@@ -965,7 +964,7 @@ private class HomeRows(
 private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
     // Mjuk, jämn glidning (i stället för fjädern som studsar lite)
     override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
-        androidx.compose.animation.core.tween(durationMillis = 320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+        androidx.compose.animation.core.tween(durationMillis = 170, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val target = containerSize * 0.3f
