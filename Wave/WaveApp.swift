@@ -19,6 +19,9 @@ struct WaveApp: App {
             if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
         }
         CastManager.setup()
+        // Systemets egna texter och nästa start följer också språket som valts i appen
+        let chosen = UserDefaults.standard.string(forKey: "lang") ?? "sv"
+        UserDefaults.standard.set([chosen], forKey: "AppleLanguages")
         let lib = Library()
         NewEpisodes.library = lib
         _library = StateObject(wrappedValue: lib)
@@ -29,6 +32,8 @@ struct WaveApp: App {
         WindowGroup {
             RootView()
                 .id(lang)
+                // Text("…"), Button("…") osv. slås upp i appens valda språk (sv/fi/en.lproj)
+                .environment(\.locale, Locale(identifier: lang))
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
