@@ -200,7 +200,8 @@ fun NowPlayingScreen() {
                     Column(Modifier.weight(1f)) {
                         androidx.compose.material3.Text(e.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2500, velocity = 28.dp))
-                        androidx.compose.material3.Text(e.podcastTitle, fontSize = 19.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        androidx.compose.material3.Text(e.podcastTitle, fontSize = 19.sp, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) } })
                     }
                     val saved = lib.isSaved(e)
                     val heart by animateFloatAsState(if (saved) 1.15f else 1f, label = "heart")

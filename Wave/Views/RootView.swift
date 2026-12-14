@@ -28,6 +28,8 @@ struct RootView: View {
     @EnvironmentObject var catalog: CatalogService
     @State private var tab: AppTab = .home
     @State private var showPlayer = false
+    /// Profilen som öppnas när man trycker på poddens namn i spelaren
+    @State private var openedPodcast: Podcast?
     @State private var showAdminShot = false
     @State private var shotPodcast: Podcast?
     @State private var shotShowAll = false
@@ -105,6 +107,12 @@ struct RootView: View {
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
                 .preferredColorScheme(.dark)
         }
+        .sheet(item: $openedPodcast) { p in
+            NavigationStack { PodcastView(podcast: p).podcastDestinations() }
+                .environmentObject(library).environmentObject(player).environmentObject(catalog)
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
+        }
         .fullScreenCover(item: $shotPodcast) { p in
             NavigationStack { PodcastView(podcast: p).podcastDestinations() }
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
@@ -121,7 +129,13 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: Player.openPlayer)) { _ in showPlayer = true }
         .fullScreenCover(isPresented: $showPlayer) {
-            NowPlayingView(onOpenQueue: {
+            NowPlayingView(onOpenPodcast: { p in
+                showPlayer = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    openedPodcast = p
+                }
+            }, onOpenQueue: {
                 showPlayer = false
                 libSegment = .queue
                 tab = .library

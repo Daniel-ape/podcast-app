@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct NowPlayingView: View {
+    /// Öppnar poddens eller bokens profil (spelaren stängs först)
+    var onOpenPodcast: (Podcast) -> Void = { _ in }
     @AppStorage("skipBack") private var skipBack = 15
     @AppStorage("skipForward") private var skipForward = 30
     @EnvironmentObject var player: Player
@@ -48,6 +50,10 @@ struct NowPlayingView: View {
 
     private func podcast(for e: Episode) -> Podcast? {
         library.subscriptions.first { $0.feedURL == e.podcastFeed } ?? catalog.all.first { $0.feedURL == e.podcastFeed }
+    }
+
+    private func openProfile(_ e: Episode) {
+        if let p = podcast(for: e) { onOpenPodcast(p) }
     }
 
     private func isBook(_ e: Episode) -> Bool { podcast(for: e)?.isAudiobook == true }
@@ -102,6 +108,8 @@ struct NowPlayingView: View {
                             .foregroundStyle(.white.opacity(0.9))
                             .lineLimit(1)
                     }
+                    .contentShape(Rectangle())
+                    .onTapGesture { openProfile(e) }
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
                 }
@@ -125,6 +133,9 @@ struct NowPlayingView: View {
                                 .font(.title3)
                                 .foregroundStyle(.white.opacity(0.6))
                                 .lineLimit(1)
+                                .contentShape(Rectangle())
+                                .onTapGesture { openProfile(e) }
+                                .accessibilityAddTraits(.isButton)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Button {
