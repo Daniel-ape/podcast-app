@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.danielape.wave.ui.tv
 
 import android.app.UiModeManager
@@ -65,6 +67,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -129,7 +133,10 @@ fun TvRoot(shot: String? = null) {
     val d = androidx.compose.ui.platform.LocalDensity.current
     val widthPx = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
     val tvDensity = androidx.compose.ui.unit.Density(widthPx / 1280f, d.fontScale)
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides tvDensity) { TvRootContent(shot) }
+    CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides tvDensity,
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides PivotScroll,
+    ) { TvRootContent(shot) }
 }
 
 @Composable
@@ -139,6 +146,17 @@ private fun TvRootContent(shot: String?) {
     val stack = remember { mutableStateListOf<Detail>() }
     var showPlayer by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+
+    // Fokus: innehållet är en grupp som man kan hoppa in i från menyn (pil ned),
+    // och som får fokus när en ny sida öppnas (annars "fastnar" fjärrkontrollen)
+    val contentFocus = remember { FocusRequester() }
+    val dockFocus = remember { FocusRequester() }
+    LaunchedEffect(stack.size, showPlayer) {
+        if (!showPlayer) {
+            kotlinx.coroutines.delay(150)
+            runCatching { contentFocus.requestFocus() }
+        }
+    }
 
     fun open(p: Podcast) { stack.add(Detail.Pod(p)) }
     fun playAndOpen(e: Episode) { player.play(e); showPlayer = true }
@@ -189,7 +207,11 @@ private fun TvRootContent(shot: String?) {
     ) {
         // Innehållet fyller hela skärmen; menyn svävar ovanpå högst upp
         CompositionLocalProvider(LocalTopInset provides 96.dp) {
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize()
+                    .focusRequester(contentFocus)
+                    .focusGroup(),
+            ) {
                 when (val d = stack.lastOrNull()) {
                     is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
                     is Detail.Chart -> TvChartScreen(d.code, ::open)
@@ -205,7 +227,8 @@ private fun TvRootContent(shot: String?) {
             }
         }
         TopDock(section, nowPlaying = player.current != null, onSelect = { section = it; stack.clear() }, onPlayer = { showPlayer = true },
-            modifier = Modifier.align(Alignment.TopCenter))
+            down = contentFocus,
+            modifier = Modifier.align(Alignment.TopCenter).focusRequester(dockFocus).focusGroup())
         if (showPlayer && player.current != null) TvPlayer()
     }
 }
@@ -260,7 +283,7 @@ private fun TvButton(text: String, icon: ImageVector?, primary: Boolean = false,
 @Composable
 private fun PodcastCard(p: Podcast, size: Dp = 200.dp, onClick: () -> Unit) {
     Column(Modifier.width(size)) {
-        TvClickable(onClick) { Artwork(p.artworkUrl, size, 14.dp) }
+        TvClickable(onClick, focusScale = 1.04f) { Artwork(p.artworkUrl, size, 14.dp) }
         Text(p.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
         Text(p.author, fontSize = 16.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -324,7 +347,9 @@ private fun ChartsRow(onChart: (String) -> Unit) {
 val LocalTopInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
 @Composable
-private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) -> Unit, onPlayer: () -> Unit, modifier: Modifier = Modifier) {
+private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) -> Unit, onPlayer: () -> Unit, down: FocusRequester, modifier: Modifier = Modifier) {
+    // Pil ned från menyn går alltid till innehållet under, även när inget ligger rakt under knappen
+    val toContent = Modifier.focusProperties { this.down = down }
     Row(
         modifier.padding(top = 18.dp)
             .clip(CircleShape)
@@ -334,12 +359,9 @@ private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.danielape.wave.R.drawable.mark), null,
-            Modifier.padding(start = 10.dp, end = 8.dp).size(34.dp))
         // Bara ikoner i fast storlek: inget växer eller flyttar sig när man byter sida
         for (s in Section.entries) {
-            TvClickable({ onSelect(s) }, shape = CircleShape, focusScale = 1f) { focused ->
+            TvClickable({ onSelect(s) }, toContent, shape = CircleShape, focusScale = 1f) { focused ->
                 Box(
                     Modifier.size(52.dp).background(if (focused) W.accent else if (s == selected) Color.White.copy(alpha = 0.14f) else Color.Transparent),
                     contentAlignment = Alignment.Center,
@@ -352,7 +374,7 @@ private fun TopDock(selected: Section, nowPlaying: Boolean, onSelect: (Section) 
         if (nowPlaying) {
             val p = WaveApp.player
             Spacer(Modifier.width(6.dp))
-            TvClickable(onPlayer, shape = CircleShape, focusScale = 1f) { focused ->
+            TvClickable(onPlayer, toContent, shape = CircleShape, focusScale = 1f) { focused ->
                 Row(Modifier.background(if (focused) W.accent else Color.White.copy(alpha = 0.1f)).padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(36.dp).clip(CircleShape)) { Artwork(p.current?.artworkUrl, 36.dp, 18.dp) }
@@ -733,3 +755,16 @@ private class HomeRows(
     val byLang: Map<String, List<Podcast>> = emptyMap(),
     val cont: List<Episode> = emptyList(),
 )
+
+/**
+ * Som på Google TV: det markerade hamnar alltid på samma ställe (en tredjedel in), i stället för att listan
+ * rycker lite fram och tillbaka varje gång man flyttar markeringen. Gäller både rader och listan uppifrån och ned.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val target = containerSize * 0.3f
+        val start = if (size <= containerSize && containerSize - target < size) containerSize - size else target
+        return offset - start
+    }
+}
