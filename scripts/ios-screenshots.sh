@@ -38,6 +38,12 @@ shot() {
   xcrun simctl io "$UDID" screenshot "shots-ios/$1.png"
 }
 
+# Med bara några bilder: starta appen en stund först så katalogen och flödena hinner laddas
+if [ -n "$ONLY" ]; then
+  xcrun simctl launch "$UDID" "$BUNDLE" -shot home
+  sleep 60
+fi
+
 shot splash 3
 shot onboarding0 12
 shot onboarding1 5
