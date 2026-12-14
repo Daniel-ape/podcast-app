@@ -153,12 +153,40 @@ struct RootView: View {
 
 extension RootView {
     /// Ställer in appen för en skärmbild (bara när den startas med -shot)
+    /// Spelaren i testerna: hämtar bara den podd eller bok som behövs, så det går snabbt
+    func prepareShotPlayer(_ screen: String) async {
+        for _ in 0..<60 where catalog.podcasts.isEmpty || catalog.audiobooks.isEmpty {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        let episode: Episode?
+        if screen == "playerbook" {
+            let books = catalog.audiobooks
+            guard let b = books.first(where: { $0.feedURL.lowercased().contains("librivox") }) ?? books.first,
+                  let r = await library.refresh(b) else { return }
+            let chapters = Array(r.episodes.reversed())
+            episode = chapters.count > 2 ? chapters[2] : chapters.first
+        } else {
+            guard let p = catalog.podcasts.first(where: { !$0.isAudiobook }),
+                  let r = await library.refresh(p) else { return }
+            episode = r.episodes.first
+        }
+        guard let e = episode else { return }
+        player.play(e)
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        player.pause()
+        showPlayer = true
+    }
+
     func prepareScreenshot() async {
         guard let screen = Shot.screen, Shot.onboardingPage == nil else { return }
         if screen.hasSuffix("empty") {
             // Visa appen som för en ny användare: följ ingenting
             for p in library.subscriptions { library.toggleSubscription(p) }
             if screen == "libraryempty" { tab = .library }
+            return
+        }
+        if ["player", "playerspeed", "playerbook"].contains(screen) {
+            await prepareShotPlayer(screen)
             return
         }
         for p in catalog.podcasts where !library.isSubscribed(p) {

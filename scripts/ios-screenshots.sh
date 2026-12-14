@@ -40,8 +40,8 @@ shot() {
 
 # Med bara några bilder: starta appen en stund först så katalogen och flödena hinner laddas
 if [ -n "$ONLY" ]; then
-  xcrun simctl launch "$UDID" "$BUNDLE" -shot home
-  sleep 60
+  xcrun simctl launch "$UDID" "$BUNDLE" -shot homeempty
+  sleep 40
 fi
 
 shot splash 3
