@@ -75,12 +75,13 @@ final class TopCharts: ObservableObject {
     struct Chart: Hashable {
         let code: String
         let title: String
+        let country: String
     }
 
     static let countries: [Chart] = [
-        Chart(code: "fi", title: "Topp 50 i Finland"),
-        Chart(code: "se", title: "Topp 50 i Sverige"),
-        Chart(code: "us", title: "Topp 50 i USA"),
+        Chart(code: "fi", title: "Topp 50 i Finland", country: "Finland"),
+        Chart(code: "se", title: "Topp 50 i Sverige", country: "Sverige"),
+        Chart(code: "us", title: "Topp 50 i USA", country: "USA"),
     ]
 
     @Published private(set) var lists: [String: [Podcast]] = [:]

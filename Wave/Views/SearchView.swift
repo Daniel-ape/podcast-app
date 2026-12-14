@@ -153,13 +153,32 @@ struct SearchView: View {
             }
         }
 
-        // Topplistor från Apple Podcasts
-        if !books {
-            ForEach(TopCharts.countries, id: \.self) { c in
-                if let list = charts.lists[c.code], !list.isEmpty {
-                    SectionHeader(c.title, showAll: CategoryRoute(name: c.title, chart: c.code))
-                    ChartPager(podcasts: Array(list.prefix(15)), ranked: true)
+        // Topplistor från Apple Podcasts, som spellistor med egna omslag
+        if !books, TopCharts.countries.contains(where: { !(charts.lists[$0.code] ?? []).isEmpty }) {
+            SectionHeader("Topplistor")
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(TopCharts.countries, id: \.self) { c in
+                        if let list = charts.lists[c.code], !list.isEmpty {
+                            NavigationLink(value: CategoryRoute(name: c.title, chart: c.code)) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    ChartCover(chart: c, size: 160)
+                                    Tx(c.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+                                        .padding(.top, 5)
+                                    Tx("Från Apple Podcasts")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.secondary)
+                                }
+                                .frame(width: 160, alignment: .leading)
+                            }
+                            .buttonStyle(PressableStyle())
+                        }
+                    }
                 }
+                .padding(.horizontal, 16)
             }
         }
 
@@ -347,6 +366,13 @@ struct CategoryView: View {
             ?? lang.map { l in all.filter { $0.languageCode == l } } ?? all.filter { Theme.categoryName($0.category) == name }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if let c = TopCharts.countries.first(where: { $0.code == chart }) {
+                    ChartCover(chart: c, size: 220)
+                        .shadow(color: .black.opacity(0.4), radius: 20, y: 10)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .padding(.bottom, 16)
+                }
                 Tx(name)
                     .font(.system(size: 28, weight: .heavy))
                     .padding(.horizontal, 16)
@@ -411,5 +437,57 @@ struct CatalogRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .appearAnimation()
+    }
+}
+
+/// Omslag för en topplista, som en spellista: landets färger, stort "Topp 50" och landets namn
+struct ChartCover: View {
+    let chart: TopCharts.Chart
+    var size: CGFloat = 160
+
+    private var colors: [Color] {
+        switch chart.code {
+        case "fi": return [Color(red: 0.0, green: 0.19, blue: 0.53), Color(red: 0.36, green: 0.62, blue: 0.98)]
+        case "se": return [Color(red: 0.0, green: 0.33, blue: 0.62), Color(red: 1.0, green: 0.78, blue: 0.0)]
+        case "us": return [Color(red: 0.72, green: 0.07, blue: 0.2), Color(red: 0.1, green: 0.18, blue: 0.48)]
+        default: return [Theme.navy, Theme.accent]
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Stor genomskinlig 50 i bakgrunden
+            Text(verbatim: "50")
+                .font(.system(size: size * 0.78, weight: .black))
+                .foregroundStyle(.white.opacity(0.13))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .offset(x: size * 0.06, y: size * 0.12)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: size * 0.025) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: size * 0.07, weight: .bold))
+                    Text(verbatim: "ATHENA")
+                        .font(.system(size: size * 0.06, weight: .heavy))
+                        .tracking(size * 0.008)
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                Spacer(minLength: 0)
+                Tx("Topp 50")
+                    .font(.system(size: size * 0.17, weight: .black))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Tx(chart.country)
+                    .font(.system(size: size * 0.09, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+            }
+            .padding(size * 0.08)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.06, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Tx(chart.title))
     }
 }

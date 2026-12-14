@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -194,15 +195,20 @@ fun ExploreScreen(books: Boolean = false) {
                         }
                     }
                 }
-                // Topplistor från Apple Podcasts
-                if (!books) {
-                    for (c in com.danielape.wave.TopCharts.countries) {
-                        val list = com.danielape.wave.TopCharts.lists[c.code]
-                        if (!list.isNullOrEmpty()) {
-                            item(key = "top-h-" + c.code) {
-                                SectionHeader(c.title, actionTitle = "Visa alla") { Nav.push(Route.Category(c.title, chart = c.code)) }
+                // Topplistor från Apple Podcasts, som spellistor med egna omslag
+                val charts = com.danielape.wave.TopCharts.countries.filter { !com.danielape.wave.TopCharts.lists[it.code].isNullOrEmpty() }
+                if (!books && charts.isNotEmpty()) {
+                    item(key = "top-h") { SectionHeader("Topplistor") }
+                    item(key = "top-row") {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(charts, key = { "top-" + it.code }) { c ->
+                                Column(Modifier.width(160.dp).pressable { Nav.push(Route.Category(c.title, chart = c.code)) }) {
+                                    ChartCover(c, 160.dp)
+                                    Text(c.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 8.dp))
+                                    Text("Från Apple Podcasts", color = W.secondary, fontSize = 12.sp, maxLines = 1)
+                                }
                             }
-                            item(key = "top-" + c.code) { ChartPager(list.take(15), ranked = true) }
                         }
                     }
                 }
@@ -354,6 +360,10 @@ fun CategoryScreen(name: String, books: Boolean = false, lang: String? = null, c
     }
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 120.dp + LocalDockHeight.current)) {
         item { BackBar() }
+        val c = com.danielape.wave.TopCharts.countries.firstOrNull { it.code == chart }
+        if (c != null) item {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), contentAlignment = Alignment.Center) { ChartCover(c, 220.dp) }
+        }
         item {
             Text(name, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp))
             Text(if (books) (if (pods.size == 1) "1 ljudbok" else "${pods.size} ljudböcker") else (if (pods.size == 1) "1 podd" else "${pods.size} poddar"), color = W.secondary, fontSize = 15.sp,
@@ -392,4 +402,36 @@ private fun categoryIcon(name: String): ImageVector = when (name) {
     "TV och film" -> Icons.Rounded.Movie
     "Fiktion" -> Icons.Rounded.MenuBook
     else -> Icons.Rounded.GraphicEq
+}
+
+/** Omslag för en topplista, som en spellista: landets färger, stort "Topp 50" och landets namn */
+@Composable
+fun ChartCover(chart: com.danielape.wave.TopCharts.Chart, size: androidx.compose.ui.unit.Dp) {
+    val colors = when (chart.code) {
+        "fi" -> listOf(Color(0xFF003087), Color(0xFF5C9EFA))
+        "se" -> listOf(Color(0xFF00549E), Color(0xFFFFC700))
+        "us" -> listOf(Color(0xFFB81233), Color(0xFF1A2E7A))
+        else -> listOf(W.navy, W.accent)
+    }
+    val s = size.value
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape((s * 0.06f).dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(colors)),
+    ) {
+        // Stor genomskinlig 50 i bakgrunden
+        androidx.compose.material3.Text("50", fontSize = (s * 0.62f).sp, fontWeight = FontWeight.Black, color = Color.White.copy(alpha = 0.13f),
+            maxLines = 1, softWrap = false,
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (s * 0.06f).dp, y = (s * 0.14f).dp))
+        Column(Modifier.fillMaxSize().padding((s * 0.08f).dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.GraphicEq, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size((s * 0.08f).dp))
+                Spacer(Modifier.width((s * 0.025f).dp))
+                androidx.compose.material3.Text("ATHENA", fontSize = (s * 0.055f).sp, fontWeight = FontWeight.Black,
+                    letterSpacing = (s * 0.006f).sp, color = Color.White.copy(alpha = 0.85f))
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Topp 50", fontSize = (s * 0.15f).sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, lineHeight = (s * 0.17f).sp)
+            Text(chart.country, fontSize = (s * 0.085f).sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
+        }
+    }
 }

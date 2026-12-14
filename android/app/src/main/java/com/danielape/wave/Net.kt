@@ -441,12 +441,12 @@ object Opml {
 
 /** Topplistor från Apple Podcasts (Finland, Sverige, USA). Sparas så att de syns direkt nästa gång. */
 object TopCharts {
-    data class Chart(val code: String, val title: String)
+    data class Chart(val code: String, val title: String, val country: String)
 
     val countries = listOf(
-        Chart("fi", "Topp 50 i Finland"),
-        Chart("se", "Topp 50 i Sverige"),
-        Chart("us", "Topp 50 i USA"),
+        Chart("fi", "Topp 50 i Finland", "Finland"),
+        Chart("se", "Topp 50 i Sverige", "Sverige"),
+        Chart("us", "Topp 50 i USA", "USA"),
     )
 
     val lists = androidx.compose.runtime.mutableStateMapOf<String, List<Podcast>>()
