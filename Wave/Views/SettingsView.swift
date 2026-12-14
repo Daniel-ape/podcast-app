@@ -119,6 +119,9 @@ struct AppSettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
+                // Grupperat som i iPhones Inställningar: tryck på en grupp för att se den
+                Section {
+                    group("Uppspelning", icon: "play.fill", color: .orange) {
                 Section("Uppspelning") {
                     LabeledContent("Hoppa bakåt") {
                         Picker("Hoppa bakåt", selection: $skipBack) {
@@ -155,6 +158,8 @@ struct AppSettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
+                    }
+                    group("Nedladdningar", icon: "arrow.down", color: .blue) {
                 Section("Nedladdningar") {
                     Toggle(isOn: $autoDownload) {
                         VStack(alignment: .leading, spacing: 1) {
@@ -171,6 +176,8 @@ struct AppSettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
+                    }
+                    group("Språk", icon: "globe", color: .teal, value: ["sv": "Svenska", "fi": "Suomi", "en": "English"][lang]) {
                 Section {
                     Picker("Språk", selection: $lang) {
                         Text(verbatim: "Svenska").tag("sv")
@@ -181,6 +188,8 @@ struct AppSettingsView: View {
                 } header: { Text("Språk") }
                 .listRowBackground(Theme.card)
 
+                    }
+                    group("Notiser", icon: "bell.fill", color: .red) {
                 Section {
                     Toggle(isOn: $notifyNew) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -199,6 +208,12 @@ struct AppSettingsView: View {
                 } header: { Text("Notiser") }
                 .listRowBackground(Theme.card)
 
+                    }
+                }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    group("Bibliotek", icon: "books.vertical.fill", color: .indigo) {
                 Section("Bibliotek") {
                     Button {
                         Task {
@@ -225,6 +240,46 @@ struct AppSettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
+                    }
+                    group("Data", icon: "externaldrive.fill", color: .gray) {
+                Section("Data") {
+                    Button {
+                        confirmClear = true
+                    } label: {
+                        Label("Rensa lyssningshistorik", systemImage: "clock.arrow.circlepath")
+                    }
+                    Button(role: .destructive) {
+                        confirmReset = true
+                    } label: {
+                        Label("Återställ appen", systemImage: "trash")
+                    }
+                }
+                .listRowBackground(Theme.card)
+                .confirmationDialog("Rensa lyssningshistoriken?", isPresented: $confirmClear, titleVisibility: .visible) {
+                    Button("Rensa", role: .destructive) {
+                        library.clearHistory()
+                        library.clearHistoryList()
+                        message = "Historiken rensad"
+                    }
+                } message: {
+                    Text("Var du slutade och vad du har spelat tas bort. Det går inte att ångra.")
+                }
+                .confirmationDialog("Återställa appen?", isPresented: $confirmReset, titleVisibility: .visible) {
+                    Button("Återställ", role: .destructive) {
+                        player.stopAndClear()
+                        library.resetAll()
+                        catalog.logout()
+                        UserDefaults.standard.set(false, forKey: "onboarded")
+                        onReset()
+                    }
+                } message: {
+                    Text("Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra.")
+                }
+
+                    }
+                }
+                .listRowBackground(Theme.card)
+
                 Section("Admin") {
                     // En knapp: inloggad → adminpanelen direkt, annars inloggningen (utloggning finns i adminpanelen)
                     Button {
@@ -241,20 +296,9 @@ struct AppSettingsView: View {
                 }
                 .listRowBackground(Theme.card)
 
-                Section("Data") {
-                    Button {
-                        confirmClear = true
-                    } label: {
-                        Label("Rensa lyssningshistorik", systemImage: "clock.arrow.circlepath")
-                    }
-                    Button(role: .destructive) {
-                        confirmReset = true
-                    } label: {
-                        Label("Återställ appen", systemImage: "trash")
-                    }
-                }
-                .listRowBackground(Theme.card)
 
+                Section {
+                    group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
                     NavigationLink {
                         AboutView()
@@ -279,6 +323,9 @@ struct AppSettingsView: View {
                     LabeledContent("Version", value: AboutView.version)
                 }
                 .listRowBackground(Theme.card)
+                    }
+                }
+                .listRowBackground(Theme.card)
         }
         .tint(Theme.accent)
         .scrollContentBackground(.hidden)
@@ -300,28 +347,38 @@ struct AppSettingsView: View {
         .fullScreenCover(isPresented: $showAdmin) {
             AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
         }
-        .confirmationDialog("Rensa lyssningshistoriken?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Rensa", role: .destructive) {
-                library.clearHistory()
-                library.clearHistoryList()
-                message = "Historiken rensad"
-            }
-        } message: {
-            Text("Var du slutade och vad du har spelat tas bort. Det går inte att ångra.")
-        }
-        .confirmationDialog("Återställa appen?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Återställ", role: .destructive) {
-                player.stopAndClear()
-                library.resetAll()
-                catalog.logout()
-                UserDefaults.standard.set(false, forKey: "onboarded")
-                onReset()
-            }
-        } message: {
-            Text("Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra.")
-        }
         .alert(I18n.t(message ?? ""), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+extension AppSettingsView {
+    /// En rad med färgad ikon som öppnar en egen sida med gruppens inställningar
+    @ViewBuilder
+    func group<Content: View>(_ title: LocalizedStringKey, icon: String, color: Color, value: String? = nil,
+                              @ViewBuilder content: @escaping () -> Content) -> some View {
+        NavigationLink {
+            List { content() }
+                .tint(Theme.accent)
+                .scrollContentBackground(.hidden)
+                .background(ScreenBackground())
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .alert(I18n.t(message ?? ""), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                    Button("OK", role: .cancel) {}
+                }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Text(title)
+                Spacer()
+                if let value { Text(verbatim: value).foregroundStyle(Theme.secondary) }
+            }
         }
     }
 }

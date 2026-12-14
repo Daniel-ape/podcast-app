@@ -6,10 +6,16 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Refresh
@@ -91,6 +97,23 @@ private fun Group(title: String? = null, content: @Composable ColumnScope.() -> 
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = W.secondary, modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(W.card), content = content)
+    }
+}
+
+/** Rad med färgad ikon som öppnar en grupp av inställningar (som i iPhones Inställningar) */
+@Composable
+private fun GroupLink(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, value: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(color), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        if (value != null) Text(value, color = W.secondary, fontSize = 16.sp)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = W.secondary, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -176,22 +199,31 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     var confirm by remember { mutableStateOf<String?>(null) }
     var pickRate by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Grupperat: först en lista med grupper, tryck för att se gruppens inställningar
+    var open by remember { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
 
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
         if (fullPage) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Box(
                     Modifier.align(Alignment.CenterStart).size(40.dp).clip(CircleShape).background(W.card2)
-                        .clickable { prefs.updateName(name.trim()); Nav.pop() },
+                        .clickable { prefs.updateName(name.trim()); if (open != null) open = null else Nav.pop() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", tint = Color.White, modifier = Modifier.size(22.dp)) }
-                Text("Inställningar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+                Text(open ?: "Inställningar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+            }
+        } else if (open != null) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", background = Color.Black.copy(alpha = 0.35f)) { open = null }
+                Spacer(Modifier.width(12.dp))
+                Text(open ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
         } else {
             BackBar("Inställningar")
         }
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
-            item {
+            if (open == null) item {
                 // Profilkort som i Apple: bild, namn och statistik
                 Group {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -222,22 +254,42 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
-            item {
-                Group("Uppspelning") {
+            if (open == null) item {
+                Group {
+                    GroupLink("Uppspelning", Icons.Rounded.PlayArrow, Color(0xFFFF9500)) { open = "Uppspelning" }
+                    GroupLink("Nedladdningar", Icons.Rounded.Download, Color(0xFF0A84FF)) { open = "Nedladdningar" }
+                    GroupLink("Språk", Icons.Rounded.Language, Color(0xFF30B0C7),
+                        value = mapOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English")[I18n.lang]) { open = "Språk" }
+                    GroupLink("Notiser", Icons.Rounded.Notifications, Color(0xFFFF3B30)) { open = "Notiser" }
+                }
+            }
+            if (open == null) item {
+                Group {
+                    GroupLink("Bibliotek", Icons.Rounded.LibraryMusic, Color(0xFF5E5CE6)) { open = "Bibliotek" }
+                    GroupLink("Data", Icons.Rounded.Storage, Color(0xFF8E8E93)) { open = "Data" }
+                }
+            }
+            if (open == null) item {
+                Group {
+                    GroupLink("Om appen", Icons.Rounded.Info, W.accent) { open = "Om appen" }
+                }
+            }
+            if (open == "Uppspelning") item {
+                Group {
                     SettingRow("Hoppa bakåt") { MenuValue(listOf(10, 15, 30), prefs.skipBack) { prefs.updateSkipBack(it) } }
                     SettingRow("Hoppa framåt") { MenuValue(listOf(15, 30, 45, 60), prefs.skipForward) { prefs.updateSkipForward(it) } }
                     SettingRow("Hastighet", value = (if (prefs.rate % 1f == 0f) prefs.rate.toInt().toString() else prefs.rate.toString()).replace('.', ',') + "×", onClick = { pickRate = true })
                     ToggleRow("Spela nästa i kön automatiskt", "När ett avsnitt tar slut", prefs.autoNext) { prefs.updateAutoNext(it) }
                 }
             }
-            item {
-                Group("Nedladdningar") {
+            if (open == "Nedladdningar") item {
+                Group {
                     ToggleRow("Ladda ner nya avsnitt automatiskt", "Senaste avsnittet i poddarna du följer", prefs.autoDownload) { prefs.updateAutoDownload(it) }
                     ToggleRow("Ta bort när avsnittet är spelat", "Sparar utrymme på telefonen", prefs.deleteAfterPlay) { prefs.updateDeleteAfterPlay(it) }
                 }
             }
-            item {
-                Group("Språk") {
+            if (open == "Språk") item {
+                Group {
                     Row(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(W.card2).padding(3.dp)) {
                         listOf("sv" to "Svenska", "fi" to "Suomi", "en" to "English").forEach { (code, label) ->
                             val on = I18n.lang == code
@@ -250,7 +302,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
-            item {
+            if (open == "Notiser") item {
                 // Notiser om nya avsnitt (Android 13+ frågar om lov första gången)
                 val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
                     androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
@@ -259,7 +311,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     com.danielape.wave.NewEpisodes.schedule(ctx)
                     if (!granted) WaveApp.toast("Tillåt notiser för Athena i telefonens inställningar")
                 }
-                Group("Notiser") {
+                Group {
                     ToggleRow("Nya avsnitt", "Säger till när poddar och ljudböcker du följer får nya avsnitt", prefs.notifyNew) { on ->
                         if (on && !com.danielape.wave.NewEpisodes.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
                             askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -270,8 +322,8 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
-            item {
-                Group("Bibliotek") {
+            if (open == "Bibliotek") item {
+                Group {
                     SettingRow("Uppdatera alla poddar", icon = Icons.Rounded.Refresh, onClick = { lib.refreshAllAsync(); WaveApp.toast("Uppdaterar…") })
                     if (lib.subscriptions.isNotEmpty()) {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -279,20 +331,20 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
-            item {
-                Group("Admin") {
+            if (open == null) item {
+                Group {
                     // En knapp: inloggad → adminpanelen direkt, annars inloggningen (utloggning finns i adminpanelen)
                     SettingRow("Admin", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(if (catalog.isAdmin) Route.Admin else Route.Login) })
                 }
             }
-            item {
-                Group("Data") {
+            if (open == "Data") item {
+                Group {
                     SettingRow("Rensa lyssningshistorik", icon = Icons.Rounded.History, onClick = { confirm = "history" })
                     SettingRow("Återställ appen", color = Color(0xFFFF6B6B), icon = Icons.Rounded.Delete, onClick = { confirm = "reset" })
                 }
             }
-            item {
-                Group("Om appen") {
+            if (open == "Om appen") item {
+                Group {
                     SettingRow("Om Athena", icon = Icons.Rounded.Info, onClick = { Nav.push(Route.About) })
                     SettingRow("Integritetspolicy", icon = Icons.Rounded.PrivacyTip, onClick = { Nav.push(Route.Info("privacy")) })
                     SettingRow("Användarvillkor", icon = Icons.Rounded.Description, onClick = { Nav.push(Route.Info("terms")) })
