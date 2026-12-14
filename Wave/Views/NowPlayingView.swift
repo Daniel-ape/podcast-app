@@ -227,13 +227,9 @@ struct NowPlayingView: View {
                     .padding(.top, 10)
 
                     // Volym
-                    HStack(spacing: 12) {
-                        Image(systemName: "speaker.fill").font(.caption)
-                        VolumeSlider().frame(height: 30)
-                        Image(systemName: "speaker.wave.3.fill").font(.caption)
-                    }
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.top, 10)
+                    VolumeSlider()
+                        .frame(height: 30)
+                        .padding(.top, 10)
                 }
                 .padding(.horizontal, 28)
 
