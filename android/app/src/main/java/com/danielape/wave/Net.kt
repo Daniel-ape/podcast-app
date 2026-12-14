@@ -472,21 +472,44 @@ object TopCharts {
     }
 
     /** Hämtar listorna som är äldre än sex timmar */
+    private fun store(code: String, items: List<Podcast>) {
+        lists[code] = items
+        loadedAt[code] = System.currentTimeMillis()
+        val arr = JSONArray()
+        items.forEach { p ->
+            arr.put(JSONObject().put("f", p.feedUrl).put("t", p.title).put("a", p.author).put("i", p.artworkUrl).put("c", p.category))
+        }
+        WaveApp.prefs.putString("topchart.$code", JSONObject().put("at", loadedAt[code]).put("items", arr).toString())
+    }
+
+    /** Snabbt: alla tre listorna i en liten färdig fil på hemsidan (uppdateras var sjätte timme) */
+    private suspend fun loadFromSite(): Map<String, List<Podcast>>? = runCatching {
+        val o = JSONObject(String(Net.request("https://daniel-ape.github.io/podcast-app/charts.json"))).getJSONObject("charts")
+        countries.associate { c ->
+            c.code to (o.optJSONArray(c.code) ?: JSONArray()).objects().map {
+                Podcast(feedUrl = it.getString("f"), title = it.optStr("t") ?: "Podcast", author = it.optStr("a") ?: "",
+                    artworkUrl = it.optStr("i"), category = it.optStr("c"))
+            }
+        }.filterValues { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    /** Hämtar listorna som är äldre än sex timmar */
     suspend fun refresh() {
         restore()
+        val stale = countries.filter { System.currentTimeMillis() - (loadedAt[it.code] ?: 0L) > 6 * 3600_000L }
+        if (stale.isEmpty()) return
+        val site = withContext(Dispatchers.IO) { loadFromSite() }
+        if (site != null) {
+            site.forEach { (code, items) -> store(code, items) }
+            return
+        }
+        // Om hemsidan inte svarar: direkt från Apple, som förut
         coroutineScope {
-            countries.filter { System.currentTimeMillis() - (loadedAt[it.code] ?: 0L) > 6 * 3600_000L }.map { c ->
+            stale.map { c ->
                 async(Dispatchers.IO) { c.code to runCatching { fetch(c.code) }.getOrNull() }
             }.awaitAll()
         }.forEach { (code, items) ->
-            if (items.isNullOrEmpty()) return@forEach
-            lists[code] = items
-            loadedAt[code] = System.currentTimeMillis()
-            val arr = JSONArray()
-            items.forEach { p ->
-                arr.put(JSONObject().put("f", p.feedUrl).put("t", p.title).put("a", p.author).put("i", p.artworkUrl).put("c", p.category))
-            }
-            WaveApp.prefs.putString("topchart.$code", JSONObject().put("at", loadedAt[code]).put("items", arr).toString())
+            if (!items.isNullOrEmpty()) store(code, items)
         }
     }
 

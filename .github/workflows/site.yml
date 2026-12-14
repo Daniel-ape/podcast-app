@@ -2,8 +2,11 @@ name: Hemsida
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/site.yml']
+    paths: ['site/**', '.github/workflows/site.yml', 'scripts/charts.py']
   workflow_dispatch:
+  # Topplistorna (charts.json) uppdateras var sjätte timme
+  schedule:
+    - cron: '17 */6 * * *'
 permissions:
   contents: read
   pages: write
@@ -20,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Hämta topplistorna
+        run: python3 scripts/charts.py || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

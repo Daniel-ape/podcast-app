@@ -107,11 +107,44 @@ final class TopCharts: ObservableObject {
         countries.first { $0.code == code }?.title ?? "Topplista"
     }
 
+    private struct SiteCharts: Decodable {
+        struct Item: Decodable { let f: String; let t: String; let a: String?; let i: String?; let c: String? }
+        let charts: [String: [Item]]
+    }
+
+    private func store(_ code: String, _ items: [Podcast]) {
+        lists[code] = items
+        loadedAt[code] = Date()
+        if let d = try? JSONEncoder().encode(Cached(date: Date(), items: items)) {
+            UserDefaults.standard.set(d, forKey: "topchart." + code)
+        }
+    }
+
+    /// Snabbt: alla tre listorna i en liten färdig fil på hemsidan (uppdateras var sjätte timme)
+    private func loadFromSite() async -> Bool {
+        guard let url = URL(string: "https://daniel-ape.github.io/podcast-app/charts.json") else { return false }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let site = try? JSONDecoder().decode(SiteCharts.self, from: data) else { return false }
+        var any = false
+        for c in Self.countries {
+            let items = (site.charts[c.code] ?? []).map {
+                Podcast(feedURL: $0.f, title: $0.t, author: $0.a ?? "", artworkURL: $0.i, summary: nil, category: $0.c)
+            }
+            if !items.isEmpty { store(c.code, items); any = true }
+        }
+        return any
+    }
+
     /// Hämtar listorna som är äldre än sex timmar
     func refresh() async {
         guard !loading else { return }
+        guard Self.countries.contains(where: { Date().timeIntervalSince(loadedAt[$0.code] ?? .distantPast) > 6 * 3600 }) else { return }
         loading = true
         defer { loading = false }
+        if await loadFromSite() { return }
+        // Om hemsidan inte svarar: direkt från Apple, som förut
         await withTaskGroup(of: (String, [Podcast]?).self) { group in
             for c in Self.countries where Date().timeIntervalSince(loadedAt[c.code] ?? .distantPast) > 6 * 3600 {
                 group.addTask { (c.code, try? await PodcastAPI.top(country: c.code)) }
