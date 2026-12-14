@@ -107,3 +107,15 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// Rutor som glider upp: Liquid Glass på iOS 26 och senare (systemets eget), annars appens mörka bakgrund
+    @ViewBuilder
+    func glassSheetBackground() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+        } else {
+            self.presentationBackground(Theme.card)
+        }
+    }
+}

@@ -215,7 +215,7 @@ struct OutputSheet: View {
             }
         }
         .foregroundStyle(.white)
-        .presentationBackground(Theme.card)
+        .glassSheetBackground()
         .onAppear { found.start() }
         .onDisappear { found.stop() }
         .onChange(of: cast.isConnected) { _, on in
