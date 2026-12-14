@@ -491,8 +491,15 @@ object TopCharts {
     }
 
     private suspend fun fetch(cc: String): List<Podcast> {
-        val top = JSONObject(String(Net.request("https://rss.applemarketingtools.com/api/v2/$cc/podcasts/top/50/podcasts.json")))
-        val ids = (top.optJSONObject("feed")?.optJSONArray("results") ?: JSONArray()).objects().mapNotNull { it.optStr("id") }
+        // Apple har två adresser för topplistorna; prova den nya först
+        var ids = emptyList<String>()
+        for (host in listOf("rss.marketingtools.apple.com", "rss.applemarketingtools.com")) {
+            ids = runCatching {
+                val top = JSONObject(String(Net.request("https://$host/api/v2/$cc/podcasts/top/50/podcasts.json")))
+                (top.optJSONObject("feed")?.optJSONArray("results") ?: JSONArray()).objects().mapNotNull { it.optStr("id") }
+            }.getOrDefault(emptyList())
+            if (ids.isNotEmpty()) break
+        }
         if (ids.isEmpty()) return emptyList()
         val look = JSONObject(String(Net.request("https://itunes.apple.com/lookup?entity=podcast&country=$cc&id=${ids.joinToString(",")}")))
         val rank = ids.withIndex().associate { it.value to it.index }

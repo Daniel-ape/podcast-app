@@ -193,14 +193,14 @@ extension RootView {
             return
         }
         if screen == "topchart" {
-            await TopCharts.shared.refresh()
             shotChart = true
+            await TopCharts.shared.refresh()
             return
         }
         if screen == "explore" {
             // Podcast-fliken med topplistorna: behöver inte följa några poddar
-            await TopCharts.shared.refresh()
             tab = .search
+            await TopCharts.shared.refresh()
             return
         }
         if ["player", "playerspeed", "playerbook", "playeroutput"].contains(screen) {

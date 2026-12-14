@@ -34,9 +34,18 @@ enum PodcastAPI {
 
     /// Apple Podcasts topplista för ett land, i rätt ordning (nummer 1 först)
     static func top(country: String, limit: Int = 50) async throws -> [Podcast] {
-        guard let url = URL(string: "https://rss.applemarketingtools.com/api/v2/\(country)/podcasts/top/\(limit)/podcasts.json") else { return [] }
-        let (data, _) = try await URLSession.shared.data(from: url)
-        let ids = try JSONDecoder().decode(TopResponse.self, from: data).feed.results.map { $0.id }
+        // Apple har två adresser för topplistorna; prova den nya först
+        var ids: [String] = []
+        for host in ["rss.marketingtools.apple.com", "rss.applemarketingtools.com"] {
+            guard let url = URL(string: "https://\(host)/api/v2/\(country)/podcasts/top/\(limit)/podcasts.json") else { continue }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 12
+            if let (data, _) = try? await URLSession.shared.data(for: req),
+               let r = try? JSONDecoder().decode(TopResponse.self, from: data), !r.feed.results.isEmpty {
+                ids = r.feed.results.map { $0.id }
+                break
+            }
+        }
         guard !ids.isEmpty,
               let lookup = URL(string: "https://itunes.apple.com/lookup?entity=podcast&country=\(country)&id=\(ids.joined(separator: ","))")
         else { return [] }

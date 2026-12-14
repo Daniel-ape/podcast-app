@@ -51,7 +51,7 @@ shot onboarding1 5
 shot homeempty 15
 shot libraryempty 10
 shot home 25
-shot explore 15
+shot explore 35
 shot explore2 12
 shot library 15
 shot books 12
@@ -66,7 +66,7 @@ shot player 25
 shot playerbook 55
 shot playerspeed 25
 shot playeroutput 30
-shot topchart 25
+shot topchart 35
 shot settings 18
 shot admin 15
 shot adminselect 15
