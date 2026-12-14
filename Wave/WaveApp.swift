@@ -34,6 +34,8 @@ struct WaveApp: App {
                 .id(lang)
                 // Text("…"), Button("…") osv. slås upp i appens valda språk (sv/fi/en.lproj)
                 .environment(\.locale, Locale(identifier: lang))
+                // Spara språket för systemet direkt, så att det gäller även efter nästa start
+                .onChange(of: lang) { _, new in UserDefaults.standard.set([new], forKey: "AppleLanguages") }
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
