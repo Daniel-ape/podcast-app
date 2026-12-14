@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WifiOff
@@ -66,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -144,6 +147,18 @@ fun ExploreScreen(books: Boolean = false) {
         item {
             ScreenHeader(if (books) "Ljudböcker" else "Podcast") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Upptäck: kategorierna som stora bildkort
+                    if (categories.isNotEmpty()) {
+                        Row(
+                            Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(W.card2)
+                                .pressable { Nav.push(Route.Discover(books)) }.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.GridView, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Upptäck", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        }
+                    }
                     SettingsGear()
                 }
             }
@@ -445,4 +460,75 @@ fun TopChartsRow() {
             }
         }
     }
+}
+
+/** Upptäck: alla kategorier som stora bildkort i två kolumner, som Bläddra i Apple Music */
+@Composable
+fun DiscoverScreen(books: Boolean = false) {
+    val catalog = WaveApp.catalog
+    val all = if (books) catalog.audiobooks else catalog.podcasts.toList()
+    // Kategorierna med flest poddar först, helst ett utvalt omslag och aldrig samma omslag två gånger
+    val cards = androidx.compose.runtime.remember(all) {
+        val groups = LinkedHashMap<String, MutableList<com.danielape.wave.Podcast>>()
+        all.forEach { p -> Categories.name(p.category)?.let { groups.getOrPut(it) { mutableListOf() }.add(p) } }
+        val used = HashSet<String>()
+        groups.entries.sortedByDescending { it.value.size }.map { (c, list) ->
+            val pick = list.firstOrNull { it.featured && it.feedUrl !in used } ?: list.firstOrNull { it.feedUrl !in used } ?: list[0]
+            used.add(pick.feedUrl)
+            c to pick
+        }
+    }
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka") { Nav.pop() }
+            Spacer(Modifier.width(12.dp))
+            Text("Upptäck", fontSize = 28.sp, fontWeight = FontWeight.Black)
+        }
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp + LocalDockHeight.current),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(cards.size, key = { cards[it].first }) { i ->
+                val (name, cover) = cards[i]
+                DiscoverCard(name, cover.artworkUrl) { Nav.push(Route.Category(name, books)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoverCard(name: String, artwork: String?, onClick: () -> Unit) {
+    val tint = discoverTint(name)
+    val shape = RoundedCornerShape(18.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(1.3f).clip(shape).background(tint).pressable(onClick = onClick)) {
+        if (artwork != null) SmartImage(artwork, 500f, Modifier.fillMaxSize())
+        // Kategorins färg över bilden, mörkare nertill så namnet syns
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to tint.copy(alpha = 0.25f), 0.5f to tint.copy(alpha = 0.55f),
+            1f to androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.45f).copy(alpha = 0.95f),
+        )))
+        Text(
+            name, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 10.dp, bottom = 12.dp),
+        )
+        Box(Modifier.fillMaxSize().border(0.5.dp, Color.White.copy(alpha = 0.1f), shape))
+    }
+}
+
+private fun discoverTint(name: String): Color = when (name) {
+    "True crime" -> Color(0xFF8F2136)
+    "Humor" -> Color(0xFFB5541C)
+    "Nyheter" -> Color(0xFF1F5EA8)
+    "Sport" -> Color(0xFF1F7A4D)
+    "Historia" -> Color(0xFF6B4A2B)
+    "Samhälle" -> Color(0xFF5C40A8)
+    "Hälsa" -> Color(0xFF0F7A7A)
+    "Teknik" -> Color(0xFF2E3D9E)
+    "Ekonomi" -> Color(0xFF7A6B12)
+    "Kultur" -> Color(0xFF9E2E7A)
+    else -> listOf(Color(0xFF6B339E), Color(0xFF1F6B9E), Color(0xFF9E4D24), Color(0xFF247A66), Color(0xFF94295C), Color(0xFF384DA8), Color(0xFF806B1F))
+        .let { it[(name.fold(0) { h, c -> (h * 31 + c.code) and 0xffff }) % it.size] }
 }

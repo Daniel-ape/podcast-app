@@ -115,6 +115,8 @@ sealed interface Route {
     /** "Visa alla" för en rad: en kategori, eller ett språk (lang = "sv"/"fi"/"en", name = rubriken) */
     data class Category(val name: String, val books: Boolean = false, val lang: String? = null, val chart: String? = null) : Route
     data class LibPage(val kind: Int) : Route
+    /** Upptäck: kategorierna som stora bildkort */
+    data class Discover(val books: Boolean = false) : Route
 }
 
 object Nav {
@@ -263,6 +265,7 @@ fun Root() {
                         Route.AdminUsers -> AdminUsersScreen()
                         Route.Downloads -> DownloadsScreen()
                         is Route.Category -> CategoryScreen(r.name, r.books, r.lang, r.chart)
+                        is Route.Discover -> DiscoverScreen(r.books)
                         is Route.AppSettings -> AppSettingsScreen()
                         is Route.AdminOrder -> AdminOrderScreen(r.books)
                         is Route.AdminStats -> AdminStatsScreen()

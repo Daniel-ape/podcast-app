@@ -9,6 +9,7 @@ struct SearchView: View {
     @State private var query = ""
     @ObservedObject private var charts = TopCharts.shared
     @State private var showAdmin = false
+    @State private var showDiscover = false
     /// true = fliken Ljudböcker (samma layout, men med ljudböckerna)
     var books = false
 
@@ -29,6 +30,19 @@ struct SearchView: View {
                     HStack {
                         Text(books ? "Ljudböcker" : "Podcast").font(.system(size: 28, weight: .heavy))
                         Spacer()
+                        // Upptäck: kategorierna som stora bildkort
+                        Button { showDiscover = true } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "square.grid.2x2.fill").font(.system(size: 14, weight: .semibold))
+                                Text("Upptäck").font(.system(size: 15, weight: .semibold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .frame(height: 40)
+                            .glassButton(Theme.card2, in: Capsule())
+                        }
+                        .buttonStyle(PressableStyle())
+                        .disabled(categories.isEmpty)
                         SettingsButton()
                     }
                     .padding(.horizontal, 16)
@@ -63,6 +77,8 @@ struct SearchView: View {
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
+            .navigationDestination(isPresented: $showDiscover) { DiscoverView(books: books) }
+            .onReceive(NotificationCenter.default.publisher(for: Shot.openDiscover)) { _ in if !books { showDiscover = true } }
             .task { await catalog.load(syncing: library) }
             .sheet(isPresented: $showAdmin) {
                 AdminView()
@@ -500,5 +516,130 @@ struct TopChartsRow: View {
             }
         }
         .task { await TopCharts.shared.refresh() }
+    }
+}
+
+/// Upptäck: alla kategorier som stora bildkort i två kolumner, som Bläddra i Apple Music.
+/// Varje kort visar omslaget från en podd i kategorin, färgat med kategorins egen färg.
+struct DiscoverView: View {
+    @EnvironmentObject var catalog: CatalogService
+    @Environment(\.dismiss) private var dismiss
+    var books = false
+
+    private var items: [Podcast] { books ? catalog.audiobooks : catalog.podcasts }
+    private var featured: [Podcast] { books ? catalog.featuredBooks : catalog.featured }
+
+    /// Kategorierna med flest poddar först, och den podd vars omslag syns på kortet
+    private var cards: [(name: String, cover: Podcast, count: Int)] {
+        var groups: [String: [Podcast]] = [:]
+        var order: [String] = []
+        for p in items {
+            guard let c = Theme.categoryName(p.category) else { continue }
+            if groups[c] == nil { order.append(c) }
+            groups[c, default: []].append(p)
+        }
+        var used = Set<String>()
+        return order
+            .sorted { (groups[$0]?.count ?? 0) > (groups[$1]?.count ?? 0) }
+            .compactMap { c in
+                guard let list = groups[c] else { return nil }
+                // Helst ett utvalt omslag, och inte samma omslag på två kort
+                let pick = list.first { p in featured.contains { $0.feedURL == p.feedURL } && !used.contains(p.feedURL) }
+                    ?? list.first { !used.contains($0.feedURL) } ?? list[0]
+                used.insert(pick.feedURL)
+                return (c, pick, list.count)
+            }
+    }
+
+    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .glassButton(Theme.card2, in: Circle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Tillbaka")
+                    Text("Upptäck").font(.system(size: 28, weight: .heavy))
+                    Spacer()
+                }
+                .padding(.top, 12)
+
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(cards, id: \.name) { card in
+                        NavigationLink(value: CategoryRoute(name: card.name, books: books)) {
+                            DiscoverCard(name: card.name, cover: card.cover)
+                        }
+                        .buttonStyle(PressableStyle())
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 120)
+        }
+        .background(ScreenBackground())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+/// Ett kort i Upptäck: omslaget fyller kortet, kategorins färg tonar in nerifrån och namnet står längst ner
+struct DiscoverCard: View {
+    let name: String
+    let cover: Podcast
+
+    var body: some View {
+        let tint = DiscoverCard.tint(for: name)
+        Color.clear
+            .aspectRatio(1.3, contentMode: .fit)
+            .overlay {
+                RemoteImage(url: cover.artworkURL, maxPixel: 500) {
+                    LinearGradient(colors: [tint.opacity(0.6), tint], startPoint: .top, endPoint: .bottom)
+                }
+                .saturation(0.85)
+            }
+            .overlay {
+                // Färgton över hela bilden och mörkare nertill så texten syns
+                LinearGradient(stops: [
+                    .init(color: tint.opacity(0.25), location: 0),
+                    .init(color: tint.opacity(0.55), location: 0.5),
+                    .init(color: tint.mix(with: .black, by: 0.45).opacity(0.95), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                Tx(name)
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// Kategorins egen färg, eller en färg ur paletten för kategorier utan egen
+    static func tint(for category: String) -> Color {
+        let own = SearchView.style(for: category).0
+        if SearchView.browseCategories.contains(where: { $0.0 == category && $0.1 != .clear }) { return own }
+        let palette: [Color] = [
+            Color(red: 0.42, green: 0.20, blue: 0.62), Color(red: 0.12, green: 0.42, blue: 0.62),
+            Color(red: 0.62, green: 0.30, blue: 0.14), Color(red: 0.14, green: 0.48, blue: 0.40),
+            Color(red: 0.58, green: 0.16, blue: 0.36), Color(red: 0.22, green: 0.30, blue: 0.66),
+            Color(red: 0.50, green: 0.42, blue: 0.12),
+        ]
+        let h = category.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xffff }
+        return palette[h % palette.count]
     }
 }

@@ -210,6 +210,13 @@ extension RootView {
             await TopCharts.shared.refresh()
             return
         }
+        if screen == "discover" {
+            // Upptäck: kategorierna som bildkort
+            tab = .search
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            NotificationCenter.default.post(name: Shot.openDiscover, object: nil)
+            return
+        }
         if screen == "explore" {
             // Podcast-fliken med topplistorna: behöver inte följa några poddar
             tab = .search

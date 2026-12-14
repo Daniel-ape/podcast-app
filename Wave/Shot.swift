@@ -18,4 +18,5 @@ enum Shot {
     }
 
     static let openSettings = Notification.Name("shotOpenSettings")
+    static let openDiscover = Notification.Name("shotOpenDiscover")
 }
