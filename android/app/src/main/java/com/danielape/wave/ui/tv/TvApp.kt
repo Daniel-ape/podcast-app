@@ -455,8 +455,12 @@ private fun Hero(first: Podcast, focus: FocusRequester, onOpen: (Podcast) -> Uni
 
     Box(Modifier.fillMaxWidth().height(460.dp).background(Brush.horizontalGradient(listOf(W.bg, bg.copy(alpha = 0.6f).compositeOver(W.bg))))) {
         // Omslaget stort till höger, tonar ut mot vänster och nedåt
-        androidx.compose.animation.Crossfade(p.artworkUrl, androidx.compose.animation.core.tween(600), label = "art",
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(620.dp)) { url ->
+        androidx.compose.animation.Crossfade(
+            targetState = p.artworkUrl,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(620.dp),
+            animationSpec = androidx.compose.animation.core.tween(600),
+            label = "art",
+        ) { url ->
             Box(Modifier.fillMaxSize()) {
                 if (url != null) SmartImage(url, 900f, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(bg.copy(alpha = 0.6f).compositeOver(W.bg), Color.Transparent), endX = 380f)))
