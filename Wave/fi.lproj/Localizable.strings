@@ -122,6 +122,7 @@
 "Bara för mig" = "Vain minulle";
 "Barn" = "Lapset";
 "Bibliotek" = "Kirjasto";
+"Bluetooth-hörlurar och högtalare" = "Bluetooth-kuulokkeet ja -kaiuttimet";
 "Borttagen" = "Poistettu";
 "Byt kategori" = "Vaihda kategoria";
 "Byt kategori…" = "Vaihda kategoria…";
@@ -145,6 +146,7 @@
 "Dela avsnitt" = "Jaa jakso";
 "Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån." = "Se siirretään ylläpitopaneelin roskakoriin, josta sen voi palauttaa.";
 "Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån." = "Se siirretään roskakoriin eikä näy sovelluksessa. Voit palauttaa sen sieltä.";
+"Den här TV:n" = "Tämä TV";
 "Den här iPhonen" = "Tämä iPhone";
 "Den här telefonen" = "Tämä puhelin";
 "Den här veckan" = "Tällä viikolla";
@@ -212,6 +214,7 @@
 "Följer" = "Seuraat";
 "Författare" = "Kirjailija";
 "Förhandsvisning" = "Esikatselu";
+"Förra kapitlet" = "Edellinen luku";
 "Förslag" = "Ehdotuksia";
 "Första" = "Ensimmäinen";
 "Första avsnitt" = "Ensimmäinen jakso";
@@ -365,6 +368,7 @@
 "Ladda ner nya avsnitt automatiskt" = "Lataa uudet jaksot automaattisesti";
 "Laddar ner…" = "Ladataan…";
 "Laddar …" = "Ladataan …";
+"Letar efter Chromecast och Google Home på ditt wifi …" = "Etsitään Chromecastia ja Google Homea wifistäsi …";
 "Letar efter Chromecast-enheter på ditt wifi …" = "Etsitään Chromecast-laitteita wifi-verkostasi …";
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Etsitään äänikirjoja: %lld / %lld podcastia…";
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Etsitään äänikirjoja: %@ / %@ podcastia…";
@@ -388,6 +392,7 @@
 "Logga in som admin för att hantera poddarna." = "Kirjaudu ylläpitäjänä hallitaksesi podcasteja.";
 "Logga ut" = "Kirjaudu ulos";
 "Logga ut som admin" = "Kirjaudu ulos ylläpitäjänä";
+"Lyssna på" = "Kuuntele laitteella";
 "Lyssnat" = "Kuunneltu";
 "Lägg sist i kön" = "Lisää jonon loppuun";
 "Lägg till" = "Lisää";
@@ -457,6 +462,7 @@
 "Pausad" = "Tauolla";
 "Per kategori" = "Kategorioittain";
 "Personen kan inte längre ändra poddarna i Athena." = "Henkilö ei voi enää muuttaa Athenan podcasteja.";
+"Placering" = "Sijoitus";
 "Podcast" = "Podcastit";
 "Podd" = "Podcast";
 "Poddar" = "Podcastit";
@@ -517,10 +523,12 @@
 "Spela på" = "Toista laitteella";
 "Spela senaste" = "Toista uusin";
 "Spelad" = "Kuunneltu";
+"Spelar på Chromecast" = "Toistetaan Chromecastissa";
 "Spelas" = "Soi";
 "Spelas härnäst" = "Soi seuraavaksi";
 "Spelas nu" = "Soi nyt";
 "Spelat" = "Kuunneltu";
+"Spola med vänster och höger" = "Kelaa vasemmalla ja oikealla";
 "Sport" = "Urheilu";
 "Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk." = "Spotify-linkeissä ei ole RSS-syötettä. Käytä Hae podcast -toimintoa tai podcastin RSS-linkkiä.";
 "Språk" = "Kieli";
@@ -556,6 +564,7 @@
 "Sök titel, ämne eller nummer" = "Hae nimeä, aihetta tai numeroa";
 "Sökningen misslyckades. Kontrollera anslutningen." = "Haku epäonnistui. Tarkista yhteys.";
 "T.ex. Nya poddar varje vecka!" = "Esim. Uusia podcasteja joka viikko!";
+"TOPPLISTA" = "TOP-LISTA";
 "TV och film" = "TV ja elokuvat";
 "Ta bort" = "Poista";
 "Ta bort %lld" = "Poista %lld";
@@ -655,9 +664,11 @@
 "Vilka poddar och ljudböcker du följer, var du är i ett avsnitt, din kö, sparade och nedladdade avsnitt, din historik och dina inställningar sparas bara på din egen telefon. Inget av det skickas till oss. Tar du bort appen, eller väljer Återställ appen i inställningarna, försvinner allt." = "Seuraamasi podcastit ja äänikirjat, kohta jaksossa, jonosi, tallennetut ja ladatut jaksot, historiasi ja asetuksesi tallennetaan vain omaan puhelimeesi. Mitään niistä ei lähetetä meille. Jos poistat sovelluksen tai valitset asetuksista Palauta sovellus, kaikki katoaa.";
 "Visa" = "Näytä";
 "Visa alla" = "Näytä kaikki";
+"Visa boken" = "Näytä kirja";
 "Visa fler" = "Näytä lisää";
 "Visa för alla" = "Näytä kaikille";
 "Visa igen" = "Näytä uudelleen";
+"Visa nummer 1" = "Näytä ykkönen";
 "Visa podden" = "Näytä podcast";
 "Visas i din profil. Du kan hoppa över." = "Näkyy profiilissasi. Voit ohittaa tämän.";
 "Visas igen" = "Näkyy taas";
@@ -669,6 +680,7 @@
 "Välj alla %@" = "Valitse kaikki %@";
 "Välj flera" = "Valitse useita";
 "Välj när ljudet ska stängas av" = "Valitse, milloin ääni sammuu";
+"Välj var ljudet ska spelas" = "Valitse, missä ääni toistetaan";
 "avsnitt klara" = "jaksoa kuunneltu";
 "dolda" = "piilotettua";
 "kategorier" = "kategoriaa";

@@ -22,4 +22,11 @@ shot podcast 35
 shot book 40
 shot player 50
 shot search 25
+shot chart 35
+shot devices 50
+# Uppstartsanimationen mitt i (ugglan öppnar ögonen)
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.ui.MainActivity
+sleep 1.6
+adb exec-out screencap -p > shots-tv/tv-splash.png
 ls -la shots-tv

@@ -122,6 +122,7 @@
 "Bara för mig" = "Only for me";
 "Barn" = "Children";
 "Bibliotek" = "Library";
+"Bluetooth-hörlurar och högtalare" = "Bluetooth headphones and speakers";
 "Borttagen" = "Deleted";
 "Byt kategori" = "Change category";
 "Byt kategori…" = "Change category…";
@@ -145,6 +146,7 @@
 "Dela avsnitt" = "Share episode";
 "Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån." = "It's moved to the trash in the admin panel and can be restored from there.";
 "Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån." = "It's moved to the trash and hidden in the app. You can restore it from there.";
+"Den här TV:n" = "This TV";
 "Den här iPhonen" = "This iPhone";
 "Den här telefonen" = "This phone";
 "Den här veckan" = "This week";
@@ -212,6 +214,7 @@
 "Följer" = "Following";
 "Författare" = "Author";
 "Förhandsvisning" = "Preview";
+"Förra kapitlet" = "Previous chapter";
 "Förslag" = "Suggestions";
 "Första" = "First";
 "Första avsnitt" = "First episode";
@@ -365,6 +368,7 @@
 "Ladda ner nya avsnitt automatiskt" = "Download new episodes automatically";
 "Laddar ner…" = "Downloading…";
 "Laddar …" = "Loading …";
+"Letar efter Chromecast och Google Home på ditt wifi …" = "Looking for Chromecast and Google Home on your Wi-Fi …";
 "Letar efter Chromecast-enheter på ditt wifi …" = "Looking for Chromecast devices on your Wi-Fi …";
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Looking for audiobooks: %lld of %lld podcasts…";
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Looking for audiobooks: %@ of %@ podcasts…";
@@ -388,6 +392,7 @@
 "Logga in som admin för att hantera poddarna." = "Sign in as admin to manage the podcasts.";
 "Logga ut" = "Sign out";
 "Logga ut som admin" = "Sign out as admin";
+"Lyssna på" = "Listen on";
 "Lyssnat" = "Listened";
 "Lägg sist i kön" = "Add to end of queue";
 "Lägg till" = "Add";
@@ -457,6 +462,7 @@
 "Pausad" = "Paused";
 "Per kategori" = "By category";
 "Personen kan inte längre ändra poddarna i Athena." = "The person can no longer change the podcasts in Athena.";
+"Placering" = "Ranking";
 "Podcast" = "Podcasts";
 "Podd" = "Podcast";
 "Poddar" = "Podcasts";
@@ -517,10 +523,12 @@
 "Spela på" = "Play on";
 "Spela senaste" = "Play latest";
 "Spelad" = "Played";
+"Spelar på Chromecast" = "Playing on Chromecast";
 "Spelas" = "Playing";
 "Spelas härnäst" = "Playing next";
 "Spelas nu" = "Now playing";
 "Spelat" = "Played";
+"Spola med vänster och höger" = "Seek with left and right";
 "Sport" = "Sports";
 "Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk." = "Spotify links have no RSS feed. Use Search podcast or the podcast's RSS link.";
 "Språk" = "Language";
@@ -556,6 +564,7 @@
 "Sök titel, ämne eller nummer" = "Search title, topic or number";
 "Sökningen misslyckades. Kontrollera anslutningen." = "The search failed. Check your connection.";
 "T.ex. Nya poddar varje vecka!" = "E.g. New podcasts every week!";
+"TOPPLISTA" = "TOP CHART";
 "TV och film" = "TV and film";
 "Ta bort" = "Remove";
 "Ta bort %lld" = "Remove %lld";
@@ -655,9 +664,11 @@
 "Vilka poddar och ljudböcker du följer, var du är i ett avsnitt, din kö, sparade och nedladdade avsnitt, din historik och dina inställningar sparas bara på din egen telefon. Inget av det skickas till oss. Tar du bort appen, eller väljer Återställ appen i inställningarna, försvinner allt." = "Which podcasts and audiobooks you follow, where you are in an episode, your queue, saved and downloaded episodes, your history and your settings are stored only on your own phone. None of it is sent to us. If you delete the app or choose Reset app in settings, everything is gone.";
 "Visa" = "Show";
 "Visa alla" = "See all";
+"Visa boken" = "Show book";
 "Visa fler" = "Show more";
 "Visa för alla" = "Show to everyone";
 "Visa igen" = "Show again";
+"Visa nummer 1" = "Show number 1";
 "Visa podden" = "View podcast";
 "Visas i din profil. Du kan hoppa över." = "Shown in your profile. You can skip this.";
 "Visas igen" = "Shown again";
@@ -669,6 +680,7 @@
 "Välj alla %@" = "Select all %@";
 "Välj flera" = "Select multiple";
 "Välj när ljudet ska stängas av" = "Choose when the audio should stop";
+"Välj var ljudet ska spelas" = "Choose where the sound plays";
 "avsnitt klara" = "episodes finished";
 "dolda" = "hidden";
 "kategorier" = "categories";

@@ -42,6 +42,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forward30
@@ -100,6 +107,7 @@ import com.danielape.wave.ui.ChartCover
 import com.danielape.wave.ui.I18n
 import com.danielape.wave.ui.Text
 import com.danielape.wave.ui.W
+import com.danielape.wave.ui.screenBackground
 import com.danielape.wave.ui.tr
 
 /** Körs appen på en tv (Android TV / Google TV)? Då visas tv-gränssnittet i stället för telefonens. */
@@ -117,6 +125,9 @@ private enum class Section(val title: String, val icon: ImageVector) {
     Search("Sök", Icons.Rounded.Search),
     Settings("Inställningar", Icons.Rounded.Settings),
 }
+
+/** Bara för testbilderna: öppna enhetslistan i spelaren */
+private var showDevicesShot by mutableStateOf(false)
 
 /** Det som öppnats ovanpå en sektion: en podd/bok eller en topplista */
 private sealed interface Detail {
@@ -171,6 +182,22 @@ private fun TvRootContent(shot: String?) {
         when (shot) {
             "search" -> { section = Section.Search; query = "history" }
             "books" -> section = Section.Books
+            "chart" -> {
+                var waited = 0
+                TopCharts.refresh()
+                while (TopCharts.lists.values.all { it.isEmpty() } && waited < 60) { kotlinx.coroutines.delay(500); waited++ }
+                TopCharts.countries.firstOrNull { !TopCharts.lists[it.code].isNullOrEmpty() }?.let { stack.add(Detail.Chart(it.code)) }
+            }
+            "devices", "playerfocus" -> {
+                val c = WaveApp.catalog
+                var waited = 0
+                while (c.podcasts.isEmpty() && waited < 60) { kotlinx.coroutines.delay(500); waited++ }
+                val p = c.featured.firstOrNull() ?: c.podcasts.firstOrNull()
+                if (p != null) WaveApp.library.refresh(p)?.episodes?.firstOrNull()?.let { e ->
+                    player.play(e); kotlinx.coroutines.delay(3000); player.pause(); showPlayer = true
+                    if (shot == "devices") { kotlinx.coroutines.delay(1500); showDevicesShot = true }
+                }
+            }
             "podcast", "player", "book" -> {
                 val c = WaveApp.catalog
                 var waited = 0
@@ -192,11 +219,23 @@ private fun TvRootContent(shot: String?) {
         }
     }
 
+    // När man håller in en pil skickar fjärrkontrollen fler tryck än listan hinner med. De köades upp och
+    // listan fortsatte bläddra efter att man släppt. Nu släpps bara ett upprepat tryck igenom var 110:e ms.
+    val lastMove = remember { longArrayOf(0L) }
     Box(
-        Modifier.fillMaxSize().background(W.bg).onPreviewKeyEvent { ev ->
-            // Mediaknapparna på fjärrkontrollen
+        Modifier.fillMaxSize().screenBackground().onPreviewKeyEvent { ev ->
             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (ev.nativeKeyEvent.keyCode) {
+            val native = ev.nativeKeyEvent
+            when (native.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (native.repeatCount > 0 && now - lastMove[0] < 110) return@onPreviewKeyEvent true
+                    lastMove[0] = now
+                    return@onPreviewKeyEvent false
+                }
+            }
+            // Mediaknapparna på fjärrkontrollen
+            when (native.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { player.toggle(); true }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> { player.play(); true }
                 KeyEvent.KEYCODE_MEDIA_PAUSE -> { player.pause(); true }
@@ -230,7 +269,12 @@ private fun TvRootContent(shot: String?) {
         TopDock(section, nowPlaying = player.current != null, onSelect = { section = it; stack.clear() }, onPlayer = { showPlayer = true },
             down = contentFocus,
             modifier = Modifier.align(Alignment.TopCenter).focusRequester(dockFocus).focusGroup())
-        if (showPlayer && player.current != null) TvPlayer()
+        if (showPlayer && player.current != null) TvPlayer(onOpenPodcast = { p -> showPlayer = false; stack.add(Detail.Pod(p)) })
+
+        // Samma uppstartsanimation som i mobilappen (ugglan som öppnar ögonen), en gång per start
+        if (!com.danielape.wave.ui.Nav.splashDone) {
+            com.danielape.wave.ui.SplashScreen { com.danielape.wave.ui.Nav.splashDone = true }
+        }
     }
 }
 
@@ -545,11 +589,59 @@ private fun PodcastGrid(title: String, pods: List<Podcast>, onOpen: (Podcast) ->
     }
 }
 
+/** Topplistan ser ut som poddsidan: omslag och info står still till vänster, placeringarna bläddras till höger */
 @Composable
 private fun TvChartScreen(code: String, onOpen: (Podcast) -> Unit) {
     val chart = TopCharts.countries.first { it.code == code }
-    PodcastGrid(chart.title, TopCharts.lists[code] ?: emptyList(), onOpen, numbered = true) {
-        Box(Modifier.padding(bottom = 20.dp)) { ChartCover(chart, 220.dp) }
+    val list = TopCharts.lists[code] ?: emptyList()
+    val first = remember { FocusRequester() }
+    LaunchedEffect(code, list.isNotEmpty()) { kotlinx.coroutines.delay(150); runCatching { first.requestFocus() } }
+    Row(
+        Modifier.fillMaxSize()
+            .background(Brush.horizontalGradient(listOf(W.accent.copy(alpha = 0.16f), Color.Transparent)))
+            .padding(start = 56.dp, end = 40.dp, top = LocalTopInset.current, bottom = 24.dp),
+    ) {
+        Column(Modifier.width(380.dp).fillMaxHeight().padding(end = 36.dp)) {
+            ChartCover(chart, 240.dp)
+            Text("TOPPLISTA", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = W.accent,
+                letterSpacing = 2.sp, modifier = Modifier.padding(top = 18.dp))
+            Text(chart.title, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, lineHeight = 35.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Från Apple Podcasts", fontSize = 17.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
+            if (list.isNotEmpty()) Text(tr("${list.size} poddar"), fontSize = 15.sp, color = W.secondary, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.weight(1f))
+            list.firstOrNull()?.let { top ->
+                TvButton("Visa nummer 1", null, primary = true) { onOpen(top) }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Text("Placering", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                modifier = Modifier.padding(bottom = 12.dp, start = 4.dp))
+            if (list.isEmpty()) Text("Laddar …", fontSize = 18.sp, color = W.secondary, modifier = Modifier.padding(start = 4.dp))
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(4.dp)) {
+                itemsIndexed(list, key = { i, _ -> "rank$i" }) { i, p ->
+                    TvClickable({ onOpen(p) }, Modifier.fillMaxWidth().padding(vertical = 3.dp), focusScale = 1.015f,
+                        focusRequester = if (i == 0) first else null) { focused ->
+                        Row(
+                            Modifier.fillMaxWidth().background(if (focused) Color.White else Color.White.copy(alpha = 0.06f))
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Text("${i + 1}", fontSize = 20.sp, fontWeight = FontWeight.Black,
+                                color = if (focused) Color.Black else if (i < 3) W.accent else W.secondary, modifier = Modifier.width(48.dp))
+                            Artwork(p.artworkUrl, 56.dp, 8.dp)
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                androidx.compose.material3.Text(p.title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                                    color = if (focused) Color.Black else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                androidx.compose.material3.Text(p.author, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = if (focused) Color.Black.copy(alpha = 0.6f) else W.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -575,7 +667,7 @@ private fun TvPodcastScreen(p: Podcast, onPlay: (Episode) -> Unit) {
 
     Row(
         Modifier.fillMaxSize()
-            .background(Brush.horizontalGradient(listOf(bg.copy(alpha = 0.55f).compositeOver(W.bg), W.bg)))
+            .background(Brush.horizontalGradient(listOf(bg.copy(alpha = 0.45f), Color.Transparent)))
             .padding(start = 56.dp, end = 40.dp, top = LocalTopInset.current, bottom = 24.dp),
     ) {
         // Vänster: podden
@@ -810,7 +902,7 @@ private fun TvSettingRow(label: String, value: String?, sub: String? = null, col
 // ---------- Spelaren (som Spotify på tv: omslag och titel, tidslinje och knappar längst ner) ----------
 
 @Composable
-private fun TvPlayer() {
+private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
     val player = WaveApp.player
     val prefs = WaveApp.prefs
     val e = player.current ?: return
@@ -827,12 +919,35 @@ private fun TvPlayer() {
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(e.artworkUrl) { tint = com.danielape.wave.ui.artTint(context, e.artworkUrl) }
     val bg by androidx.compose.animation.animateColorAsState(tint ?: W.navy, label = "tint")
+    var showDevices by remember { mutableStateOf(false) }
+    BackHandler(enabled = showDevices) { showDevices = false }
+    LaunchedEffect(showDevicesShot) { if (showDevicesShot) { showDevices = true; showDevicesShot = false } }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(Color.Black), Color.Black)))) {
         Column(Modifier.fillMaxSize().padding(horizontal = 80.dp, vertical = 48.dp)) {
-            // Överst: varifrån det spelas
-            Text("SPELAS FRÅN", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
-            androidx.compose.material3.Text(e.podcastTitle, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            // Överst: varifrån det spelas, och fler val till höger
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("SPELAS FRÅN", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
+                    androidx.compose.material3.Text(e.podcastTitle, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (pod != null) {
+                        val following = lib.isSubscribed(pod.feedUrl)
+                        PlayerTextButton(tr(if (following) "Följer" else "Följ"),
+                            icon = if (following) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, active = following) {
+                            lib.toggleSubscription(pod)
+                        }
+                        PlayerTextButton(tr(if (pod.isAudiobook) "Visa boken" else "Visa podden"), icon = Icons.AutoMirrored.Rounded.LibraryBooks) {
+                            onOpenPodcast(pod)
+                        }
+                    }
+                    PlayerTextButton(tr(if (player.isCasting) "Spelar på Chromecast" else "Lyssna på"),
+                        icon = if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Speaker, active = player.isCasting) {
+                        showDevices = true
+                    }
+                }
+            }
 
             // Mitten: omslag och titel
             Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -853,9 +968,29 @@ private fun TvPlayer() {
             // Tidslinje över hela bredden
             val dur = player.duration
             val pos = player.position
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
-                Box(Modifier.fillMaxWidth(if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f).height(5.dp).background(Color.White))
+            // Tidslinjen går att markera: vänster/höger spolar 10 sekunder
+            val barSrc = remember { MutableInteractionSource() }
+            val barFocused by barSrc.collectIsFocusedAsState()
+            Box(
+                Modifier.fillMaxWidth().height(24.dp)
+                    .onPreviewKeyEvent { ev ->
+                        if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (ev.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_LEFT -> { player.skip(-10); true }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> { player.skip(10); true }
+                            else -> false
+                        }
+                    }
+                    .clickable(interactionSource = barSrc, indication = null) { player.toggle() },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                val h = if (barFocused) 9.dp else 5.dp
+                val frac = if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f
+                Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
+                    Box(Modifier.fillMaxWidth(frac).height(h).background(if (barFocused) W.accent else Color.White))
+                }
             }
+            if (barFocused) Text("Spola med vänster och höger", fontSize = 14.sp, color = W.accent)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 androidx.compose.material3.Text(clock(pos), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
                 androidx.compose.material3.Text("-" + clock(maxOf(0.0, dur - pos)), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f))
@@ -895,11 +1030,115 @@ private fun TvPlayer() {
                         else -> player.setSleepAtEpisodeEnd()
                     }
                 }
+                if (chapterIndex > 0) {
+                    Spacer(Modifier.width(20.dp))
+                    PlayerTextButton(tr("Förra kapitlet"), icon = null) { player.play(chapters[chapterIndex - 1]) }
+                }
                 if (chapterIndex >= 0 && chapterIndex + 1 < chapters.size) {
                     Spacer(Modifier.width(20.dp))
                     PlayerTextButton(tr("Nästa kapitel"), icon = null) { player.play(chapters[chapterIndex + 1]) }
                 }
             }
+        }
+        if (showDevices) TvDeviceSheet { showDevices = false }
+    }
+}
+
+/**
+ * Välj var ljudet ska spelas: tv:n själv, en Chromecast eller Google Home på samma wifi,
+ * eller Bluetooth-hörlurar och högtalare (öppnar tv:ns Bluetooth-inställningar).
+ */
+@Composable
+private fun TvDeviceSheet(onClose: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val player = WaveApp.player
+    val cast = remember { com.danielape.wave.Cast.context(context) }
+    val router = remember { androidx.mediarouter.media.MediaRouter.getInstance(context) }
+    val selector = remember { cast?.mergedSelector ?: androidx.mediarouter.media.MediaRouteSelector.EMPTY }
+    var routes by remember { mutableStateOf(listOf<androidx.mediarouter.media.MediaRouter.RouteInfo>()) }
+    var selectedId by remember { mutableStateOf(router.selectedRoute.id) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        fun update() {
+            routes = router.routes.filter { !it.isDefault && it.isEnabled && it.matchesSelector(selector) }
+            selectedId = router.selectedRoute.id
+        }
+        val cb = object : androidx.mediarouter.media.MediaRouter.Callback() {
+            override fun onRouteAdded(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteRemoved(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteChanged(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = update()
+            override fun onRouteSelected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = update()
+            override fun onRouteUnselected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = update()
+        }
+        router.addCallback(selector, cb, androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+        update()
+        onDispose { router.removeCallback(cb) }
+    }
+    // Namnet på Bluetooth-enheten som ljudet går till just nu, om någon
+    val bluetooth = remember {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
+            it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                it.type == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER
+        }?.productName?.toString()
+    }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
+
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onClose() }) {
+        Column(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(460.dp)
+                .background(Color(0xF20B1433))
+                .border(1.dp, Color.White.copy(alpha = 0.08f))
+                .padding(horizontal = 32.dp, vertical = 48.dp)
+                .focusGroup(),
+        ) {
+            Text("Lyssna på", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Välj var ljudet ska spelas", fontSize = 16.sp, color = W.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+
+            DeviceRow(if (bluetooth != null) tr("Den här TV:n") + " · " + bluetooth else tr("Den här TV:n"),
+                if (bluetooth != null) Icons.Rounded.Headphones else Icons.Rounded.Tv, selected = !player.isCasting, focusRequester = first) {
+                if (player.isCasting) cast?.sessionManager?.endCurrentSession(true)
+                onClose()
+            }
+            routes.forEach { route ->
+                val on = route.id == selectedId && player.isCasting
+                androidx.compose.runtime.key(route.id) {
+                    DeviceRow(route.name, if (on) Icons.Rounded.CastConnected else Icons.Rounded.Cast, selected = on) {
+                        if (!on) route.select()
+                        onClose()
+                    }
+                }
+            }
+            if (routes.isEmpty()) {
+                Text("Letar efter Chromecast och Google Home på ditt wifi …", fontSize = 15.sp, color = W.secondary,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp))
+            }
+            Spacer(Modifier.height(16.dp))
+            DeviceRow(tr("Bluetooth-hörlurar och högtalare"), Icons.Rounded.Bluetooth, selected = false) {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                onClose()
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceRow(name: String, icon: ImageVector, selected: Boolean, focusRequester: FocusRequester? = null, onClick: () -> Unit) {
+    TvClickable(onClick, Modifier.fillMaxWidth().padding(vertical = 4.dp), focusScale = 1.02f, focusRequester = focusRequester) { focused ->
+        Row(
+            Modifier.fillMaxWidth().background(if (focused) Color.White else Color.White.copy(alpha = 0.06f)).padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val fg = if (focused) Color.Black else if (selected) W.accent else Color.White
+            Icon(icon, null, tint = fg, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(16.dp))
+            // Namnen är redan översatta (eller är enhetens eget namn), så de visas som de är
+            androidx.compose.material3.Text(name, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (selected) Icon(Icons.Rounded.Check, null, tint = fg, modifier = Modifier.size(26.dp))
         }
     }
 }
@@ -962,9 +1201,10 @@ private class HomeRows(
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
-    // Mjuk, jämn glidning (i stället för fjädern som studsar lite)
+    // Snabb fjäder utan studs: följer direkt när man trycker och byter mål mjukt mitt i en rörelse
+    // (en tween börjar om från noll varje gång, det kändes som att listan släpade efter)
     override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
-        androidx.compose.animation.core.tween(durationMillis = 170, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1200f)
 
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val target = containerSize * 0.3f
