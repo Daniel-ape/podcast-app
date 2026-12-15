@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.togetherWith
