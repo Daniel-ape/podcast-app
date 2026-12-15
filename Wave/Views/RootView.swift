@@ -41,8 +41,37 @@ struct RootView: View {
     @AppStorage("onboarded") private var onboarded = false
     @State private var splashDone = Shot.isActive && Shot.screen != "splash"
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// iPad: spelaren som panel till höger (som Spotify), i stället för helskärm
+    @State private var showPanel = false
+    private var usesPanel: Bool { sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad }
+
     var body: some View {
-        tabs
+        HStack(spacing: 0) {
+            tabs
+            if usesPanel && showPanel && player.current != nil {
+                NowPlayingView(onOpenPodcast: { p in openedPodcast = p }, onOpenQueue: {
+                    libSegment = .queue
+                    tab = .library
+                }, onClose: {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { showPanel = false }
+                })
+                .environmentObject(player.clock)
+                .frame(width: 400)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5) }
+                .padding(.vertical, 8)
+                .padding(.trailing, 8)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .onChange(of: player.current?.id) { old, new in
+            // Panelen öppnas av sig själv när man börjar spela något på iPad
+            if usesPanel && old == nil && new != nil {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { showPanel = true }
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             // Notiser om nya avsnitt: kom ihåg vad som redan finns och be iOS väcka appen senare
             if phase == .background {
@@ -134,7 +163,7 @@ struct RootView: View {
         .sheet(isPresented: $showAdminShot) {
             AdminView().environmentObject(catalog).environmentObject(library).preferredColorScheme(.dark)
         }
-        .onReceive(NotificationCenter.default.publisher(for: Player.openPlayer)) { _ in showPlayer = true }
+        .onReceive(NotificationCenter.default.publisher(for: Player.openPlayer)) { _ in openPlayer() }
         .fullScreenCover(isPresented: $showPlayer) {
             NowPlayingView(onOpenPodcast: { p in
                 showPlayer = false
@@ -159,6 +188,15 @@ struct RootView: View {
 }
 
 extension RootView {
+    /// Öppnar spelaren: på iPad som panel till höger (trycker man igen stängs den), annars i helskärm
+    func openPlayer(toggle: Bool = false) {
+        if usesPanel {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { showPanel = toggle ? !showPanel : true }
+        } else {
+            showPlayer = true
+        }
+    }
+
     /// Ställer in appen för en skärmbild (bara när den startas med -shot)
     /// Spelaren i testerna: hämtar bara den podd eller bok som behövs, så det går snabbt
     func prepareShotPlayer(_ screen: String) async {
@@ -184,7 +222,7 @@ extension RootView {
         player.play(e)
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         player.pause()
-        showPlayer = true
+        openPlayer()
     }
 
     func prepareScreenshot() async {
@@ -246,7 +284,7 @@ extension RootView {
                 player.play(e)
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
                 player.pause()
-                if screen != "playing" { showPlayer = true }
+                if screen != "playing" { openPlayer() }
             }
         case "playerbook":
             // Kapitel 3 i en LibriVox-bok, för att visa kapitlen i spelaren
@@ -258,7 +296,7 @@ extension RootView {
                     player.play(chapters[2])
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
                     player.pause()
-                    showPlayer = true
+                    openPlayer()
                 }
             }
         case "settings":
@@ -309,7 +347,7 @@ extension RootView {
                     AccessoryMiniPlayer()
                         .contentShape(Rectangle())
                         .matchedTransitionSource(id: "player", in: playerNS)
-                        .onTapGesture { showPlayer = true }
+                        .onTapGesture { openPlayer(toggle: true) }
                 }
         } else {
             view
@@ -319,7 +357,7 @@ extension RootView {
                             .matchedTransitionSource(id: "player", in: playerNS)
                             .padding(.horizontal, 8)
                             .padding(.bottom, 56)
-                            .onTapGesture { showPlayer = true }
+                            .onTapGesture { openPlayer(toggle: true) }
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }

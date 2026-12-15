@@ -12,6 +12,8 @@ struct NowPlayingView: View {
     @ObservedObject private var cast = CastManager.shared
     @Environment(\.dismiss) private var dismiss
     var onOpenQueue: () -> Void = {}
+    /// iPad: spelaren ligger i en panel till höger i stället för helskärm. Då stänger pilen panelen.
+    var onClose: (() -> Void)? = nil
     @State private var scrub: Double = 0
     @State private var backTaps = 0
     @State private var fwdTaps = 0
@@ -24,7 +26,7 @@ struct NowPlayingView: View {
             if let e = player.current {
                 content(e)
             } else {
-                Color.clear.onAppear { dismiss() }
+                Color.clear.onAppear { close() }
             }
         }
         .presentationDragIndicator(.hidden)
@@ -46,6 +48,10 @@ struct NowPlayingView: View {
         .onAppear {
             if Shot.screen == "playerspeed" { showSpeed = true }
         }
+    }
+
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
     private func podcast(for e: Episode) -> Podcast? {
@@ -86,8 +92,8 @@ struct NowPlayingView: View {
             VStack(spacing: 0) {
                 // Översta raden: stäng, var det spelas från, Chromecast
                 HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.down")
+                    Button { close() } label: {
+                        Image(systemName: onClose == nil ? "chevron.down" : "sidebar.trailing")
                             .font(.title2.weight(.semibold))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
