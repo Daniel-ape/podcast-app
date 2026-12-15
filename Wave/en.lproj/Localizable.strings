@@ -28,6 +28,8 @@
 "%@ kapitel hittades" = "%@ chapters found";
 "%lld kvar" = "%lld left";
 "%@ kvar" = "%@ left";
+"%lld ledigt" = "%lld free";
+"%@ ledigt" = "%@ free";
 "%lld ljudböcker" = "%lld audiobooks";
 "%@ ljudböcker" = "%@ audiobooks";
 "%lld min" = "%lld min";
@@ -113,8 +115,10 @@
 "Avmarkera alla" = "Deselect all";
 "Avsnitt" = "Episodes";
 "Avsnitt du lyssnar på hamnar här." = "Episodes you listen to end up here.";
+"Avsnitten finns kvar i appen och kan spelas med internet." = "The episodes stay in the app and can be played online.";
 "Avsnittet kunde inte spelas. Kontrollera anslutningen." = "The episode couldn't be played. Check your connection.";
 "Avsnittets slut" = "End of episode";
+"A–Ö" = "A–Z";
 "Bakåt %lld sekunder" = "Back %lld seconds";
 "Bakåt %@ sekunder" = "Back %@ seconds";
 "Bara de som sköter katalogen loggar in, med ett adminkonto. Deras e-postadress används enbart för inloggningen." = "Only those who manage the catalog sign in, with an admin account. Their email address is used only for signing in.";
@@ -186,6 +190,7 @@
 "Finland" = "Finland";
 "Fler val" = "More options";
 "Fler val för podden" = "More options for the podcast";
+"Flest nya avsnitt" = "Most new episodes";
 "Flytta med pilarna. Det som ligger överst visas först i appen." = "Move with the arrows. What's at the top is shown first in the app.";
 "Flytta ner" = "Move down";
 "Flytta till Ljudböcker" = "Move to Audiobooks";
@@ -230,7 +235,10 @@
 "Har du hittat ett fel, har en idé eller vill tipsa om en podd eller ljudbok som borde finnas i Athena? Vill du som upphovsman att något tas bort? Hör av dig så svarar vi så snart vi kan." = "Found a bug, have an idea or want to suggest a podcast or audiobook that should be in Athena? Are you a creator who wants something removed? Get in touch and we'll reply as soon as we can.";
 "Har personen inget konto än, skriv ett lösenord så skapas kontot. Personen loggar sedan in under Profil → Logga in som admin." = "If the person doesn't have an account yet, enter a password and the account is created. They then sign in under Settings → Sign in as admin.";
 "Har personen inget konto än, skriv ett lösenord så skapas kontot. Personen loggar sedan in under Profil → Logga in som admin. Svep åt vänster på en admin för att ta bort." = "If the person doesn't have an account yet, enter a password and the account is created. They then sign in under Settings → Sign in as admin. Swipe left on an admin to remove.";
+"Har sparat %lld min" = "Saved %lld min";
+"Har sparat %@ min" = "Saved %@ min";
 "Hastighet" = "Speed";
+"Hastighet och ljud" = "Speed and sound";
 "Hej" = "Hi";
 "Hem" = "Home";
 "Hemsida" = "Website";
@@ -247,6 +255,7 @@
 "Hoppa framåt" = "Skip forward";
 "Hoppa över intro" = "Skip intro";
 "Hoppa över intro…" = "Skip intro…";
+"Hoppa över tystnad" = "Skip silence";
 "Hoppar över de första %lld sekunderna" = "Skips the first %lld seconds";
 "Hoppar över de första %@ sekunderna" = "Skips the first %@ seconds";
 "Humor" = "Comedy";
@@ -368,6 +377,7 @@
 "Ladda ner nya avsnitt automatiskt" = "Download new episodes automatically";
 "Laddar ner…" = "Downloading…";
 "Laddar …" = "Loading …";
+"Laddas ner" = "Downloading";
 "Letar efter Chromecast och Google Home på ditt wifi …" = "Looking for Chromecast and Google Home on your Wi-Fi …";
 "Letar efter Chromecast-enheter på ditt wifi …" = "Looking for Chromecast devices on your Wi-Fi …";
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Looking for audiobooks: %lld of %lld podcasts…";
@@ -460,6 +470,8 @@
 "Papperskorgen är tom." = "The trash is empty.";
 "Pausa" = "Pause";
 "Pausad" = "Paused";
+"Pauser i avsnittet hoppas över" = "Pauses in the episode are skipped";
+"Pauser spelas snabbare" = "Pauses play faster";
 "Per kategori" = "By category";
 "Personen kan inte längre ändra poddarna i Athena." = "The person can no longer change the podcasts in Athena.";
 "Placering" = "Ranking";
@@ -488,10 +500,14 @@
 "Rensa lyssningshistorik" = "Clear listening history";
 "Rensa lyssningshistoriken?" = "Clear the listening history?";
 "Rensa senaste" = "Clear recent";
+"Röstförstärkning" = "Voice boost";
 "SENASTE AVSNITT" = "LATEST EPISODE";
 "SPELAS FRÅN" = "PLAYING FROM";
 "Samhälle" = "Society";
 "Samtal" = "Talk";
+"Senast följda" = "Recently followed";
+"Senast nedladdat" = "Recently downloaded";
+"Senast uppdaterade" = "Recently updated";
 "Senaste" = "Latest";
 "Senaste avsnitt" = "Latest episodes";
 "Senaste avsnittet i poddarna du följer" = "Latest episode of the podcasts you follow";
@@ -507,6 +523,7 @@
 "Sluta följa %lld" = "Unfollow %lld";
 "Sluta följa %@" = "Unfollow %@";
 "Snabbare" = "Faster";
+"Sortera" = "Sort";
 "Sovtimer" = "Sleep timer";
 "Spara" = "Save";
 "Spara avsnitt" = "Save episode";
@@ -540,6 +557,7 @@
 "Stäng av sovtimern" = "Turn off sleep timer";
 "Stäng meddelandet" = "Close the message";
 "Stäng spelaren" = "Close the player";
+"Störst först" = "Largest first";
 "Suomi" = "Suomi";
 "Svarar inte eller saknar avsnitt just nu:\n\n" = "Not responding or missing episodes right now:\n\n";
 "Svenska" = "Svenska";
@@ -552,6 +570,7 @@
 "Så når du oss" = "How to reach us";
 "Sök" = "Search";
 "Sök bland avsnitten" = "Search episodes";
+"Sök bland dina poddar" = "Search your podcasts";
 "Sök bland kapitlen" = "Search chapters";
 "Sök bland ljudböckerna" = "Search audiobooks";
 "Sök bland poddarna" = "Search podcasts";
@@ -576,8 +595,10 @@
 "Ta bort %lld?" = "Remove %lld?";
 "Ta bort %@?" = "Remove %@?";
 "Ta bort admin" = "Remove admin";
+"Ta bort alla" = "Remove all";
 "Ta bort alla %lld" = "Remove all %lld";
 "Ta bort alla %@" = "Remove all %@";
+"Ta bort alla nedladdningar?" = "Remove all downloads?";
 "Ta bort från Athena" = "Remove from Athena";
 "Ta bort från Athena (admin)" = "Remove from Athena (admin)";
 "Ta bort från sparade" = "Remove from saved";
@@ -588,6 +609,8 @@
 "Ta bort när avsnittet är spelat" = "Remove when the episode has played";
 "Ta bort podden" = "Remove podcast";
 "Ta bort podden?" = "Remove the podcast?";
+"Ta bort spelade (%lld)" = "Remove played (%lld)";
+"Ta bort spelade (%@)" = "Remove played (%@)";
 "Ta bort ur kön" = "Remove from queue";
 "Tack" = "Thanks";
 "Tar bort…" = "Removing…";
@@ -629,6 +652,7 @@
 "Tryck på ”Lägg till podd”." = "Tap “Add podcast”.";
 "Tryck på ••• vid ett avsnitt och välj ”Spela härnäst”." = "Tap ••• on an episode and choose “Play next”.";
 "Tv:n eller högtalaren måste vara på samma wifi som telefonen." = "The TV or speaker must be on the same Wi-Fi as your phone.";
+"Tydligare röster och jämnare ljud" = "Clearer voices and more even sound";
 "Typ" = "Type";
 "Töm papperskorgen" = "Empty the trash";
 "USA" = "USA";

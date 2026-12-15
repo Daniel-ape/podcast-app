@@ -446,7 +446,7 @@ private fun SpeedSheet() {
     val rate = WaveApp.prefs.rate
     fun set(r: Float) = player.setRate(((r * 20f).roundToInt() / 20f).coerceIn(0.5f, 3f))
     Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        SheetTitle("Hastighet")
+        SheetTitle("Hastighet och ljud")
         Text(rateText(rate), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = W.accent, modifier = Modifier.padding(vertical = 10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SmallCircleIcon(Icons.Rounded.Remove, "Långsammare", size = 40, background = Color.White.copy(alpha = 0.1f)) { set(rate - 0.05f) }
@@ -470,6 +470,31 @@ private fun SpeedSheet() {
                 }
             }
         }
+        // Ljudet: hoppa över tystnad och röstförstärkning
+        val prefs = WaveApp.prefs
+        Column(Modifier.padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))) {
+            AudioToggle("Hoppa över tystnad", "Pauser i avsnittet hoppas över", prefs.skipSilence) { prefs.updateSkipSilence(it) }
+            Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+            AudioToggle("Röstförstärkning", "Tydligare röster och jämnare ljud", prefs.voiceBoost) { prefs.updateVoiceBoost(it) }
+        }
+    }
+}
+
+@Composable
+private fun AudioToggle(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(sub, fontSize = 13.sp, color = W.secondary)
+        }
+        androidx.compose.material3.Switch(
+            checked = checked, onCheckedChange = onChange,
+            colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = W.accent, checkedThumbColor = Color.White,
+                uncheckedTrackColor = W.card2, uncheckedBorderColor = W.card2),
+        )
     }
 }
 

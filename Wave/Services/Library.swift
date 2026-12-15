@@ -27,6 +27,9 @@ final class Library: ObservableObject {
     @Published private(set) var queue: [Episode] = []
     @Published private(set) var downloads: [Episode] = []
     @Published private(set) var downloading: Set<String> = []
+    /// Avsnitt som laddas ner just nu, och hur långt de kommit (0–1)
+    @Published private(set) var pendingDownloads: [Episode] = []
+    @Published private(set) var downloadProgress: [String: Double] = [:]
     @Published private(set) var isRefreshing = false
     @Published private(set) var saved: [Episode] = []
     @Published private(set) var history: [Episode] = []
@@ -368,10 +371,23 @@ final class Library: ObservableObject {
     func download(_ e: Episode) {
         guard !downloading.contains(e.id), !isDownloaded(e), let url = URL(string: e.audioURL) else { return }
         downloading.insert(e.id)
+        pendingDownloads.append(e)
+        downloadProgress[e.id] = 0
         let dest = Library.fileURL(for: e)
+        let id = e.id
+        let progress = DownloadProgressDelegate { [weak self] f in
+            Task { @MainActor in
+                guard let self, self.downloading.contains(id) else { return }
+                if f - (self.downloadProgress[id] ?? 0) >= 0.02 || f >= 1 { self.downloadProgress[id] = f }
+            }
+        }
         Task {
+            defer {
+                pendingDownloads.removeAll { $0.id == id }
+                downloadProgress[id] = nil
+            }
             do {
-                let (tmp, _) = try await URLSession.shared.download(from: url)
+                let (tmp, _) = try await URLSession.shared.download(from: url, delegate: progress)
                 try? FileManager.default.removeItem(at: dest)
                 try FileManager.default.moveItem(at: tmp, to: dest)
                 downloads.removeAll { $0.id == e.id }
@@ -387,6 +403,34 @@ final class Library: ObservableObject {
     func deleteDownload(_ e: Episode) {
         try? FileManager.default.removeItem(at: Library.fileURL(for: e))
         downloads.removeAll { $0.id == e.id }
+        save()
+    }
+
+    /// Hur stor den nedladdade filen är (byte)
+    func downloadSize(_ e: Episode) -> Int64 {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: Library.fileURL(for: e).path)
+        return (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+    }
+
+    /// Allt nedladdat tillsammans (byte)
+    var downloadsTotalSize: Int64 { downloads.reduce(0) { $0 + downloadSize($1) } }
+
+    /// Ledigt utrymme på telefonen (byte)
+    var freeSpace: Int64? {
+        let v = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return v?.volumeAvailableCapacityForImportantUsage
+    }
+
+    func deleteAllDownloads() {
+        for e in downloads { try? FileManager.default.removeItem(at: Library.fileURL(for: e)) }
+        downloads = []
+        save()
+    }
+
+    /// Tar bort nedladdningar av avsnitt man redan lyssnat klart på
+    func deletePlayedDownloads() {
+        for e in downloads where isPlayed(e) { try? FileManager.default.removeItem(at: Library.fileURL(for: e)) }
+        downloads.removeAll { isPlayed($0) }
         save()
     }
 }
@@ -423,5 +467,21 @@ final class OPMLParser: NSObject, XMLParserDelegate {
         guard let feed, !feed.isEmpty else { return }
         let title = attributeDict["title"] ?? attributeDict["text"] ?? "Podcast"
         items.append((title, feed))
+    }
+}
+
+/// Följer hur långt en nedladdning har kommit
+final class DownloadProgressDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let onProgress: (Double) -> Void
+    private var observation: NSKeyValueObservation?
+
+    init(onProgress: @escaping (Double) -> Void) {
+        self.onProgress = onProgress
+    }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        observation = task.progress.observe(\.fractionCompleted) { [weak self] p, _ in
+            self?.onProgress(p.fractionCompleted)
+        }
     }
 }

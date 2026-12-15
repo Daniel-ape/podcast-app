@@ -102,6 +102,11 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         this.exo = exo
+        // Egen ljudsession, så att röstförstärkningen kan kopplas på ljudet
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        exo.audioSessionId = am.generateAudioSessionId()
+        instance = this
+        applyAudio()
         val player = SkipPlayer(exo)
 
         // Chromecast: när en Cast-enhet ansluts flyttas avsnittet dit, och tillbaka när den kopplas från
@@ -124,6 +129,24 @@ class PlaybackService : MediaLibraryService() {
 
     private var exo: ExoPlayer? = null
     private var castPlayer: CastPlayer? = null
+    private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
+
+    /** Hoppa över tystnad (ExoPlayer klipper bort pauser) och röstförstärkning (höjer tysta partier) */
+    private fun applyAudioNow() {
+        val e = exo ?: return
+        val prefs = WaveApp.prefs
+        e.skipSilenceEnabled = prefs.skipSilence
+        runCatching {
+            if (prefs.voiceBoost) {
+                val le = enhancer ?: android.media.audiofx.LoudnessEnhancer(e.audioSessionId).also { enhancer = it }
+                le.setTargetGain(700)
+                le.enabled = true
+            } else {
+                enhancer?.enabled = false
+            }
+        }
+    }
+
 
     /** Byter spelare (telefon ↔ Chromecast) och tar med avsnittet och var man var */
     private fun switchTo(target: Player, toCast: Boolean) {
@@ -239,6 +262,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        private var instance: PlaybackService? = null
+        /** Anropas när inställningarna för ljudet ändras */
+        fun applyAudio() { instance?.applyAudioNow() }
         private const val ROOT = "root"
         private const val CONTINUE = "continue"
         private const val LATEST = "latest"
@@ -255,6 +281,9 @@ class PlaybackService : MediaLibraryService() {
         castPlayer?.setSessionAvailabilityListener(null)
         castPlayer?.release()
         castPlayer = null
+        enhancer?.release()
+        enhancer = null
+        instance = null
         exo?.release()
         exo = null
         session?.release()

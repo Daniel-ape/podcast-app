@@ -155,6 +155,18 @@ struct AppSettingsView: View {
                             Text("När ett avsnitt tar slut").font(.footnote).foregroundStyle(Theme.secondary)
                         }
                     }
+                    Toggle(isOn: $player.skipSilence) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Hoppa över tystnad")
+                            Text("Pauser spelas snabbare").font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    Toggle(isOn: $player.voiceBoost) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Röstförstärkning")
+                            Text("Tydligare röster och jämnare ljud").font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                    }
                 }
                 .listRowBackground(Theme.card)
 

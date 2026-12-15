@@ -27,6 +27,21 @@ final class Player: ObservableObject {
     @Published private(set) var sleepAtEpisodeEnd = false
     @Published var isScrubbing = false
 
+    // Hoppa över tystnad och röstförstärkning (som Smart Speed och Voice Boost i Overcast)
+    private let tapState = AudioTapState()
+    @Published var skipSilence = UserDefaults.standard.bool(forKey: "skipSilence") {
+        didSet { UserDefaults.standard.set(skipSilence, forKey: "skipSilence"); if !skipSilence { endSilenceSpeed() } }
+    }
+    @Published var voiceBoost = UserDefaults.standard.bool(forKey: "voiceBoost") {
+        didSet { UserDefaults.standard.set(voiceBoost, forKey: "voiceBoost"); tapState.boost = voiceBoost }
+    }
+    /// Hur mycket tid tystnadshoppen har sparat totalt (sekunder)
+    @Published private(set) var silenceSaved = UserDefaults.standard.double(forKey: "silenceSaved")
+    private var silentFor = 0.0
+    private var silenceSpeeding = false
+    private var silenceTimer: Timer?
+    private static let silenceFactor: Float = 2.5
+
     private let player = AVPlayer()
     private let library: Library
     private var timeObserver: Any?
@@ -106,6 +121,11 @@ final class Player: ObservableObject {
 
         configureRemote()
         CastManager.shared.player = self
+
+        tapState.boost = voiceBoost
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.silenceTick() }
+        }
 
         if let data = UserDefaults.standard.data(forKey: "current"),
            let e = try? JSONDecoder().decode(Episode.self, from: data) {
@@ -276,6 +296,9 @@ final class Player: ObservableObject {
         library.dequeue(e)
 
         let item = AVPlayerItem(url: url)
+        item.audioTimePitchAlgorithm = .timeDomain
+        AudioTap.attach(to: item, state: tapState)
+        endSilenceSpeed()
         seekTarget = nil
         player.pause()
         isPlaying = false
@@ -361,6 +384,34 @@ final class Player: ObservableObject {
             duration = d
             updateNowPlaying()
         }
+    }
+
+    /// Tio gånger i sekunden: är det tyst en stund spelas det fortare tills någon pratar igen
+    private func silenceTick() {
+        guard skipSilence, isPlaying, !isCasting, !isScrubbing, player.currentItem != nil else {
+            silentFor = 0
+            if silenceSpeeding { endSilenceSpeed() }
+            return
+        }
+        let quiet = tapState.level < 0.012
+        silentFor = quiet ? silentFor + 0.1 : 0
+        if quiet && silentFor >= 0.25 && !silenceSpeeding {
+            silenceSpeeding = true
+            player.rate = min(rate * Self.silenceFactor, 4)
+        } else if !quiet && silenceSpeeding {
+            endSilenceSpeed()
+        }
+        if silenceSpeeding {
+            silenceSaved += 0.1 * Double(min(rate * Self.silenceFactor, 4) / max(rate, 0.1) - 1)
+            if Int(silenceSaved * 10) % 50 == 0 { UserDefaults.standard.set(silenceSaved, forKey: "silenceSaved") }
+        }
+    }
+
+    private func endSilenceSpeed() {
+        guard silenceSpeeding else { return }
+        silenceSpeeding = false
+        if isPlaying && !isCasting { player.rate = rate }
+        UserDefaults.standard.set(silenceSaved, forKey: "silenceSaved")
     }
 
     private func syncFromPlayer() {

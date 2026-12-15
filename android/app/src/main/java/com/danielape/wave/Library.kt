@@ -45,6 +45,10 @@ class Prefs(context: Context) {
         private set
     var notifyNew by mutableStateOf(sp.getBoolean("notifyNew", true))
         private set
+    var skipSilence by mutableStateOf(sp.getBoolean("skipSilence", false))
+        private set
+    var voiceBoost by mutableStateOf(sp.getBoolean("voiceBoost", false))
+        private set
 
     fun updateName(v: String) { name = v; sp.edit().putString("name", v).apply() }
     fun updateOnboarded(v: Boolean) { onboarded = v; sp.edit().putBoolean("onboarded", v).apply() }
@@ -55,6 +59,9 @@ class Prefs(context: Context) {
     fun updateAutoDownload(v: Boolean) { autoDownload = v; sp.edit().putBoolean("autoDownload", v).apply() }
     fun updateRate(v: Float) { rate = v; sp.edit().putFloat("rate", v).apply() }
     fun updateNotifyNew(v: Boolean) { notifyNew = v; sp.edit().putBoolean("notifyNew", v).apply() }
+    /** Hoppa över tystnad och röstförstärkning: gäller direkt i spelaren */
+    fun updateSkipSilence(v: Boolean) { skipSilence = v; sp.edit().putBoolean("skipSilence", v).apply(); PlaybackService.applyAudio() }
+    fun updateVoiceBoost(v: Boolean) { voiceBoost = v; sp.edit().putBoolean("voiceBoost", v).apply(); PlaybackService.applyAudio() }
 
     fun getString(key: String): String? = sp.getString(key, null)
     fun putString(key: String, v: String?) {
@@ -365,12 +372,23 @@ class Library(private val context: Context, private val prefs: Prefs) {
 
     var onDownloadError: ((String) -> Unit)? = null
 
+    /** Avsnitt som laddas ner just nu och hur långt de kommit (0–1) */
+    val pendingDownloads = mutableStateListOf<Episode>()
+    val downloadProgress = mutableStateMapOf<String, Float>()
+
     fun download(e: Episode) {
         if (isDownloaded(e) || downloading[e.id] == true) return
         downloading[e.id] = true
+        pendingDownloads.add(e)
+        downloadProgress[e.id] = 0f
         scope.launch {
             try {
-                Net.download(e.audioUrl, fileFor(e))
+                Net.download(e.audioUrl, fileFor(e)) { f ->
+                    // Uppdateras högst var annan procent, så att listan inte ritas om hela tiden
+                    scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                        if (f - (downloadProgress[e.id] ?: 0f) >= 0.02f || f >= 1f) downloadProgress[e.id] = f
+                    }
+                }
                 downloads.removeAll { it.id == e.id }
                 downloads.add(0, e)
                 save()
@@ -378,9 +396,26 @@ class Library(private val context: Context, private val prefs: Prefs) {
                 onDownloadError?.invoke("Kunde inte ladda ner avsnittet.")
             } finally {
                 downloading.remove(e.id)
+                pendingDownloads.removeAll { it.id == e.id }
+                downloadProgress.remove(e.id)
             }
         }
     }
+
+    fun deleteAllDownloads() {
+        downloads.forEach { fileFor(it).delete() }
+        downloads.clear()
+        save()
+    }
+
+    /** Tar bort nedladdningar av avsnitt man redan lyssnat klart på */
+    fun deletePlayedDownloads() {
+        downloads.filter { isPlayed(it) }.forEach { fileFor(it).delete() }
+        downloads.removeAll { isPlayed(it) }
+        save()
+    }
+
+    fun downloadSize(e: Episode): Long = fileFor(e).length()
 
     fun deleteDownload(e: Episode) {
         fileFor(e).delete()

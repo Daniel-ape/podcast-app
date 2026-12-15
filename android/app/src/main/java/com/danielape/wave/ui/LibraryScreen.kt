@@ -30,6 +30,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -57,6 +62,10 @@ object LibraryState {
     var segment by androidx.compose.runtime.mutableIntStateOf(0)
 }
 
+/** Hur poddarna i biblioteket sorteras, och sökningen bland dem */
+private var librarySort by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("librarySort") ?: "added")
+private var libraryFilter by androidx.compose.runtime.mutableStateOf("")
+
 @Composable
 fun LibraryScreen() {
     val lib = WaveApp.library
@@ -78,8 +87,63 @@ fun LibraryScreen() {
                 MenuRow(Icons.Rounded.History, "Historik", null, last = true) { Nav.push(Route.LibPage(3)) }
             }
         }
-        item { SectionHeader("Poddar") }
+        item {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Poddar", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (lib.subscriptions.size > 1) {
+                    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    Box {
+                        Row(Modifier.clip(CircleShape).clickable { open = true }.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.SwapVert, null, tint = W.accent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Sortera", color = W.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = W.card2) {
+                            listOf("added" to "Senast följda", "updated" to "Senast uppdaterade", "new" to "Flest nya avsnitt", "az" to "A–Ö").forEach { (k, label) ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(label, color = if (librarySort == k) W.accent else Color.White) },
+                                    onClick = { librarySort = k; WaveApp.prefs.putString("librarySort", k); open = false },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Sök bland sina poddar när man följer många
+        if (lib.subscriptions.size >= 8) item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).height(42.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(W.card).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = W.secondary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (libraryFilter.isEmpty()) Text("Sök bland dina poddar", color = W.secondary, fontSize = 15.sp)
+                    androidx.compose.foundation.text.BasicTextField(
+                        libraryFilter, { libraryFilter = it }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 15.sp),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(W.accent),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (libraryFilter.isNotEmpty()) Icon(Icons.Rounded.Close, "Rensa", tint = W.secondary,
+                    modifier = Modifier.size(20.dp).clickable { libraryFilter = "" })
+            }
+        }
+        val q = libraryFilter.trim().lowercase()
         val subs = lib.subscriptions.toList()
+            .filter { q.isEmpty() || it.title.lowercase().contains(q) || it.author.lowercase().contains(q) }
+            .let { list ->
+                when (librarySort) {
+                    "az" -> list.sortedBy { it.title.lowercase() }
+                    "updated" -> list.sortedByDescending { lib.episodesByFeed[it.feedUrl]?.firstOrNull()?.pubDate ?: 0L }
+                    "new" -> list.sortedByDescending { lib.newCount(it.feedUrl) }
+                    else -> list
+                }
+            }
         if (subs.isEmpty()) {
             item {
                 Row(
@@ -241,16 +305,146 @@ private fun QueueLabel(text: String) {
         modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 4.dp))
 }
 
+/** Nedladdat: hur mycket plats det tar, det som laddas ner just nu och alla nedladdade avsnitt */
 @Composable
 fun DownloadsScreen() {
     val lib = WaveApp.library
-    val list = lib.downloads.toList()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var sort by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("downloadSort") ?: "new") }
+    var confirmAll by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var sortOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val list = lib.downloads.toList().let { l ->
+        when (sort) {
+            "podcast" -> l.sortedWith(compareBy<com.danielape.wave.Episode> { it.podcastTitle.lowercase() }.thenByDescending { it.pubDate ?: 0L })
+            "size" -> l.sortedByDescending { lib.downloadSize(it) }
+            else -> l
+        }
+    }
+    val played = list.count { lib.isPlayed(it) }
+    val total = list.sumOf { lib.downloadSize(it) }
+    val free = androidx.compose.runtime.remember(list.size) { runCatching { ctx.filesDir.usableSpace }.getOrNull() }
+    fun size(b: Long) = android.text.format.Formatter.formatShortFileSize(ctx, b)
+
     LazyColumn(Modifier.fillMaxSize().screenBackground(), contentPadding = PaddingValues(bottom = 24.dp + LocalDockHeight.current)) {
         item { BackBar() }
         item { Text("Nedladdat", fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 16.dp)) }
-        if (list.isEmpty()) {
+        if (list.isEmpty() && lib.pendingDownloads.isEmpty()) {
             item { EmptyState(Icons.Rounded.DownloadForOffline, "Inga nedladdningar", "Ladda ner avsnitt för att lyssna utan internet.") }
+        } else {
+            // Hur mycket plats nedladdningarna tar
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp).clip(RoundedCornerShape(16.dp)).background(W.card).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(W.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Storage, null, tint = W.accent, modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        androidx.compose.material3.Text(size(total), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        androidx.compose.material3.Text(
+                            tr("${list.size} avsnitt") + (free?.let { " · " + tr("# ledigt").replace("#", size(it)) } ?: ""),
+                            fontSize = 13.sp, color = W.secondary,
+                        )
+                    }
+                }
+            }
+            // Städa: ta bort spelade eller allt, och sortering
+            if (list.isNotEmpty()) item {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (played > 0) {
+                        CleanButton(tr("Ta bort spelade ($played)"), Icons.Rounded.CheckCircle) { lib.deletePlayedDownloads() }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    CleanButton(tr("Ta bort alla"), Icons.Rounded.Delete) { confirmAll = true }
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(W.card2).clickable { sortOpen = true }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.SwapVert, "Sortera", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }, containerColor = W.card2) {
+                            listOf("new" to "Senast nedladdat", "podcast" to "Podd", "size" to "Störst först").forEach { (k, label) ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(label, color = if (sort == k) W.accent else Color.White) },
+                                    onClick = { sort = k; WaveApp.prefs.putString("downloadSort", k); sortOpen = false },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            // Laddas ner just nu
+            val pending = lib.pendingDownloads.toList()
+            if (pending.isNotEmpty()) {
+                item { SectionHeader("Laddas ner") }
+                items(pending, key = { "p" + it.id }) { e ->
+                    val f = lib.downloadProgress[e.id] ?: 0f
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(e.artworkUrl, 48.dp, 9.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            androidx.compose.material3.Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, color = Color.White)
+                            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f))) {
+                                Box(Modifier.fillMaxWidth(f).height(4.dp).background(W.accent))
+                            }
+                        }
+                        androidx.compose.material3.Text("${(f * 100).toInt()} %", fontSize = 13.sp, color = W.secondary,
+                            modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+            }
+            if (list.isNotEmpty()) {
+                item { SectionHeader("Nedladdat") }
+                items(list, key = { "d" + it.id }) { e -> DownloadRow(e, size(lib.downloadSize(e))) }
+            }
         }
-        items(list, key = { "d" + it.id }) { e -> EpisodeRow(e) { playAndOpen(e) } }
+    }
+    if (confirmAll) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmAll = false },
+            containerColor = W.card2,
+            title = { Text("Ta bort alla nedladdningar?") },
+            text = { Text("Avsnitten finns kvar i appen och kan spelas med internet.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton({ lib.deleteAllDownloads(); confirmAll = false }) { Text("Ta bort alla", color = Color(0xFFFF6B6B)) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton({ confirmAll = false }) { Text("Avbryt", color = Color.White) } },
+        )
+    }
+}
+
+@Composable
+private fun CleanButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).background(W.card2).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.material3.Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+    }
+}
+
+/** Ett nedladdat avsnitt: tryck för att spela, papperskorgen tar bort filen */
+@Composable
+private fun DownloadRow(e: com.danielape.wave.Episode, size: String) {
+    val lib = WaveApp.library
+    val played = lib.isPlayed(e)
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).pressable { playAndOpen(e) }, verticalAlignment = Alignment.CenterVertically) {
+            Artwork(e.artworkUrl, 56.dp, 10.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                androidx.compose.material3.Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else Color.White)
+                androidx.compose.material3.Text(listOfNotNull(e.podcastTitle, size, if (played) tr("Spelat") else null).joinToString(" · "),
+                    fontSize = 12.sp, color = W.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box(Modifier.size(42.dp).clip(CircleShape).clickable { lib.deleteDownload(e) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Delete, tr("Ta bort nedladdning"), tint = W.secondary, modifier = Modifier.size(20.dp))
+        }
     }
 }

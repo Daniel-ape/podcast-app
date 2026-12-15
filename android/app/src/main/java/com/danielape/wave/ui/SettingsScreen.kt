@@ -280,6 +280,8 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     SettingRow("Hoppa framåt") { MenuValue(listOf(15, 30, 45, 60), prefs.skipForward) { prefs.updateSkipForward(it) } }
                     SettingRow("Hastighet", value = (if (prefs.rate % 1f == 0f) prefs.rate.toInt().toString() else prefs.rate.toString()).replace('.', ',') + "×", onClick = { pickRate = true })
                     ToggleRow("Spela nästa i kön automatiskt", "När ett avsnitt tar slut", prefs.autoNext) { prefs.updateAutoNext(it) }
+                    ToggleRow("Hoppa över tystnad", "Pauser i avsnittet hoppas över", prefs.skipSilence) { prefs.updateSkipSilence(it) }
+                    ToggleRow("Röstförstärkning", "Tydligare röster och jämnare ljud", prefs.voiceBoost) { prefs.updateVoiceBoost(it) }
                 }
             }
             if (open == "Nedladdningar") item {

@@ -29,7 +29,7 @@ struct NowPlayingView: View {
         }
         .presentationDragIndicator(.hidden)
         .onDisappear { player.isScrubbing = false }
-        .sheet(isPresented: $showSpeed) { SpeedSheet().presentationDetents([.height(330)]) }
+        .sheet(isPresented: $showSpeed) { SpeedSheet().presentationDetents([.height(500)]) }
         .sheet(isPresented: $showSleep) { SleepSheet().presentationDetents([.height(470)]) }
         .sheet(isPresented: $showChapters) {
             if let e = player.current {
@@ -411,7 +411,7 @@ private struct SpeedSheet: View {
     var body: some View {
         let rate = Double(player.rate)
         VStack(spacing: 18) {
-            Tx("Hastighet").font(.headline)
+            Tx("Hastighet och ljud").font(.headline)
             Text(NowPlayingView.rateText(rate))
                 .font(.system(size: 44, weight: .heavy).monospacedDigit())
                 .foregroundStyle(Theme.accent)
@@ -437,6 +437,36 @@ private struct SpeedSheet: View {
                 }
             }
             .buttonStyle(PressableStyle())
+
+            // Ljudet: hoppa över tystnad och röstförstärkning
+            VStack(spacing: 0) {
+                Toggle(isOn: $player.skipSilence) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Tx("Hoppa över tystnad").font(.body.weight(.semibold))
+                        Group {
+                            if player.silenceSaved >= 60 {
+                                Text(I18n.t("Har sparat # min").replacingOccurrences(of: "#", with: "\(Int(player.silenceSaved / 60))"))
+                            } else {
+                                Tx("Pauser spelas snabbare")
+                            }
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    }
+                }
+                .padding(.vertical, 12)
+                Divider().overlay(Color.white.opacity(0.08))
+                Toggle(isOn: $player.voiceBoost) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Tx("Röstförstärkning").font(.body.weight(.semibold))
+                        Tx("Tydligare röster och jämnare ljud").font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+                .padding(.vertical, 12)
+            }
+            .tint(Theme.accent)
+            .padding(.horizontal, 16)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .padding(22)
         .frame(maxHeight: .infinity, alignment: .top)

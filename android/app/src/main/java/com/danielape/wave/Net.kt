@@ -72,7 +72,7 @@ object Net {
         ByteArray(0)
     }
 
-    suspend fun download(url: String, dest: File) = withContext(Dispatchers.IO) {
+    suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}) = withContext(Dispatchers.IO) {
         var target = url
         var redirects = 0
         while (true) {
@@ -92,7 +92,21 @@ object Net {
                 }
                 if (status !in 200..299) throw HttpException(status, "HTTP $status")
                 val tmp = File(dest.parentFile, dest.name + ".part")
-                conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                val total = conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    tmp.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var done = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+                onProgress(1f)
                 if (!tmp.renameTo(dest)) throw Exception("Kunde inte spara filen")
                 return@withContext
             } finally {

@@ -17,6 +17,24 @@ struct LibraryView: View {
     @State private var showAdmin = false
     @State private var shotQueue = false
     @EnvironmentObject var catalog: CatalogService
+    @AppStorage("librarySort") private var sort = "added"
+    @State private var filter = ""
+
+    /// Poddarna man följer, sorterade och filtrerade
+    private var pods: [Podcast] {
+        var list = library.subscriptions
+        let q = filter.trimmingCharacters(in: .whitespaces).lowercased()
+        if !q.isEmpty { list = list.filter { $0.title.lowercased().contains(q) || $0.author.lowercased().contains(q) } }
+        switch sort {
+        case "az": list.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        case "updated":
+            let latest = { (p: Podcast) in library.episodesByFeed[p.feedURL]?.first?.pubDate ?? .distantPast }
+            list.sort { latest($0) > latest($1) }
+        case "new": list.sort { library.newCount($0.feedURL) > library.newCount($1.feedURL) }
+        default: break
+        }
+        return list
+    }
 
     var body: some View {
         ZoomStack(ns: zoomNS) {
@@ -58,7 +76,44 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var podsGrid: some View {
-        SectionHeader("Poddar")
+        HStack(alignment: .firstTextBaseline) {
+            Tx("Poddar").font(.title3.weight(.bold))
+            Spacer()
+            if library.subscriptions.count > 1 {
+                Menu {
+                    Picker("Sortera", selection: $sort) {
+                        Text("Senast följda").tag("added")
+                        Text("Senast uppdaterade").tag("updated")
+                        Text("Flest nya avsnitt").tag("new")
+                        Text("A–Ö").tag("az")
+                    }
+                } label: {
+                    Label(I18n.t("Sortera"), systemImage: "arrow.up.arrow.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 10)
+        // Sök bland sina poddar när man följer många
+        if library.subscriptions.count >= 8 {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
+                TextField(I18n.t("Sök bland dina poddar"), text: $filter)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if !filter.isEmpty {
+                    Button { filter = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondary) }
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
         if library.subscriptions.isEmpty {
             HStack(spacing: 14) {
                 Image(systemName: "headphones")
@@ -79,7 +134,7 @@ struct LibraryView: View {
             .padding(.horizontal, 16)
         } else {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], spacing: 18) {
-                ForEach(library.subscriptions) { p in
+                ForEach(pods) { p in
                     NavigationLink(value: p) { LibraryTile(podcast: p) }
                         .buttonStyle(PressableStyle())
                         .contextMenu {
@@ -198,22 +253,7 @@ struct LibraryPage: View {
                         LazyVStack(spacing: 0) { ForEach(library.history) { EpisodeRow(episode: $0) } }.padding(.top, 6)
                     }
                 case .downloads:
-                    if library.downloads.isEmpty {
-                        EmptyState(icon: "arrow.down.circle", title: "Inget nedladdat",
-                                   text: "Tryck på pilen vid ett avsnitt för att lyssna utan internet.")
-                    } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(library.downloads) { e in
-                                EpisodeRow(episode: e)
-                                    .contextMenu {
-                                        Button(role: .destructive) { library.deleteDownload(e) } label: {
-                                            Label("Ta bort nedladdning", systemImage: "trash")
-                                        }
-                                    }
-                            }
-                        }
-                        .padding(.top, 6)
-                    }
+                    DownloadsPage()
                 }
             }
             .padding(.bottom, 20)
@@ -409,5 +449,160 @@ struct CompactEpisodeRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Nedladdat: hur mycket plats det tar, det som laddas ner just nu och alla nedladdade avsnitt
+private struct DownloadsPage: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @AppStorage("downloadSort") private var sort = "new"
+    @State private var confirmAll = false
+
+    private var sorted: [Episode] {
+        switch sort {
+        case "podcast": library.downloads.sorted { ($0.podcastTitle, $1.pubDate ?? .distantPast) < ($1.podcastTitle, $0.pubDate ?? .distantPast) }
+        case "size": library.downloads.sorted { library.downloadSize($0) > library.downloadSize($1) }
+        default: library.downloads
+        }
+    }
+
+    var body: some View {
+        let played = library.downloads.filter { library.isPlayed($0) }
+        VStack(alignment: .leading, spacing: 0) {
+            if library.downloads.isEmpty && library.pendingDownloads.isEmpty {
+                EmptyState(icon: "arrow.down.circle", title: "Inget nedladdat",
+                           text: "Tryck på pilen vid ett avsnitt för att lyssna utan internet.")
+            } else {
+                // Hur mycket plats nedladdningarna tar
+                HStack(spacing: 14) {
+                    Image(systemName: "internaldrive.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 46, height: 46)
+                        .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ByteCountFormatter.string(fromByteCount: library.downloadsTotalSize, countStyle: .file))
+                            .font(.title3.weight(.bold))
+                        Text(I18n.t("# avsnitt").replacingOccurrences(of: "#", with: "\(library.downloads.count)")
+                             + (library.freeSpace.map { " · " + I18n.t("# ledigt").replacingOccurrences(of: "#", with: ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)) } ?? ""))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
+                // Städa: ta bort spelade eller allt
+                if !library.downloads.isEmpty {
+                    HStack(spacing: 10) {
+                        if !played.isEmpty {
+                            Button { library.deletePlayedDownloads() } label: {
+                                Label(I18n.t("Ta bort spelade (#)").replacingOccurrences(of: "#", with: "\(played.count)"), systemImage: "checkmark.circle")
+                            }
+                        }
+                        Button { confirmAll = true } label: { Label(I18n.t("Ta bort alla"), systemImage: "trash") }
+                        Spacer(minLength: 0)
+                        Menu {
+                            Picker("Sortera", selection: $sort) {
+                                Text("Senast nedladdat").tag("new")
+                                Text("Podd").tag("podcast")
+                                Text("Störst först").tag("size")
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up.arrow.down")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(width: 36, height: 36)
+                                .glassButton(Theme.card2, in: Circle())
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                }
+
+                // Laddas ner just nu
+                if !library.pendingDownloads.isEmpty {
+                    SectionHeader("Laddas ner")
+                    VStack(spacing: 0) {
+                        ForEach(library.pendingDownloads) { e in
+                            HStack(spacing: 12) {
+                                Artwork(url: e.artworkURL, size: 48, radius: 9)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(e.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                    ProgressView(value: library.downloadProgress[e.id] ?? 0)
+                                        .tint(Theme.accent)
+                                }
+                                Text("\(Int(((library.downloadProgress[e.id] ?? 0) * 100).rounded())) %")
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(Theme.secondary)
+                                    .frame(width: 44, alignment: .trailing)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                        }
+                    }
+                }
+
+                if !library.downloads.isEmpty {
+                    SectionHeader("Nedladdat")
+                    LazyVStack(spacing: 0) {
+                        ForEach(sorted) { e in
+                            DownloadRow(episode: e)
+                        }
+                    }
+                }
+            }
+        }
+        .confirmationDialog("Ta bort alla nedladdningar?", isPresented: $confirmAll, titleVisibility: .visible) {
+            Button("Ta bort alla", role: .destructive) { library.deleteAllDownloads() }
+        } message: {
+            Text("Avsnitten finns kvar i appen och kan spelas med internet.")
+        }
+    }
+}
+
+/// Ett nedladdat avsnitt: tryck för att spela, papperskorgen tar bort filen
+private struct DownloadRow: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    let episode: Episode
+
+    var body: some View {
+        let played = library.isPlayed(episode)
+        HStack(spacing: 12) {
+            Button { player.playAndOpen(episode) } label: {
+                HStack(spacing: 12) {
+                    Artwork(url: episode.artworkURL, size: 56, radius: 10)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                            .foregroundStyle(played ? Theme.secondary : .white)
+                        Text([episode.podcastTitle,
+                              ByteCountFormatter.string(fromByteCount: library.downloadSize(episode), countStyle: .file),
+                              played ? I18n.t("Spelat") : nil].compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            Button { withAnimation(.snappy) { library.deleteDownload(episode) } } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 38, height: 38)
+            }
+            .accessibilityLabel("Ta bort nedladdning")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 }
