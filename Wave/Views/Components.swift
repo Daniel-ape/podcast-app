@@ -351,6 +351,7 @@ struct RoundPlayButton: View {
                 }
                 Image(systemName: played ? "checkmark" : (playing ? "pause.fill" : "play.fill"))
                     .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: playing)
                     .font(.system(size: size * 0.36, weight: .bold))
                     .foregroundStyle(white ? Theme.bg : (played ? Theme.secondary : (playing ? Theme.onAccent : Color.white)))
             }
@@ -510,10 +511,16 @@ struct EpisodeRow: View {
                 player.playAndOpen(episode)
             } label: {
                 HStack(spacing: 14) {
-                    Text("\(n)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(isCurrent ? Theme.accent : Theme.secondary)
-                        .frame(minWidth: 26, alignment: .trailing)
+                    Group {
+                        if isCurrent {
+                            PlayingBars(animating: player.isPlaying)
+                        } else {
+                            Text("\(n)")
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    .frame(minWidth: 26, alignment: .trailing)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(EpisodeSearch.highlighted(Episode.shortTitle(episode.title, podcast: episode.podcastTitle), highlight))
                             .font(.body.weight(.semibold))
@@ -531,12 +538,7 @@ struct EpisodeRow: View {
             }
             .buttonStyle(PressableStyle())
 
-            if library.isDownloaded(episode) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityLabel("Nedladdad")
-            }
+            DownloadIndicator(episode: episode)
             EpisodeMenu(episode: episode)
             RoundPlayButton(episode: episode, size: 38)
         }
@@ -564,6 +566,7 @@ struct EpisodeRow: View {
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                             HStack(spacing: 5) {
+                                if player.current?.id == episode.id { PlayingBars(animating: player.isPlaying) }
                                 if library.isNew(episode) {
                                     Circle().fill(Theme.accent).frame(width: 7, height: 7)
                                         .accessibilityLabel("Nytt")
@@ -577,6 +580,7 @@ struct EpisodeRow: View {
                     } else {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
+                            if player.current?.id == episode.id { PlayingBars(animating: player.isPlaying) }
                             Text(meta)
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondary)
@@ -606,12 +610,7 @@ struct EpisodeRow: View {
             }
             .buttonStyle(PressableStyle())
 
-            if library.isDownloaded(episode) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.accent)
-                    .accessibilityLabel("Nedladdad")
-            }
+            DownloadIndicator(episode: episode)
             EpisodeMenu(episode: episode)
             RoundPlayButton(episode: episode)
         }
@@ -838,5 +837,65 @@ struct LangBadge: View {
             .padding(.vertical, 2)
             .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .accessibilityLabel(code == "sv" ? "Svenska" : code == "fi" ? "Suomi" : "English")
+    }
+}
+
+/// Tre små staplar som studsar vid avsnittet som spelas just nu (står still när det är pausat)
+struct PlayingBars: View {
+    var animating: Bool
+    var color: Color = Theme.accent
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(0..<3, id: \.self) { i in
+                    let k = Double(i)
+                    let h = animating ? 0.3 + 0.7 * abs(sin(t * (3.1 + k * 1.3) + k * 1.9)) : [0.45, 0.8, 0.6][i]
+                    Capsule().fill(color).frame(width: 3, height: 12 * h)
+                }
+            }
+            .frame(width: 13, height: 12, alignment: .bottom)
+        }
+        .accessibilityLabel(animating ? "Spelas nu" : "Pausat")
+    }
+}
+
+/// Visar nedladdningen vid ett avsnitt: en ring som fylls medan det laddas ner, sedan en bock som studsar fram
+struct DownloadIndicator: View {
+    @EnvironmentObject var library: Library
+    let episode: Episode
+    @State private var pop = 0
+
+    var body: some View {
+        let done = library.isDownloaded(episode)
+        ZStack {
+            if let f = library.downloadProgress[episode.id] {
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.15), lineWidth: 2.5)
+                    Circle()
+                        .trim(from: 0, to: max(0.04, f))
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 0.25), value: f)
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(Theme.accent)
+                }
+                .frame(width: 19, height: 19)
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel("Laddar ner")
+            } else if done {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.accent)
+                    .symbolEffect(.bounce, value: pop)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("Nedladdad")
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: done)
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: library.downloadProgress[episode.id] == nil)
+        .onChange(of: done) { _, now in if now { pop += 1 } }
     }
 }

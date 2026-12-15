@@ -299,8 +299,12 @@ struct AppSettingsView: View {
                         else if catalog.hasBackend { showLogin = true }
                         else { message = "Appen är inte kopplad till databasen än." }
                     } label: {
-                        HStack {
-                            Label("Admin", systemImage: "checkmark.shield")
+                        HStack(spacing: 14) {
+                            Image(systemName: "checkmark.shield.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 30, height: 30)
+                            Text("Admin").foregroundStyle(.white)
                             Spacer()
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                         }
@@ -310,6 +314,9 @@ struct AppSettingsView: View {
 
 
                 Section {
+                    group("Appikon", icon: "app.fill", color: .purple) {
+                        Section { AppIconPicker() }
+                    }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
                     NavigationLink {
@@ -383,10 +390,9 @@ extension AppSettingsView {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 30, height: 30)
-                    .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 Text(title)
                 Spacer()
                 if let value { Text(verbatim: value).foregroundStyle(Theme.secondary) }
@@ -494,5 +500,59 @@ struct StatBox: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// Välj appikon: fyra varianter av ugglan
+struct AppIconPicker: View {
+    @State private var current = UIApplication.shared.alternateIconName
+    @State private var error: String?
+
+    private let icons: [(name: String?, preview: String, title: String)] = [
+        (nil, "PreviewClassic", "Klassisk"),
+        ("AppIconMidnight", "PreviewMidnight", "Midnatt"),
+        ("AppIconLight", "PreviewLight", "Ljus"),
+        ("AppIconGold", "PreviewGold", "Guld"),
+    ]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
+            ForEach(icons, id: \.preview) { icon in
+                let on = current == icon.name
+                Button {
+                    guard !on else { return }
+                    UIApplication.shared.setAlternateIconName(icon.name) { err in
+                        Task { @MainActor in
+                            if let err { error = err.localizedDescription } else { current = icon.name }
+                        }
+                    }
+                } label: {
+                    VStack(spacing: 8) {
+                        Image(icon.preview)
+                            .resizable()
+                            .frame(width: 78, height: 78)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(on ? Theme.accent : Color.white.opacity(0.12), lineWidth: on ? 3 : 1)
+                            }
+                            .scaleEffect(on ? 1.04 : 1)
+                        HStack(spacing: 4) {
+                            if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                            Tx(icon.title).font(.subheadline.weight(on ? .semibold : .regular))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: on)
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.selection, trigger: on)
+            }
+        }
+        .padding(.vertical, 10)
+        .listRowBackground(Color.clear)
+        .alert(I18n.t("Kunde inte byta ikon"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(error ?? "") }
     }
 }

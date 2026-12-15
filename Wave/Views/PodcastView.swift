@@ -134,8 +134,11 @@ struct PodcastView: View {
                                 .frame(width: 50, height: 50)
                                 .glassButton(subscribed ? Color.white : Color.white.opacity(0.14), tint: subscribed ? Color.white : Optional<Color>.none, in: Circle())
                                 .contentTransition(.symbolEffect(.replace))
+                                .symbolEffect(.bounce, value: subscribed)
+                                .scaleEffect(subscribed ? 1 : 0.97)
                         }
                         .buttonStyle(PressableStyle())
+                        .sensoryFeedback(.success, trigger: subscribed) { _, now in now }
                         .accessibilityLabel(subscribed ? "Följer" : "Följ")
 
                         // Spela

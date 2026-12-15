@@ -572,7 +572,7 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
         if (c.isPlaying) {
             if (lastTick > 0) {
                 val dt = (now - lastTick) / 1000.0
-                if (dt in 0.0..3.0) library.addListened(dt)
+                if (dt in 0.0..3.0) library.addListened(dt, e.podcastFeed)
             }
             lastTick = now
         } else {

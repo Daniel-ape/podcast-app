@@ -356,7 +356,7 @@ final class Player: ObservableObject {
         let now = Date()
         if isPlaying, let last = lastTick {
             let dt = now.timeIntervalSince(last)
-            if dt > 0 && dt < 3 { library.addListened(dt) }
+            if dt > 0 && dt < 3 { library.addListened(dt, feed: current?.podcastFeed) }
         }
         lastTick = isPlaying ? now : nil
         currentTime = t
@@ -555,7 +555,7 @@ final class Player: ObservableObject {
             if t.isFinite, t >= 0 {
                 if isPlaying, let last = lastTick {
                     let dt = Date().timeIntervalSince(last)
-                    if dt > 0 && dt < 3 { library.addListened(dt) }
+                    if dt > 0 && dt < 3 { library.addListened(dt, feed: current?.podcastFeed) }
                 }
                 lastTick = isPlaying ? Date() : nil
                 currentTime = t

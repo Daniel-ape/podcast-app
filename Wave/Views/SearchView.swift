@@ -308,6 +308,8 @@ struct ChartRow: View {
                     withAnimation(.easeInOut(duration: 0.2)) { library.toggleSubscription(podcast) }
                 } label: {
                     Image(systemName: on ? "checkmark" : "plus")
+                        .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: on)
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(on ? Theme.onAccent : Theme.accent)
                         .frame(width: 32, height: 32)

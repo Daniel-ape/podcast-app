@@ -12,6 +12,8 @@
 "%@ avsnitt" = "%@ jaksoa";
 "%lld avsnitt hittades" = "%lld jaksoa löytyi";
 "%@ avsnitt hittades" = "%@ jaksoa löytyi";
+"%lld den här veckan" = "%lld tällä viikolla";
+"%@ den här veckan" = "%@ tällä viikolla";
 "%lld doldes." = "%lld piilotettiin.";
 "%@ doldes." = "%@ piilotettiin.";
 "%lld fanns redan i Athena." = "%lld oli jo Athenassa.";
@@ -102,6 +104,7 @@
 "Appen är inte kopplad till databasen än." = "Sovellusta ei ole vielä yhdistetty tietokantaan.";
 "Appen är inte kopplad till databasen ännu." = "Sovellusta ei ole vielä yhdistetty tietokantaan.";
 "Appens språk" = "Sovelluksen kieli";
+"Appikon" = "Sovelluksen kuvake";
 "Apple-enheter och hörlurar" = "Apple-laitteet ja kuulokkeet";
 "Athena har en katalog med poddar och ljudböcker som väljs ut av oss. Avsnitten spelas direkt från poddarnas och ljudböckernas egna flöden (RSS), så de kommer alltid från upphovsmännen själva. Nya avsnitt hämtas när du öppnar appen eller drar nedåt för att uppdatera." = "Athenassa on valitsemiemme podcastien ja äänikirjojen luettelo. Jaksot toistetaan suoraan podcastien ja äänikirjojen omista syötteistä (RSS), joten ne tulevat aina tekijöiltä itseltään. Uudet jaksot haetaan, kun avaat sovelluksen tai päivität vetämällä alas.";
 "Athena samlar inte in några personuppgifter. Allt du gör i appen stannar på din telefon." = "Athena ei kerää henkilötietoja. Kaikki mitä teet sovelluksessa pysyy puhelimessasi.";
@@ -228,6 +231,7 @@
 "God kväll" = "Hyvää iltaa";
 "God morgon" = "Hyvää huomenta";
 "God natt" = "Hyvää yötä";
+"Guld" = "Kulta";
 "Gör hela appen på svenska, finska eller engelska" = "Koko sovellus ruotsiksi, suomeksi tai englanniksi";
 "Gör utvald" = "Tee suositelluksi";
 "Gör utvalda" = "Tee suositelluiksi";
@@ -330,6 +334,7 @@
 "Kategori %@" = "Kategoria %@";
 "Kategorier" = "Kategoriat";
 "Klar" = "Valmis";
+"Klassisk" = "Klassinen";
 "Klistra in en bildlänk, eller hämta omslaget som podden själv har just nu." = "Liitä kuvalinkki tai hae podcastin nykyinen kansikuva.";
 "Klistra in en länk först." = "Liitä ensin linkki.";
 "Kollar flöden: %lld av %lld…" = "Tarkistetaan syötteitä: %lld / %lld…";
@@ -344,6 +349,7 @@
 "Kopierad" = "Kopioitu";
 "Kort sagt" = "Lyhyesti";
 "Kultur" = "Kulttuuri";
+"Kunde inte byta ikon" = "Kuvaketta ei voitu vaihtaa";
 "Kunde inte exportera: %lld" = "Vienti epäonnistui: %lld";
 "Kunde inte exportera: %@" = "Vienti epäonnistui: %@";
 "Kunde inte flytta" = "Siirto epäonnistui";
@@ -375,6 +381,7 @@
 "Ladda ner" = "Lataa";
 "Ladda ner avsnitt för att lyssna utan internet." = "Lataa jaksoja kuunnellaksesi ilman internetiä.";
 "Ladda ner nya avsnitt automatiskt" = "Lataa uudet jaksot automaattisesti";
+"Laddar ner" = "Ladataan";
 "Laddar ner…" = "Ladataan…";
 "Laddar …" = "Ladataan …";
 "Laddas ner" = "Ladataan";
@@ -395,6 +402,7 @@
 "Ljudböcker visas under fliken Ljudböcker i stället för bland poddarna." = "Äänikirjat näytetään Äänikirjat-välilehdellä podcastien sijaan.";
 "Ljudböckerna visas i kapitelordning från början. Många ljudböcker kommer från LibriVox, där frivilliga läser in böcker som är fria att lyssna på (public domain)." = "Äänikirjat näytetään lukujärjestyksessä alusta alkaen. Monet äänikirjat tulevat LibriVoxista, jossa vapaaehtoiset lukevat kirjoja, joita saa kuunnella vapaasti (public domain).";
 "Ljudet stängs av när tiden är slut" = "Ääni sammuu, kun aika loppuu";
+"Ljus" = "Vaalea";
 "Logga in" = "Kirjaudu";
 "Logga in med ditt admin-konto för att lägga till och ta bort poddar i Athena." = "Kirjaudu ylläpitäjätililläsi lisätäksesi ja poistaaksesi podcasteja Athenassa.";
 "Logga in med ditt admin-konto för att lägga till och ta bort poddar." = "Kirjaudu ylläpitäjätililläsi lisätäksesi ja poistaaksesi podcasteja.";
@@ -402,6 +410,7 @@
 "Logga in som admin för att hantera poddarna." = "Kirjaudu ylläpitäjänä hallitaksesi podcasteja.";
 "Logga ut" = "Kirjaudu ulos";
 "Logga ut som admin" = "Kirjaudu ulos ylläpitäjänä";
+"Lyssna en stund så dyker dina favoriter upp här." = "Kuuntele hetki, niin suosikkisi näkyvät täällä.";
 "Lyssna på" = "Kuuntele laitteella";
 "Lyssnat" = "Kuunneltu";
 "Lägg sist i kön" = "Lisää jonon loppuun";
@@ -428,6 +437,8 @@
 "Meddelande (på)" = "Viesti (päällä)";
 "Meddelande till alla" = "Viesti kaikille";
 "Mer" = "Lisää";
+"Mest lyssnat" = "Eniten kuunneltu";
+"Midnatt" = "Keskiyö";
 "Mina poddar i Athena" = "Podcastini Athenassa";
 "Musik" = "Musiikki";
 "NYTT AVSNITT" = "UUSI JAKSO";
@@ -470,6 +481,7 @@
 "Papperskorgen är tom." = "Roskakori on tyhjä.";
 "Pausa" = "Tauko";
 "Pausad" = "Tauolla";
+"Pausat" = "Tauotettu";
 "Pauser i avsnittet hoppas över" = "Jakson tauot ohitetaan";
 "Pauser spelas snabbare" = "Tauot toistetaan nopeammin";
 "Per kategori" = "Kategorioittain";
@@ -513,6 +525,7 @@
 "Senaste avsnittet i poddarna du följer" = "Uusin jakso seuraamistasi podcasteista";
 "Senaste först" = "Uusin ensin";
 "Senaste sökningar" = "Viimeisimmät haut";
+"Senaste veckan" = "Viime viikko";
 "Servern svarade med fel (%lld)." = "Palvelin vastasi virheellä (%lld).";
 "Servern svarade med fel (%@)." = "Palvelin vastasi virheellä (%@).";
 "Skapa konto" = "Luo tili";
@@ -637,6 +650,7 @@
 "Topplista" = "Top-lista";
 "Topplistor" = "Top-listat";
 "Total längd" = "Kokonaiskesto";
+"Totalt lyssnat" = "Kuunneltu yhteensä";
 "Trasiga flöden" = "Rikkinäiset syötteet";
 "Trasiga flöden (%lld)" = "Rikkinäiset syötteet (%lld)";
 "Trasiga flöden (%@)" = "Rikkinäiset syötteet (%@)";
@@ -707,14 +721,18 @@
 "Välj när ljudet ska stängas av" = "Valitse, milloin ääni sammuu";
 "Välj var ljudet ska spelas" = "Valitse, missä ääni toistetaan";
 "avsnitt klara" = "jaksoa kuunneltu";
+"dagar i rad" = "päivää putkeen";
 "dolda" = "piilotettua";
 "kategorier" = "kategoriaa";
 "kvar" = "jäljellä";
 "ljudböcker" = "äänikirjaa";
 "lyssnat" = "kuunneltu";
+"längsta serien" = "pisin putki";
 "m.fl." = "ym.";
+"min sparade med tystnadshopp" = "min säästetty hiljaisuuden ohituksella";
 "nya senaste veckan" = "uutta viime viikolla";
 "poddar" = "podcastia";
+"poddar du följer" = "seuraamaasi podcastia";
 "utvalda" = "suositeltua";
 "© %lld Athena" = "© %lld Athena";
 "© %@ Athena" = "© %@ Athena";

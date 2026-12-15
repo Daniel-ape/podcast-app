@@ -206,6 +206,7 @@ struct NowPlayingView: View {
                         Button { player.toggle() } label: {
                             Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                                 .contentTransition(.symbolEffect(.replace))
+                                .symbolEffect(.bounce, value: player.isPlaying)
                                 .font(.system(size: 52, weight: .bold))
                                 .frame(width: 80, height: 80)
                                 .contentShape(Rectangle())

@@ -15,6 +15,8 @@ struct LibraryStore: Codable {
     var listenedSeconds: Double? = nil
     var finishedCount: Int? = nil
     var introSkip: [String: Int]? = nil
+    var listenByDay: [String: Double]? = nil
+    var listenByFeed: [String: Double]? = nil
 }
 
 @MainActor
@@ -37,6 +39,9 @@ final class Library: ObservableObject {
     @Published private(set) var introSkip: [String: Int] = [:]
     /// Lyssnad tid i sekunder (publiceras inte varje sekund för att spara batteri)
     private(set) var listenedSeconds: Double = 0
+    /// Lyssnad tid per dag ("2026-12-15") och per podd (flödesadress), för sidan Din lyssning
+    private(set) var listenByDay: [String: Double] = [:]
+    private(set) var listenByFeed: [String: Double] = [:]
 
     private var saveTask: Task<Void, Never>?
 
@@ -68,6 +73,8 @@ final class Library: ObservableObject {
             listenedSeconds = s.listenedSeconds ?? 0
             finishedCount = s.finishedCount ?? 0
             introSkip = s.introSkip ?? [:]
+            listenByDay = s.listenByDay ?? [:]
+            listenByFeed = s.listenByFeed ?? [:]
         }
     }
 
@@ -85,7 +92,9 @@ final class Library: ObservableObject {
             history: history,
             listenedSeconds: listenedSeconds,
             finishedCount: finishedCount,
-            introSkip: introSkip
+            introSkip: introSkip,
+            listenByDay: listenByDay,
+            listenByFeed: listenByFeed
         )
         let url = Library.storeURL
         saveTask = Task.detached(priority: .utility) {
@@ -288,8 +297,41 @@ final class Library: ObservableObject {
         save()
     }
 
-    func addListened(_ seconds: Double) {
+    func addListened(_ seconds: Double, feed: String? = nil) {
         listenedSeconds += seconds
+        listenByDay[Library.dayKey(Date()), default: 0] += seconds
+        if let feed { listenByFeed[feed, default: 0] += seconds }
+    }
+
+    nonisolated static func dayKey(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// Hur många dagar i rad man har lyssnat minst en minut (till och med i dag eller i går)
+    var listenStreak: Int {
+        var day = Date()
+        if (listenByDay[Library.dayKey(day)] ?? 0) < 60 { day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day }
+        var n = 0
+        while (listenByDay[Library.dayKey(day)] ?? 0) >= 60 {
+            n += 1
+            day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day
+        }
+        return n
+    }
+
+    /// Längsta serien någonsin
+    var bestStreak: Int {
+        let days = listenByDay.filter { $0.value >= 60 }.keys.sorted()
+        var best = 0, cur = 0
+        var prev: Date?
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        for k in days {
+            guard let d = f.date(from: k) else { continue }
+            if let p = prev, Calendar.current.dateComponents([.day], from: p, to: d).day == 1 { cur += 1 } else { cur = 1 }
+            best = max(best, cur); prev = d
+        }
+        return best
     }
 
     func markFinished(_ e: Episode) {

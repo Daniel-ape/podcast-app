@@ -349,6 +349,7 @@ struct AccessoryMiniPlayer: View {
                 } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: player.isPlaying)
                         .font(.title3)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -436,6 +437,7 @@ struct MiniPlayer: View {
                 } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: player.isPlaying)
                         .font(.title3)
                         .frame(width: 40, height: 40)
                         .contentShape(Rectangle())

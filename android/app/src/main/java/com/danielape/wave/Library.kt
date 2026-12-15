@@ -119,6 +119,8 @@ class Library(private val context: Context, private val prefs: Prefs) {
             o.optJSONObject("introSkip")?.let { p -> p.keys().forEach { k -> introSkip[k] = p.optInt(k, 0) } }
             finishedCount = o.optInt("finishedCount", 0)
             listenedSeconds = o.optDouble("listenedSeconds", 0.0)
+            o.optJSONObject("listenByDay")?.let { p -> p.keys().forEach { k -> listenByDay[k] = p.optDouble(k, 0.0) } }
+            o.optJSONObject("listenByFeed")?.let { p -> p.keys().forEach { k -> listenByFeed[k] = p.optDouble(k, 0.0) } }
         } catch (_: Exception) {
         }
         // Rensa nedladdningar vars fil har försvunnit
@@ -151,6 +153,8 @@ class Library(private val context: Context, private val prefs: Prefs) {
         o.put("introSkip", JSONObject().also { p -> introSkip.forEach { (k, v) -> p.put(k, v) } })
         o.put("finishedCount", finishedCount)
         o.put("listenedSeconds", listenedSeconds)
+        o.put("listenByDay", JSONObject().also { p -> listenByDay.forEach { (k, v) -> p.put(k, v) } })
+        o.put("listenByFeed", JSONObject().also { p -> listenByFeed.forEach { (k, v) -> p.put(k, v) } })
         return o.toString()
     }
 
@@ -280,7 +284,42 @@ class Library(private val context: Context, private val prefs: Prefs) {
         save()
     }
 
-    fun addListened(seconds: Double) { listenedSeconds += seconds }
+    /** Lyssnad tid per dag ("2026-12-15") och per podd, för sidan Din lyssning */
+    val listenByDay = HashMap<String, Double>()
+    val listenByFeed = HashMap<String, Double>()
+
+    fun addListened(seconds: Double, feed: String? = null) {
+        listenedSeconds += seconds
+        val k = dayKey(java.util.Calendar.getInstance())
+        listenByDay[k] = (listenByDay[k] ?: 0.0) + seconds
+        if (feed != null) listenByFeed[feed] = (listenByFeed[feed] ?: 0.0) + seconds
+    }
+
+    fun dayKey(c: java.util.Calendar) = String.format(java.util.Locale.ROOT, "%04d-%02d-%02d",
+        c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+
+    /** Dagar i rad med minst en minuts lyssning (till och med i dag eller i går) */
+    val listenStreak: Int
+        get() {
+            val c = java.util.Calendar.getInstance()
+            if ((listenByDay[dayKey(c)] ?: 0.0) < 60) c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+            var n = 0
+            while ((listenByDay[dayKey(c)] ?: 0.0) >= 60) { n++; c.add(java.util.Calendar.DAY_OF_YEAR, -1) }
+            return n
+        }
+
+    /** Längsta serien någonsin */
+    val bestStreak: Int
+        get() {
+            val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT)
+            var best = 0; var cur = 0; var prev: Long? = null
+            for (k in listenByDay.filter { it.value >= 60 }.keys.sorted()) {
+                val t = runCatching { f.parse(k)?.time }.getOrNull() ?: continue
+                cur = if (prev != null && Math.round((t - prev!!) / 86_400_000.0) == 1L) cur + 1 else 1
+                best = maxOf(best, cur); prev = t
+            }
+            return best
+        }
 
     fun markFinished(e: Episode) {
         if (!isPlayed(e)) finishedCount += 1

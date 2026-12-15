@@ -107,8 +107,9 @@ private fun GroupLink(label: String, icon: androidx.compose.ui.graphics.vector.I
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(color), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        // Bara vita ikoner, ingen platta
+        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(14.dp))
         Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -336,7 +337,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             if (open == null) item {
                 Group {
                     // En knapp: inloggad → adminpanelen direkt, annars inloggningen (utloggning finns i adminpanelen)
-                    SettingRow("Admin", icon = Icons.Rounded.VerifiedUser, onClick = { Nav.push(if (catalog.isAdmin) Route.Admin else Route.Login) })
+                    GroupLink("Admin", Icons.Rounded.VerifiedUser, Color.White) { Nav.push(if (catalog.isAdmin) Route.Admin else Route.Login) }
                 }
             }
             if (open == "Data") item {

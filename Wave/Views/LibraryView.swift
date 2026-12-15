@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum LibraryRoute: Hashable {
-    case downloads, queue, saved, history
+    case downloads, queue, saved, history, stats
 }
 
 enum LibrarySegment: Hashable {
@@ -53,7 +53,8 @@ struct LibraryView: View {
                         LibraryMenuRow(icon: "list.bullet", title: "Kö", count: library.queue.count, route: .queue)
                         LibraryMenuRow(icon: "heart", title: "Sparade", count: library.saved.count, route: .saved)
                         LibraryMenuRow(icon: "arrow.down.circle", title: "Nedladdat", count: library.downloads.count, route: .downloads)
-                        LibraryMenuRow(icon: "clock", title: "Historik", count: nil, route: .history, last: true)
+                        LibraryMenuRow(icon: "clock", title: "Historik", count: nil, route: .history)
+                        LibraryMenuRow(icon: "chart.bar.fill", title: "Din lyssning", count: nil, route: .stats, last: true)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -218,6 +219,7 @@ struct LibraryPage: View {
         case .saved: "Sparade"
         case .downloads: "Nedladdat"
         case .history: "Historik"
+        case .stats: "Din lyssning"
         }
     }
 
@@ -237,6 +239,8 @@ struct LibraryPage: View {
                 .padding(.top, 4)
 
                 switch route {
+                case .stats:
+                    ListeningStats()
                 case .queue:
                     QueueList()
                 case .saved:
@@ -604,5 +608,137 @@ private struct DownloadRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+}
+
+/// Din lyssning: total tid, dagar i rad, veckans lyssning och dina mest lyssnade poddar
+private struct ListeningStats: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var catalog: CatalogService
+
+    private func hm(_ seconds: Double) -> String {
+        let m = Int(seconds) / 60
+        if m < 60 { return I18n.t("# min").replacingOccurrences(of: "#", with: "\(m)") }
+        return I18n.t("# h # min").replacingOccurrences(of: "# h", with: "\(m / 60) h").replacingOccurrences(of: "# min", with: "\(m % 60) min")
+    }
+
+    /// De senaste sju dagarna, äldst först
+    private var week: [(label: String, seconds: Double, today: Bool)] {
+        let cal = Calendar.current
+        let f = DateFormatter()
+        f.locale = Locale(identifier: I18n.lang)
+        f.dateFormat = "EEEEE"
+        return (0..<7).reversed().map { back in
+            let d = cal.date(byAdding: .day, value: -back, to: Date()) ?? Date()
+            return (f.string(from: d).uppercased(), library.listenByDay[Library.dayKey(d)] ?? 0, back == 0)
+        }
+    }
+
+    private var top: [(podcast: Podcast, seconds: Double)] {
+        let all = library.subscriptions + catalog.podcasts + catalog.audiobooks
+        return library.listenByFeed.sorted { $0.value > $1.value }.prefix(5).compactMap { feed, sec in
+            guard sec >= 60, let p = all.first(where: { $0.feedURL == feed }) else { return nil }
+            return (p, sec)
+        }
+    }
+
+    var body: some View {
+        let w = week
+        let maxDay = max(w.map(\.seconds).max() ?? 0, 60)
+        VStack(alignment: .leading, spacing: 16) {
+            // Total tid
+            VStack(alignment: .leading, spacing: 4) {
+                Tx("Totalt lyssnat").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+                Text(hm(library.listenedSeconds))
+                    .font(.system(size: 40, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.accent)
+                    .contentTransition(.numericText())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(
+                LinearGradient(colors: [Theme.accent.opacity(0.22), Theme.card], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+
+            // Siffror
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                StatTile(icon: "flame.fill", color: .orange, value: "\(library.listenStreak)", label: "dagar i rad")
+                StatTile(icon: "trophy.fill", color: .yellow, value: "\(library.bestStreak)", label: "längsta serien")
+                StatTile(icon: "checkmark.circle.fill", color: .green, value: "\(library.finishedCount)", label: "avsnitt klara")
+                StatTile(icon: "forward.fill", color: .teal, value: "\(Int(player.silenceSaved / 60))", label: "min sparade med tystnadshopp")
+            }
+
+            // Veckan
+            VStack(alignment: .leading, spacing: 12) {
+                Tx("Senaste veckan").font(.headline)
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(Array(w.enumerated()), id: \.offset) { _, day in
+                        VStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(day.today ? Theme.accent : Theme.accent.opacity(0.45))
+                                .frame(height: max(4, 110 * day.seconds / maxDay))
+                            Text(day.label).font(.caption2.weight(.semibold))
+                                .foregroundStyle(day.today ? .white : Theme.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 132, alignment: .bottom)
+                Text(I18n.t("# den här veckan").replacingOccurrences(of: "#", with: hm(w.reduce(0) { $0 + $1.seconds })))
+                    .font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            .padding(16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+            // Mest lyssnat
+            VStack(alignment: .leading, spacing: 10) {
+                Tx("Mest lyssnat").font(.headline)
+                if top.isEmpty {
+                    Tx("Lyssna en stund så dyker dina favoriter upp här.").font(.subheadline).foregroundStyle(Theme.secondary)
+                } else {
+                    ForEach(Array(top.enumerated()), id: \.offset) { i, item in
+                        NavigationLink(value: item.podcast) {
+                            HStack(spacing: 12) {
+                                Text("\(i + 1)").font(.headline.monospacedDigit()).foregroundStyle(i == 0 ? Theme.accent : Theme.secondary)
+                                    .frame(width: 20)
+                                Artwork(url: item.podcast.artworkURL, size: 48, radius: 9)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.podcast.title).font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(.white)
+                                    Text(hm(item.seconds)).font(.caption).foregroundStyle(Theme.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressableStyle())
+                    }
+                }
+            }
+            .padding(16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 30)
+    }
+}
+
+private struct StatTile: View {
+    let icon: String
+    let color: Color
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(color)
+            Text(value).font(.system(size: 26, weight: .heavy, design: .rounded))
+            Tx(label).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .padding(14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

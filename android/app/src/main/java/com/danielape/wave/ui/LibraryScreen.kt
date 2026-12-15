@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 
@@ -30,6 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Storage
@@ -84,7 +88,8 @@ fun LibraryScreen() {
                 MenuRow(Icons.Rounded.FormatListBulleted, "Kö", lib.queue.size) { Nav.push(Route.LibPage(1)) }
                 MenuRow(Icons.Rounded.FavoriteBorder, "Sparade", lib.saved.size) { Nav.push(Route.LibPage(2)) }
                 MenuRow(Icons.Rounded.DownloadForOffline, "Nedladdat", lib.downloads.size) { Nav.push(Route.Downloads) }
-                MenuRow(Icons.Rounded.History, "Historik", null, last = true) { Nav.push(Route.LibPage(3)) }
+                MenuRow(Icons.Rounded.History, "Historik", null) { Nav.push(Route.LibPage(3)) }
+                MenuRow(Icons.Rounded.BarChart, "Din lyssning", null, last = true) { Nav.push(Route.LibPage(4)) }
             }
         }
         item {
@@ -200,7 +205,7 @@ private fun LibraryTile(p: Podcast, modifier: Modifier) {
     }
 }
 
-/** Undersida i Biblioteket: 1 = kö, 2 = sparade, 3 = historik */
+/** Undersida i Biblioteket: 1 = kö, 2 = sparade, 3 = historik, 4 = din lyssning */
 @Composable
 fun LibraryPage(kind: Int) {
     val lib = WaveApp.library
@@ -214,10 +219,11 @@ fun LibraryPage(kind: Int) {
             }
         }
         item {
-            Text(when (kind) { 1 -> "Kö"; 2 -> "Sparade"; else -> "Historik" }, fontSize = 28.sp, fontWeight = FontWeight.Black,
+            Text(when (kind) { 1 -> "Kö"; 2 -> "Sparade"; 4 -> "Din lyssning"; else -> "Historik" }, fontSize = 28.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.padding(horizontal = 16.dp))
         }
         when (kind) {
+            4 -> item { ListeningStats() }
             1 -> queue()
             2 -> {
                 val saved = lib.saved.toList()
@@ -446,5 +452,88 @@ private fun DownloadRow(e: com.danielape.wave.Episode, size: String) {
         Box(Modifier.size(42.dp).clip(CircleShape).clickable { lib.deleteDownload(e) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Delete, tr("Ta bort nedladdning"), tint = W.secondary, modifier = Modifier.size(20.dp))
         }
+    }
+}
+
+private fun hm(seconds: Double): String {
+    val m = (seconds / 60).toInt()
+    return if (m < 60) tr("# min").replace("#", "$m") else tr("# h # min").replace("# h", "${m / 60} h").replace("# min", "${m % 60} min")
+}
+
+/** Din lyssning: total tid, dagar i rad, veckans lyssning och mest lyssnade poddar */
+@Composable
+private fun ListeningStats() {
+    val lib = WaveApp.library
+    val catalog = WaveApp.catalog
+    val week = androidx.compose.runtime.remember {
+        val f = java.text.SimpleDateFormat("EEEEE", java.util.Locale(I18n.lang))
+        (6 downTo 0).map { back ->
+            val c = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -back) }
+            Triple(f.format(c.time).uppercase(), lib.listenByDay[lib.dayKey(c)] ?: 0.0, back == 0)
+        }
+    }
+    val maxDay = maxOf(week.maxOf { it.second }, 60.0)
+    val top = androidx.compose.runtime.remember {
+        val all = lib.subscriptions + catalog.podcasts + catalog.audiobooks
+        lib.listenByFeed.entries.sortedByDescending { it.value }.take(5)
+            .mapNotNull { (feed, sec) -> if (sec < 60) null else all.firstOrNull { it.feedUrl == feed }?.let { it to sec } }
+    }
+    Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(Brush.linearGradient(listOf(W.accent.copy(alpha = 0.22f), W.card))).padding(18.dp),
+        ) {
+            Text("Totalt lyssnat", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = W.secondary)
+            androidx.compose.material3.Text(hm(lib.listenedSeconds), fontSize = 38.sp, fontWeight = FontWeight.Black, color = W.accent)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(Icons.Rounded.LocalFireDepartment, Color(0xFFFF9500), "${lib.listenStreak}", "dagar i rad", Modifier.weight(1f))
+            StatTile(Icons.Rounded.EmojiEvents, Color(0xFFFFCC00), "${lib.bestStreak}", "längsta serien", Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(Icons.Rounded.CheckCircle, Color(0xFF34C759), "${lib.finishedCount}", "avsnitt klara", Modifier.weight(1f))
+            StatTile(Icons.Rounded.Podcasts, Color(0xFF30B0C7), "${lib.subscriptions.size}", "poddar du följer", Modifier.weight(1f))
+        }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(W.card).padding(16.dp)) {
+            Text("Senaste veckan", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().height(132.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                week.forEach { (label, sec, today) ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().height(maxOf(4.0, 100 * sec / maxDay).dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (today) W.accent else W.accent.copy(alpha = 0.45f)))
+                        androidx.compose.material3.Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (today) Color.White else W.secondary, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+            androidx.compose.material3.Text(tr("# den här veckan").replace("#", hm(week.sumOf { it.second })), fontSize = 13.sp,
+                color = W.secondary, modifier = Modifier.padding(top = 8.dp))
+        }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(W.card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Mest lyssnat", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            if (top.isEmpty()) Text("Lyssna en stund så dyker dina favoriter upp här.", fontSize = 14.sp, color = W.secondary)
+            top.forEachIndexed { i, (p, sec) ->
+                Row(Modifier.fillMaxWidth().pressable { Nav.push(Route.Pod(p)) }, verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Text("${i + 1}", fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        color = if (i == 0) W.accent else W.secondary, modifier = Modifier.width(24.dp))
+                    Artwork(p.artworkUrl, 48.dp, 9.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(p.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        androidx.compose.material3.Text(hm(sec), fontSize = 12.sp, color = W.secondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, value: String, label: String, modifier: Modifier) {
+    Column(modifier.height(118.dp).clip(RoundedCornerShape(18.dp)).background(W.card).padding(14.dp)) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
+        androidx.compose.material3.Text(value, fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        Text(label, fontSize = 12.sp, color = W.secondary, maxLines = 2)
     }
 }

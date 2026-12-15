@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.rounded.Add
@@ -180,11 +181,25 @@ fun PodcastScreen(initial: Podcast) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Följ
                         val following = lib.isSubscribed(p.feedUrl)
+                        // Knappen "poppar" när man börjar följa
+                        val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+                        val was = androidx.compose.runtime.remember { booleanArrayOf(following) }
+                        androidx.compose.runtime.LaunchedEffect(following) {
+                            if (was[0] == following) return@LaunchedEffect
+                            was[0] = following
+                            pop.snapTo(if (following) 0.75f else 0.9f)
+                            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 500f))
+                        }
                         Box(
-                            Modifier.size(50.dp).clip(CircleShape).background(if (following) Color.White else Color.White.copy(alpha = 0.14f))
+                            Modifier.size(50.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                                .clip(CircleShape).background(if (following) Color.White else Color.White.copy(alpha = 0.14f))
                                 .pressable(haptic = true) { lib.toggleSubscription(p) },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(if (following) Icons.Rounded.Check else Icons.Rounded.Add, if (following) "Följer" else "Följ", tint = if (following) W.bg else Color.White) }
+                        ) {
+                            androidx.compose.animation.Crossfade(following, label = "follow") { on ->
+                                Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Add, if (on) "Följer" else "Följ", tint = if (on) W.bg else Color.White)
+                            }
+                        }
                         // Spela
                         Row(
                             Modifier.weight(1f).height(50.dp).clip(CircleShape).background(W.accent.copy(alpha = if (episodes.isEmpty()) 0.5f else 1f))

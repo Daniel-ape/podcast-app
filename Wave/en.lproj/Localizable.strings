@@ -12,6 +12,8 @@
 "%@ avsnitt" = "%@ episodes";
 "%lld avsnitt hittades" = "%lld episodes found";
 "%@ avsnitt hittades" = "%@ episodes found";
+"%lld den här veckan" = "%lld this week";
+"%@ den här veckan" = "%@ this week";
 "%lld doldes." = "%lld hidden.";
 "%@ doldes." = "%@ hidden.";
 "%lld fanns redan i Athena." = "%lld were already in Athena.";
@@ -102,6 +104,7 @@
 "Appen är inte kopplad till databasen än." = "The app isn't connected to the database yet.";
 "Appen är inte kopplad till databasen ännu." = "The app isn't connected to the database yet.";
 "Appens språk" = "App language";
+"Appikon" = "App icon";
 "Apple-enheter och hörlurar" = "Apple devices and headphones";
 "Athena har en katalog med poddar och ljudböcker som väljs ut av oss. Avsnitten spelas direkt från poddarnas och ljudböckernas egna flöden (RSS), så de kommer alltid från upphovsmännen själva. Nya avsnitt hämtas när du öppnar appen eller drar nedåt för att uppdatera." = "Athena has a catalog of podcasts and audiobooks chosen by us. Episodes play straight from the podcasts' and audiobooks' own feeds (RSS), so they always come from the creators themselves. New episodes are fetched when you open the app or pull down to refresh.";
 "Athena samlar inte in några personuppgifter. Allt du gör i appen stannar på din telefon." = "Athena doesn't collect any personal data. Everything you do in the app stays on your phone.";
@@ -228,6 +231,7 @@
 "God kväll" = "Good evening";
 "God morgon" = "Good morning";
 "God natt" = "Good night";
+"Guld" = "Gold";
 "Gör hela appen på svenska, finska eller engelska" = "The whole app in Swedish, Finnish or English";
 "Gör utvald" = "Make featured";
 "Gör utvalda" = "Make featured";
@@ -330,6 +334,7 @@
 "Kategori %@" = "Category %@";
 "Kategorier" = "Categories";
 "Klar" = "Done";
+"Klassisk" = "Classic";
 "Klistra in en bildlänk, eller hämta omslaget som podden själv har just nu." = "Paste an image link, or get the cover art the podcast has right now.";
 "Klistra in en länk först." = "Paste a link first.";
 "Kollar flöden: %lld av %lld…" = "Checking feeds: %lld of %lld…";
@@ -344,6 +349,7 @@
 "Kopierad" = "Copied";
 "Kort sagt" = "In short";
 "Kultur" = "Culture";
+"Kunde inte byta ikon" = "Couldn't change the icon";
 "Kunde inte exportera: %lld" = "Couldn't export: %lld";
 "Kunde inte exportera: %@" = "Couldn't export: %@";
 "Kunde inte flytta" = "Couldn't move";
@@ -375,6 +381,7 @@
 "Ladda ner" = "Download";
 "Ladda ner avsnitt för att lyssna utan internet." = "Download episodes to listen without internet.";
 "Ladda ner nya avsnitt automatiskt" = "Download new episodes automatically";
+"Laddar ner" = "Downloading";
 "Laddar ner…" = "Downloading…";
 "Laddar …" = "Loading …";
 "Laddas ner" = "Downloading";
@@ -395,6 +402,7 @@
 "Ljudböcker visas under fliken Ljudböcker i stället för bland poddarna." = "Audiobooks are shown under the Audiobooks tab instead of among the podcasts.";
 "Ljudböckerna visas i kapitelordning från början. Många ljudböcker kommer från LibriVox, där frivilliga läser in böcker som är fria att lyssna på (public domain)." = "Audiobooks are shown in chapter order from the start. Many audiobooks come from LibriVox, where volunteers record books that are free to listen to (public domain).";
 "Ljudet stängs av när tiden är slut" = "Audio stops when the time is up";
+"Ljus" = "Light";
 "Logga in" = "Sign in";
 "Logga in med ditt admin-konto för att lägga till och ta bort poddar i Athena." = "Sign in with your admin account to add and remove podcasts in Athena.";
 "Logga in med ditt admin-konto för att lägga till och ta bort poddar." = "Sign in with your admin account to add and remove podcasts.";
@@ -402,6 +410,7 @@
 "Logga in som admin för att hantera poddarna." = "Sign in as admin to manage the podcasts.";
 "Logga ut" = "Sign out";
 "Logga ut som admin" = "Sign out as admin";
+"Lyssna en stund så dyker dina favoriter upp här." = "Listen for a while and your favorites will show up here.";
 "Lyssna på" = "Listen on";
 "Lyssnat" = "Listened";
 "Lägg sist i kön" = "Add to end of queue";
@@ -428,6 +437,8 @@
 "Meddelande (på)" = "Message (on)";
 "Meddelande till alla" = "Message to everyone";
 "Mer" = "More";
+"Mest lyssnat" = "Most listened";
+"Midnatt" = "Midnight";
 "Mina poddar i Athena" = "My podcasts in Athena";
 "Musik" = "Music";
 "NYTT AVSNITT" = "NEW EPISODE";
@@ -470,6 +481,7 @@
 "Papperskorgen är tom." = "The trash is empty.";
 "Pausa" = "Pause";
 "Pausad" = "Paused";
+"Pausat" = "Paused";
 "Pauser i avsnittet hoppas över" = "Pauses in the episode are skipped";
 "Pauser spelas snabbare" = "Pauses play faster";
 "Per kategori" = "By category";
@@ -513,6 +525,7 @@
 "Senaste avsnittet i poddarna du följer" = "Latest episode of the podcasts you follow";
 "Senaste först" = "Latest first";
 "Senaste sökningar" = "Recent searches";
+"Senaste veckan" = "Last week";
 "Servern svarade med fel (%lld)." = "The server responded with an error (%lld).";
 "Servern svarade med fel (%@)." = "The server responded with an error (%@).";
 "Skapa konto" = "Create account";
@@ -637,6 +650,7 @@
 "Topplista" = "Top chart";
 "Topplistor" = "Top charts";
 "Total längd" = "Total length";
+"Totalt lyssnat" = "Total listening";
 "Trasiga flöden" = "Broken feeds";
 "Trasiga flöden (%lld)" = "Broken feeds (%lld)";
 "Trasiga flöden (%@)" = "Broken feeds (%@)";
@@ -707,14 +721,18 @@
 "Välj när ljudet ska stängas av" = "Choose when the audio should stop";
 "Välj var ljudet ska spelas" = "Choose where the sound plays";
 "avsnitt klara" = "episodes finished";
+"dagar i rad" = "days in a row";
 "dolda" = "hidden";
 "kategorier" = "categories";
 "kvar" = "left";
 "ljudböcker" = "audiobooks";
 "lyssnat" = "listened";
+"längsta serien" = "longest streak";
 "m.fl." = "and more";
+"min sparade med tystnadshopp" = "min saved by skipping silence";
 "nya senaste veckan" = "new last week";
 "poddar" = "podcasts";
+"poddar du följer" = "podcasts you follow";
 "utvalda" = "featured";
 "© %lld Athena" = "© %lld Athena";
 "© %@ Athena" = "© %@ Athena";

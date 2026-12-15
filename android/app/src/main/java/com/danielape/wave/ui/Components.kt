@@ -1,5 +1,10 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.AutoStories
@@ -304,6 +309,15 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp, white: Boolean = false) {
     val total = if (isCurrent && player.duration > 0) player.duration else e.duration ?: 0.0
     val pos = if (isCurrent) player.position else lib.position(e)
     val fraction = if (total > 0 && pos > 15) (pos / total).toFloat().coerceIn(0f, 1f) else 0f
+    val bounce = remember { androidx.compose.animation.core.Animatable(1f) }
+    val wasPlaying = remember { booleanArrayOf(playing) }
+    LaunchedEffect(playing) {
+        // Bara när man trycker, inte när raden visas första gången
+        if (wasPlaying[0] == playing) return@LaunchedEffect
+        wasPlaying[0] = playing
+        bounce.snapTo(0.7f)
+        bounce.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 600f))
+    }
     Box(
         Modifier.size(size).clip(CircleShape)
             .then(
@@ -327,8 +341,59 @@ fun RoundPlayButton(e: Episode, size: Dp = 40.dp, white: Boolean = false) {
             when { played && !isCurrent -> Icons.Rounded.Check; playing -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow },
             if (playing) "Pausa" else "Spela",
             tint = when { white -> W.bg; played -> W.secondary; playing -> W.onAccent; else -> Color.White },
-            modifier = Modifier.size(size * 0.5f),
+            // Liten studs när man trycker spela/pausa
+            modifier = Modifier.size(size * 0.5f).graphicsLayer { val k = bounce.value; scaleX = k; scaleY = k },
         )
+    }
+}
+
+/** Tre små staplar som studsar vid avsnittet som spelas (står still när det är pausat) */
+@Composable
+fun PlayingBars(animating: Boolean, color: Color = W.accent) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "bars")
+    val phases = listOf(0, 1, 2).map { i ->
+        t.animateFloat(0.3f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(380 + i * 130, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+            androidx.compose.animation.core.StartOffset(i * 120)), label = "b$i")
+    }
+    val still = listOf(0.45f, 0.8f, 0.6f)
+    Row(Modifier.size(13.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        for (i in 0..2) {
+            val h = if (animating) phases[i].value else still[i]
+            Box(Modifier.width(3.dp).fillMaxHeight(h).clip(RoundedCornerShape(2.dp)).background(color))
+        }
+    }
+}
+
+/** Nedladdning vid ett avsnitt: en ring som fylls medan det laddas ner, sedan en bock som poppar fram */
+@Composable
+fun DownloadIndicator(e: Episode) {
+    val lib = WaveApp.library
+    val progress = lib.downloadProgress[e.id]
+    val done = lib.isDownloaded(e)
+    androidx.compose.animation.AnimatedContent(
+        when { progress != null -> 1; done -> 2; else -> 0 },
+        transitionSpec = {
+            (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.5f, 500f), initialScale = 0.4f) +
+                androidx.compose.animation.fadeIn()) togetherWith androidx.compose.animation.fadeOut()
+        },
+        label = "dl",
+    ) { state ->
+        when (state) {
+            1 -> {
+                val f by androidx.compose.animation.core.animateFloatAsState(maxOf(0.04f, lib.downloadProgress[e.id] ?: 1f), label = "f")
+                Box(Modifier.padding(horizontal = 4.dp).size(19.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawArc(Color.White.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(2.5.dp.toPx()))
+                        drawArc(W.accent, -90f, 360f * f, false, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                    Icon(Icons.Rounded.ArrowDownward, "Laddar ner", tint = W.accent, modifier = Modifier.size(10.dp))
+                }
+            }
+            2 -> Icon(Icons.Rounded.CheckCircle, "Nedladdad", tint = W.accent, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
+            else -> Spacer(Modifier.size(0.dp))
+        }
     }
 }
 
@@ -353,6 +418,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, hi
                 Text(highlightedTitle(shortEpisodeTitle(e.title, e.podcastTitle), highlight), fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (played) W.secondary else Color.White, lineHeight = 20.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+                    if (WaveApp.player.current?.id == e.id) { PlayingBars(WaveApp.player.isPlaying); Spacer(Modifier.width(6.dp)) }
                     if (lib.isNew(e)) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(W.accent))
                         Spacer(Modifier.width(5.dp))
@@ -363,6 +429,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, hi
         } else
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (WaveApp.player.current?.id == e.id) { PlayingBars(WaveApp.player.isPlaying); Spacer(Modifier.width(6.dp)) }
                 Text(meta, fontSize = 12.sp, color = W.secondary, maxLines = 1)
                 if (lib.isNew(e)) {
                     Spacer(Modifier.width(5.dp))
@@ -380,9 +447,7 @@ fun EpisodeRow(e: Episode, showArtwork: Boolean = true, chapter: Int? = null, hi
                     modifier = Modifier.padding(top = 1.dp))
             }
         }
-        if (lib.isDownloaded(e)) {
-            Icon(Icons.Rounded.DownloadDone, "Nedladdad", tint = W.accent, modifier = Modifier.size(16.dp))
-        }
+        DownloadIndicator(e)
         EpisodeMenu(e)
         RoundPlayButton(e)
     }
@@ -416,8 +481,11 @@ private fun ChapterRow(e: Episode, n: Int, highlight: List<String>, onOpen: () -
         Modifier.fillMaxWidth().appear().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (isCurrent) W.accent else W.secondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(28.dp))
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.CenterEnd) {
+            if (isCurrent) PlayingBars(WaveApp.player.isPlaying)
+            else Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = W.secondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(highlightedTitle(shortEpisodeTitle(e.title, e.podcastTitle), highlight), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1,
@@ -425,9 +493,7 @@ private fun ChapterRow(e: Episode, n: Int, highlight: List<String>, onOpen: () -
             val left = remainingLabel(e)
             if (left.isNotEmpty()) Text(left, fontSize = 12.sp, color = W.secondary, maxLines = 1)
         }
-        if (lib.isDownloaded(e)) {
-            Icon(Icons.Rounded.DownloadDone, "Nedladdad", tint = W.accent, modifier = Modifier.size(16.dp))
-        }
+        DownloadIndicator(e)
         EpisodeMenu(e)
         RoundPlayButton(e, size = 36.dp)
     }
