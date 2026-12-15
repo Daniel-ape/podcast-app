@@ -12,11 +12,18 @@ xcodebuild -project Wave.xcodeproj -target Wave -configuration Debug -sdk iphone
 APP=build/Debug-iphonesimulator/Athena.app
 test -f "$APP/Athena" || { echo "Bygget misslyckades"; exit 1; }
 
-# Välj en iPhone-simulator (helst en Pro-modell)
-UDID=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
-devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
-pick = next((d for d in reversed(devs) if "Pro" in d["name"] and "Max" not in d["name"]), devs[-1] if devs else None)
+# [ipad] i commit-meddelandet (preview): bilderna tas på en iPad och sparas som namn-ipad.png
+IPAD=""
+[ "${GITHUB_REF_NAME:-}" = "preview" ] && git log -1 --format=%B | grep -q '\[ipad\]' && IPAD=1
+# Välj en iPhone-simulator (helst en Pro-modell), eller en iPad
+UDID=$(IPAD="$IPAD" xcrun simctl list devices available -j | python3 -c '
+import json, sys, os
+ipad = os.environ.get("IPAD") == "1"
+devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPad" if ipad else "iPhone")]
+if ipad:
+    pick = next((d for d in reversed(devs) if "Pro" in d["name"] and "13" in d["name"]), next((d for d in reversed(devs) if "Pro" in d["name"]), devs[-1] if devs else None))
+else:
+    pick = next((d for d in reversed(devs) if "Pro" in d["name"] and "Max" not in d["name"]), devs[-1] if devs else None)
 print(pick["udid"] if pick else "")')
 echo "Simulator: $UDID"
 xcrun simctl boot "$UDID" || true
@@ -35,6 +42,7 @@ SHOTLANG=""
 [ "${GITHUB_REF_NAME:-}" = "preview" ] && SHOTLANG=$(git log -1 --format=%B | sed -n 's/.*\[språk: *\([a-z][a-z]\)\].*/\1/p' | tail -1)
 SUFFIX=""; LANGARGS=""
 if [ -n "$SHOTLANG" ]; then SUFFIX="-$SHOTLANG"; LANGARGS="-lang $SHOTLANG"; fi
+if [ -n "$IPAD" ]; then SUFFIX="$SUFFIX-ipad"; fi
 
 shot() {
   if [ -n "$ONLY" ] && ! printf ' %s ' "$ONLY" | grep -q " $1 "; then return; fi

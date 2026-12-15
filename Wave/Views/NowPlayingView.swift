@@ -80,6 +80,9 @@ struct NowPlayingView: View {
         GeometryReader { geo in
             let artSize = min(geo.size.width - 40, geo.size.height * (geo.size.height < 700 ? 0.34 : 0.42), 400)
 
+            // iPad liggande: omslaget till vänster och allt annat till höger
+            let wide = geo.size.width > geo.size.height && geo.size.width >= 900
+            let wideArt = min(geo.size.height * 0.62, geo.size.width * 0.4, 520)
             VStack(spacing: 0) {
                 // Översta raden: stäng, var det spelas från, Chromecast
                 HStack {
@@ -116,202 +119,410 @@ struct NowPlayingView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
 
-                // Stort omslag
-                Spacer(minLength: 8)
-                Artwork(url: e.artworkURL, size: artSize, radius: 12)
-                    .shadow(color: .black.opacity(0.45), radius: 28, x: 0, y: 16)
-                    .scaleEffect(player.isPlaying ? 1 : 0.9)
-                    .animation(.spring(response: 0.45, dampingFraction: 0.72), value: player.isPlaying)
-                Spacer(minLength: 8)
+                if wide {
+                    HStack(spacing: 56) {
+                        Artwork(url: e.artworkURL, size: wideArt, radius: 12)
+                            .shadow(color: .black.opacity(0.45), radius: 28, x: 0, y: 16)
+                            .scaleEffect(player.isPlaying ? 1 : 0.9)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.72), value: player.isPlaying)
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 8)
+                        VStack(alignment: .leading, spacing: 0) {
+                            // Titel och podd till vänster, spara och meny till höger
+                            HStack(alignment: .center, spacing: 6) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    MarqueeText(text: e.title, font: .title2.weight(.bold), alignment: .leading)
+                                    Text(e.podcastTitle)
+                                        .font(.title3)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        .lineLimit(1)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture { openProfile(e) }
+                                        .accessibilityAddTraits(.isButton)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Button {
+                                    library.toggleSaved(e)
+                                } label: {
+                                    Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
+                                        .contentTransition(.symbolEffect(.replace))
+                                        .symbolEffect(.bounce, value: library.isSaved(e))
+                                        .font(.title2)
+                                        .foregroundStyle(library.isSaved(e) ? Theme.accent : Color.white.opacity(0.85))
+                                        .frame(width: 44, height: 44)
+                                }
+                                .buttonStyle(PressableStyle())
+                                .sensoryFeedback(.success, trigger: library.isSaved(e))
+                                .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
+                                EpisodeMenu(episode: e, color: .white.opacity(0.85))
+                                    .frame(width: 44, height: 44)
+                            }
 
-                VStack(alignment: .leading, spacing: 0) {
-                    // Titel och podd till vänster, spara och meny till höger
-                    HStack(alignment: .center, spacing: 6) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            MarqueeText(text: e.title, font: .title2.weight(.bold), alignment: .leading)
-                            Text(e.podcastTitle)
-                                .font(.title3)
+                            // Kapitel för ljudböcker
+                            HStack(spacing: 8) {
+                                let ch = chapters(for: e)
+                                if let i = ch.firstIndex(where: { $0.id == e.id }) {
+                                    Button { showChapters = true } label: {
+                                        Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
+                                    }
+                                }
+                            }
+                            .buttonStyle(PressableStyle())
+                            .padding(.top, 8)
+
+                            // Rak tidslinje
+                            VStack(spacing: 2) {
+                                Scrubber(
+                                    value: min(shownTime, total),
+                                    total: total,
+                                    onChanged: { v in
+                                        if !player.isScrubbing { player.isScrubbing = true }
+                                        scrub = v
+                                    },
+                                    onEnded: { v in
+                                        scrub = v
+                                        player.seek(to: v)
+                                        player.isScrubbing = false
+                                    }
+                                )
+                                HStack {
+                                    Text(shownTime.clock)
+                                    Spacer()
+                                    Text("-" + max(0, player.duration - shownTime).clock)
+                                }
+                                .font(.caption.monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.6))
-                                .lineLimit(1)
-                                .contentShape(Rectangle())
-                                .onTapGesture { openProfile(e) }
-                                .accessibilityAddTraits(.isButton)
+                            }
+                            .padding(.top, 14)
+
+                            // Bakåt, spela, framåt – utan ringar
+                            HStack {
+                                Spacer()
+                                Button { player.skip(-Double(skipBack)); backTaps += 1 } label: {
+                                    Image(systemName: "gobackward.\(skipBack)").font(.system(size: 34, weight: .semibold))
+                                        .symbolEffect(.bounce, value: backTaps)
+                                        .frame(width: 70, height: 70)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel("Bakåt \(skipBack) sekunder")
+                                Spacer()
+                                Button { player.toggle() } label: {
+                                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                        .contentTransition(.symbolEffect(.replace))
+                                        .symbolEffect(.bounce, value: player.isPlaying)
+                                        .font(.system(size: 52, weight: .bold))
+                                        .frame(width: 80, height: 80)
+                                        .contentShape(Rectangle())
+                                }
+                                .sensoryFeedback(.impact(weight: .medium), trigger: player.isPlaying)
+                                .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+                                Spacer()
+                                Button { player.skip(Double(skipForward)); fwdTaps += 1 } label: {
+                                    Image(systemName: "goforward.\(skipForward)").font(.system(size: 34, weight: .semibold))
+                                        .symbolEffect(.bounce, value: fwdTaps)
+                                        .frame(width: 70, height: 70)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel("Framåt \(skipForward) sekunder")
+                                Spacer()
+                            }
+                            .buttonStyle(PressableStyle())
+                            .padding(.top, 10)
+
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            library.toggleSaved(e)
-                        } label: {
-                            Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
-                                .contentTransition(.symbolEffect(.replace))
-                                .symbolEffect(.bounce, value: library.isSaved(e))
-                                .font(.title2)
-                                .foregroundStyle(library.isSaved(e) ? Theme.accent : Color.white.opacity(0.85))
-                                .frame(width: 44, height: 44)
+                        .padding(.horizontal, 28)
+
+                        // Nästa avsnitt i kön eller nästa kapitel
+                        if let next = nextUp(e) {
+                            Button {
+                                if library.queue.first?.id == next.episode.id { onOpenQueue() } else { player.play(next.episode) }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Artwork(url: next.episode.artworkURL, size: 30, radius: 6)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Tx(next.label)
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(Theme.accent)
+                                        Text(next.episode.title)
+                                            .font(.footnote.weight(.semibold))
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.white.opacity(0.5))
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .glassButton(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                            .buttonStyle(PressableStyle())
+                            .padding(.horizontal, 24)
+                            .padding(.top, 8)
+                        }
+
+                        // Nedersta raden: bara ikoner
+                        HStack {
+                            Button { showSpeed = true } label: {
+                                Text(rateText(Double(player.rate)))
+                                    .font(.title3.weight(.bold))
+                                    .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : Color.white.opacity(0.85))
+                                    .frame(width: 56, height: 44)
+                            }
+                            .accessibilityLabel("Hastighet")
+                            Spacer()
+                            Button { showSleep = true } label: {
+                                Group {
+                                    if player.sleepAtEpisodeEnd {
+                                        Image(systemName: "moon.zzz.fill").font(.title2)
+                                    } else if let end = player.sleepEnd {
+                                        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                                            Text(max(0, end.timeIntervalSince(ctx.date)).clock)
+                                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                        }
+                                    } else {
+                                        Image(systemName: "moon.zzz").font(.title2)
+                                    }
+                                }
+                                .foregroundStyle(sleepActive ? Theme.accent : Color.white.opacity(0.85))
+                                .frame(width: 56, height: 44)
+                            }
+                            .accessibilityLabel("Sovtimer")
+                            Spacer()
+                            OutputButton()
+                                .frame(width: 56, height: 44)
+                                .accessibilityLabel("Spela på")
+                            Spacer()
+                            Button { onOpenQueue() } label: {
+                                ZStack(alignment: .topTrailing) {
+                                    Image(systemName: "list.bullet").font(.title2.weight(.medium))
+                                    if !library.queue.isEmpty {
+                                        Text("\(library.queue.count)")
+                                            .font(.caption2.weight(.heavy))
+                                            .foregroundStyle(Theme.onAccent)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Theme.accent, in: Capsule())
+                                            .offset(x: 12, y: -8)
+                                    }
+                                }
+                                .foregroundStyle(Color.white.opacity(0.85))
+                                .frame(width: 56, height: 44)
+                            }
+                            .accessibilityLabel("Kö")
                         }
                         .buttonStyle(PressableStyle())
-                        .sensoryFeedback(.success, trigger: library.isSaved(e))
-                        .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
-                        EpisodeMenu(episode: e, color: .white.opacity(0.85))
-                            .frame(width: 44, height: 44)
+                        .padding(.horizontal, 34)
+                        .padding(.top, 6)
+                        .padding(.bottom, 6)
+                            Spacer(minLength: 8)
+                        }
+                        .frame(maxWidth: 560)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 40)
+                } else {
+                    // Stort omslag
+                    Spacer(minLength: 8)
+                    Artwork(url: e.artworkURL, size: artSize, radius: 12)
+                        .shadow(color: .black.opacity(0.45), radius: 28, x: 0, y: 16)
+                        .scaleEffect(player.isPlaying ? 1 : 0.9)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: player.isPlaying)
+                    Spacer(minLength: 8)
 
-                    // Kapitel för ljudböcker
-                    HStack(spacing: 8) {
-                        let ch = chapters(for: e)
-                        if let i = ch.firstIndex(where: { $0.id == e.id }) {
-                            Button { showChapters = true } label: {
-                                Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
-                            }
-                        }
-                    }
-                    .buttonStyle(PressableStyle())
-                    .padding(.top, 8)
-
-                    // Rak tidslinje
-                    VStack(spacing: 2) {
-                        Scrubber(
-                            value: min(shownTime, total),
-                            total: total,
-                            onChanged: { v in
-                                if !player.isScrubbing { player.isScrubbing = true }
-                                scrub = v
-                            },
-                            onEnded: { v in
-                                scrub = v
-                                player.seek(to: v)
-                                player.isScrubbing = false
-                            }
-                        )
-                        HStack {
-                            Text(shownTime.clock)
-                            Spacer()
-                            Text("-" + max(0, player.duration - shownTime).clock)
-                        }
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.6))
-                    }
-                    .padding(.top, 14)
-
-                    // Bakåt, spela, framåt – utan ringar
-                    HStack {
-                        Spacer()
-                        Button { player.skip(-Double(skipBack)); backTaps += 1 } label: {
-                            Image(systemName: "gobackward.\(skipBack)").font(.system(size: 34, weight: .semibold))
-                                .symbolEffect(.bounce, value: backTaps)
-                                .frame(width: 70, height: 70)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Bakåt \(skipBack) sekunder")
-                        Spacer()
-                        Button { player.toggle() } label: {
-                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                .contentTransition(.symbolEffect(.replace))
-                                .symbolEffect(.bounce, value: player.isPlaying)
-                                .font(.system(size: 52, weight: .bold))
-                                .frame(width: 80, height: 80)
-                                .contentShape(Rectangle())
-                        }
-                        .sensoryFeedback(.impact(weight: .medium), trigger: player.isPlaying)
-                        .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
-                        Spacer()
-                        Button { player.skip(Double(skipForward)); fwdTaps += 1 } label: {
-                            Image(systemName: "goforward.\(skipForward)").font(.system(size: 34, weight: .semibold))
-                                .symbolEffect(.bounce, value: fwdTaps)
-                                .frame(width: 70, height: 70)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Framåt \(skipForward) sekunder")
-                        Spacer()
-                    }
-                    .buttonStyle(PressableStyle())
-                    .padding(.top, 10)
-
-                }
-                .padding(.horizontal, 28)
-
-                // Nästa avsnitt i kön eller nästa kapitel
-                if let next = nextUp(e) {
-                    Button {
-                        if library.queue.first?.id == next.episode.id { onOpenQueue() } else { player.play(next.episode) }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Artwork(url: next.episode.artworkURL, size: 30, radius: 6)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Tx(next.label)
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(Theme.accent)
-                                Text(next.episode.title)
-                                    .font(.footnote.weight(.semibold))
+    VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Titel och podd till vänster, spara och meny till höger
+                        HStack(alignment: .center, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                MarqueeText(text: e.title, font: .title2.weight(.bold), alignment: .leading)
+                                Text(e.podcastTitle)
+                                    .font(.title3)
+                                    .foregroundStyle(.white.opacity(0.6))
                                     .lineLimit(1)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { openProfile(e) }
+                                    .accessibilityAddTraits(.isButton)
                             }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.white.opacity(0.5))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button {
+                                library.toggleSaved(e)
+                            } label: {
+                                Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
+                                    .contentTransition(.symbolEffect(.replace))
+                                    .symbolEffect(.bounce, value: library.isSaved(e))
+                                    .font(.title2)
+                                    .foregroundStyle(library.isSaved(e) ? Theme.accent : Color.white.opacity(0.85))
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(PressableStyle())
+                            .sensoryFeedback(.success, trigger: library.isSaved(e))
+                            .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
+                            EpisodeMenu(episode: e, color: .white.opacity(0.85))
+                                .frame(width: 44, height: 44)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .glassButton(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                        // Kapitel för ljudböcker
+                        HStack(spacing: 8) {
+                            let ch = chapters(for: e)
+                            if let i = ch.firstIndex(where: { $0.id == e.id }) {
+                                Button { showChapters = true } label: {
+                                    Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
+                                }
+                            }
+                        }
+                        .buttonStyle(PressableStyle())
+                        .padding(.top, 8)
+
+                        // Rak tidslinje
+                        VStack(spacing: 2) {
+                            Scrubber(
+                                value: min(shownTime, total),
+                                total: total,
+                                onChanged: { v in
+                                    if !player.isScrubbing { player.isScrubbing = true }
+                                    scrub = v
+                                },
+                                onEnded: { v in
+                                    scrub = v
+                                    player.seek(to: v)
+                                    player.isScrubbing = false
+                                }
+                            )
+                            HStack {
+                                Text(shownTime.clock)
+                                Spacer()
+                                Text("-" + max(0, player.duration - shownTime).clock)
+                            }
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.6))
+                        }
+                        .padding(.top, 14)
+
+                        // Bakåt, spela, framåt – utan ringar
+                        HStack {
+                            Spacer()
+                            Button { player.skip(-Double(skipBack)); backTaps += 1 } label: {
+                                Image(systemName: "gobackward.\(skipBack)").font(.system(size: 34, weight: .semibold))
+                                    .symbolEffect(.bounce, value: backTaps)
+                                    .frame(width: 70, height: 70)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Bakåt \(skipBack) sekunder")
+                            Spacer()
+                            Button { player.toggle() } label: {
+                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                    .contentTransition(.symbolEffect(.replace))
+                                    .symbolEffect(.bounce, value: player.isPlaying)
+                                    .font(.system(size: 52, weight: .bold))
+                                    .frame(width: 80, height: 80)
+                                    .contentShape(Rectangle())
+                            }
+                            .sensoryFeedback(.impact(weight: .medium), trigger: player.isPlaying)
+                            .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+                            Spacer()
+                            Button { player.skip(Double(skipForward)); fwdTaps += 1 } label: {
+                                Image(systemName: "goforward.\(skipForward)").font(.system(size: 34, weight: .semibold))
+                                    .symbolEffect(.bounce, value: fwdTaps)
+                                    .frame(width: 70, height: 70)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Framåt \(skipForward) sekunder")
+                            Spacer()
+                        }
+                        .buttonStyle(PressableStyle())
+                        .padding(.top, 10)
+
+                    }
+                    .padding(.horizontal, 28)
+
+                    // Nästa avsnitt i kön eller nästa kapitel
+                    if let next = nextUp(e) {
+                        Button {
+                            if library.queue.first?.id == next.episode.id { onOpenQueue() } else { player.play(next.episode) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Artwork(url: next.episode.artworkURL, size: 30, radius: 6)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Tx(next.label)
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(Theme.accent)
+                                    Text(next.episode.title)
+                                        .font(.footnote.weight(.semibold))
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white.opacity(0.5))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .glassButton(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(PressableStyle())
+                        .padding(.horizontal, 24)
+                        .padding(.top, 8)
+                    }
+
+                    // Nedersta raden: bara ikoner
+                    HStack {
+                        Button { showSpeed = true } label: {
+                            Text(rateText(Double(player.rate)))
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : Color.white.opacity(0.85))
+                                .frame(width: 56, height: 44)
+                        }
+                        .accessibilityLabel("Hastighet")
+                        Spacer()
+                        Button { showSleep = true } label: {
+                            Group {
+                                if player.sleepAtEpisodeEnd {
+                                    Image(systemName: "moon.zzz.fill").font(.title2)
+                                } else if let end = player.sleepEnd {
+                                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                                        Text(max(0, end.timeIntervalSince(ctx.date)).clock)
+                                            .font(.subheadline.weight(.bold).monospacedDigit())
+                                    }
+                                } else {
+                                    Image(systemName: "moon.zzz").font(.title2)
+                                }
+                            }
+                            .foregroundStyle(sleepActive ? Theme.accent : Color.white.opacity(0.85))
+                            .frame(width: 56, height: 44)
+                        }
+                        .accessibilityLabel("Sovtimer")
+                        Spacer()
+                        OutputButton()
+                            .frame(width: 56, height: 44)
+                            .accessibilityLabel("Spela på")
+                        Spacer()
+                        Button { onOpenQueue() } label: {
+                            ZStack(alignment: .topTrailing) {
+                                Image(systemName: "list.bullet").font(.title2.weight(.medium))
+                                if !library.queue.isEmpty {
+                                    Text("\(library.queue.count)")
+                                        .font(.caption2.weight(.heavy))
+                                        .foregroundStyle(Theme.onAccent)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(Theme.accent, in: Capsule())
+                                        .offset(x: 12, y: -8)
+                                }
+                            }
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .frame(width: 56, height: 44)
+                        }
+                        .accessibilityLabel("Kö")
                     }
                     .buttonStyle(PressableStyle())
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
+                    .padding(.horizontal, 34)
+                    .padding(.top, 6)
+                    .padding(.bottom, 6)
+                    }
+                    // iPad stående: kontrollerna blir inte för breda
+                    .frame(maxWidth: 600)
                 }
-
-                // Nedersta raden: bara ikoner
-                HStack {
-                    Button { showSpeed = true } label: {
-                        Text(rateText(Double(player.rate)))
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : Color.white.opacity(0.85))
-                            .frame(width: 56, height: 44)
-                    }
-                    .accessibilityLabel("Hastighet")
-                    Spacer()
-                    Button { showSleep = true } label: {
-                        Group {
-                            if player.sleepAtEpisodeEnd {
-                                Image(systemName: "moon.zzz.fill").font(.title2)
-                            } else if let end = player.sleepEnd {
-                                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                                    Text(max(0, end.timeIntervalSince(ctx.date)).clock)
-                                        .font(.subheadline.weight(.bold).monospacedDigit())
-                                }
-                            } else {
-                                Image(systemName: "moon.zzz").font(.title2)
-                            }
-                        }
-                        .foregroundStyle(sleepActive ? Theme.accent : Color.white.opacity(0.85))
-                        .frame(width: 56, height: 44)
-                    }
-                    .accessibilityLabel("Sovtimer")
-                    Spacer()
-                    OutputButton()
-                        .frame(width: 56, height: 44)
-                        .accessibilityLabel("Spela på")
-                    Spacer()
-                    Button { onOpenQueue() } label: {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: "list.bullet").font(.title2.weight(.medium))
-                            if !library.queue.isEmpty {
-                                Text("\(library.queue.count)")
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundStyle(Theme.onAccent)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(Theme.accent, in: Capsule())
-                                    .offset(x: 12, y: -8)
-                            }
-                        }
-                        .foregroundStyle(Color.white.opacity(0.85))
-                        .frame(width: 56, height: 44)
-                    }
-                    .accessibilityLabel("Kö")
-                }
-                .buttonStyle(PressableStyle())
-                .padding(.horizontal, 34)
-                .padding(.top, 6)
-                .padding(.bottom, 6)
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }

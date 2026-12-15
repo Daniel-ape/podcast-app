@@ -565,7 +565,8 @@ struct DiscoverView: View {
             }
     }
 
-    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+    // Två kolumner på iPhone, fler på iPad
+    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 320), spacing: 14)]
 
     var body: some View {
         ScrollView {

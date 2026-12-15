@@ -146,7 +146,7 @@ private struct BookGrid: View {
     let books: [Podcast]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)], spacing: 18) {
             ForEach(books) { b in
                 NavigationLink(value: b) {
                     VStack(alignment: .leading, spacing: 3) {

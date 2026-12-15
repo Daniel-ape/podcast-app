@@ -134,7 +134,7 @@ struct LibraryView: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .padding(.horizontal, 16)
         } else {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14, alignment: .top)], spacing: 18) {
                 ForEach(pods) { p in
                     NavigationLink(value: p) { LibraryTile(podcast: p) }
                         .buttonStyle(PressableStyle())

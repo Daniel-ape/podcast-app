@@ -298,6 +298,8 @@ extension RootView {
                     .tabEntrance(active: tab == .library)
             }
         }
+        // iPad: flikarna blir en sidomeny till vänster (på iPhone är det som förut)
+        .tabViewStyle(.sidebarAdaptable)
         .sensoryFeedback(.selection, trigger: tab)
 
         if #available(iOS 26.1, *) {
