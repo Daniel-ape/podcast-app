@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,7 @@ private val PopOut = CubicBezierEasing(0.3f, 1.4f, 0.5f, 1f)
  * Sedan tonar allt bort mot appen.
  */
 @Composable
-fun SplashScreen(onFinish: () -> Unit) {
+fun SplashScreen(lite: Boolean = false, onFinish: () -> Unit) {
     var t by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
@@ -85,15 +86,23 @@ fun SplashScreen(onFinish: () -> Unit) {
                     scaleX = s; scaleY = s; alpha = reveal
                     translationY = 26.dp.toPx() * (1f - reveal)
                 }
-                .then(if (Build.VERSION.SDK_INT >= 31 && reveal < 0.99f) Modifier.blur((8f * (1f - reveal)).dp) else Modifier)
+                .then(if (!lite && Build.VERSION.SDK_INT >= 31 && reveal < 0.99f) Modifier.blur((8f * (1f - reveal)).dp) else Modifier)
                 .drawWithContent { clipRect(top = size.height * (1f - reveal)) { this@drawWithContent.drawContent() } },
         )
 
         // Blå yta som växer ut från mitten, med ljus uggla
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                .drawWithContent {
+                .then(
+                    if (lite) Modifier.drawWithContent {
+                        // Tv: bara klipp till cirkeln (inget extra lager över hela skärmen, det hackade på tv-apparater)
+                        val r = 0.8f * sqrt(size.width * size.width + size.height * size.height) / sqrt(2f) * wipe
+                        if (r > 0.5f) clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
+                            this@drawWithContent.drawContent()
+                        }
+                    } else Modifier
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
                     val r = 0.8f * sqrt(size.width * size.width + size.height * size.height) / sqrt(2f) * wipe
                     drawContent()
                     // Behåll bara cirkeln: allt utanför raderas
@@ -103,7 +112,8 @@ fun SplashScreen(onFinish: () -> Unit) {
                         fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
                     }
                     drawPath(p, Color.Black, blendMode = BlendMode.Clear)
-                }
+                        }
+                )
                 .background(W.bg),
             contentAlignment = Alignment.Center,
         ) {

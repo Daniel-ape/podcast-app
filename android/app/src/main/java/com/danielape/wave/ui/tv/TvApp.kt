@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 
 package com.danielape.wave.ui.tv
 
@@ -78,8 +78,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -160,13 +162,17 @@ private fun TvRootContent(shot: String?) {
     var section by remember { mutableStateOf(Section.Home) }
     val stack = remember { mutableStateListOf<Detail>() }
     var showPlayer by remember { mutableStateOf(false) }
+    // Innehållet byggs först när uppstartsanimationen nästan är klar, så att animationen går jämnt
+    // (annars byggdes Hem med alla rader och bilder samtidigt som ugglan ritades, och båda hackade)
+    var contentReady by remember { mutableStateOf(com.danielape.wave.ui.Nav.splashDone) }
+    LaunchedEffect(Unit) { if (!contentReady) { kotlinx.coroutines.delay(2000); contentReady = true } }
     var query by remember { mutableStateOf("") }
 
     // Fokus: innehållet är en grupp som man kan hoppa in i från menyn (pil ned),
     // och som får fokus när en ny sida öppnas (annars "fastnar" fjärrkontrollen)
     val contentFocus = remember { FocusRequester() }
     val dockFocus = remember { FocusRequester() }
-    LaunchedEffect(stack.size, showPlayer) {
+    LaunchedEffect(stack.size, showPlayer, contentReady) {
         if (!showPlayer) {
             kotlinx.coroutines.delay(150)
             runCatching { contentFocus.requestFocus() }
@@ -253,9 +259,13 @@ private fun TvRootContent(shot: String?) {
             Box(
                 Modifier.fillMaxSize()
                     .focusRequester(contentFocus)
+                    // Tillbaka från spelaren hamnar markeringen där man var. Medan spelaren är öppen går det inte
+                    // att flytta markeringen hit bakom den (då "fastnade" man på något osynligt).
+                    .focusRestorer()
+                    .focusProperties { enter = { if (showPlayer) FocusRequester.Cancel else FocusRequester.Default } }
                     .focusGroup(),
             ) {
-                when (val d = stack.lastOrNull()) {
+                if (contentReady) when (val d = stack.lastOrNull()) {
                     is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
                     is Detail.Chart -> TvChartScreen(d.code, ::open)
                     null -> when (section) {
@@ -271,12 +281,14 @@ private fun TvRootContent(shot: String?) {
         }
         TopDock(section, nowPlaying = player.current != null, onSelect = { section = it; stack.clear() }, onPlayer = { showPlayer = true },
             down = contentFocus,
-            modifier = Modifier.align(Alignment.TopCenter).focusRequester(dockFocus).focusGroup())
+            modifier = Modifier.align(Alignment.TopCenter).focusRequester(dockFocus)
+                .focusProperties { enter = { if (showPlayer) FocusRequester.Cancel else FocusRequester.Default } }
+                .focusGroup())
         if (showPlayer && player.current != null) TvPlayer(onOpenPodcast = { p -> showPlayer = false; stack.add(Detail.Pod(p)) })
 
         // Samma uppstartsanimation som i mobilappen (ugglan som öppnar ögonen), en gång per start
         if (!com.danielape.wave.ui.Nav.splashDone) {
-            com.danielape.wave.ui.SplashScreen { com.danielape.wave.ui.Nav.splashDone = true }
+            com.danielape.wave.ui.SplashScreen(lite = true) { com.danielape.wave.ui.Nav.splashDone = true }
         }
     }
 }
@@ -925,16 +937,26 @@ private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
     var showDevices by remember { mutableStateOf(false) }
     BackHandler(enabled = showDevices) { showDevices = false }
     LaunchedEffect(showDevicesShot) { if (showDevicesShot) { showDevices = true; showDevicesShot = false } }
+    // När enhetslistan stängs försvinner det som var markerat – flytta markeringen tillbaka till spela-knappen,
+    // annars gick det inte att trycka på något längre
+    var devicesWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(showDevices) {
+        if (showDevices) devicesWasOpen = true
+        else if (devicesWasOpen) { kotlinx.coroutines.delay(60); runCatching { playFocus.requestFocus() } }
+    }
 
-    Box(Modifier.fillMaxSize().background(bg.copy(alpha = 0.6f).compositeOver(Color.Black))) {
+    // Markeringen stannar i spelaren tills man stänger den med Tillbaka
+    Box(Modifier.fillMaxSize().background(bg.copy(alpha = 0.6f).compositeOver(Color.Black))
+        .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
         // Bakgrunden är alltid omslaget, suddigt och uppförstorat, med en mörk ton så att texten syns
-        androidx.compose.animation.Crossfade(e.artworkUrl, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(500), label = "bg") { url ->
-            Box(Modifier.fillMaxSize()) {
-                // En liten bild uppförstorad blir redan mjuk; på nyare tv-apparater suddas den dessutom
-                if (url != null) SmartImage(url, 64f, Modifier.fillMaxSize()
-                    .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(60.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier)
-                    .graphicsLayer { scaleX = 1.15f; scaleY = 1.15f })
-            }
+        val blurred = rememberBlurredArt(e.artworkUrl)
+        androidx.compose.animation.Crossfade(blurred, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(500), label = "bg") { bmp ->
+            // Omslaget suddas i förväg (i bakgrunden) och ritas med mjuk uppskalning, så att det inte blir pixligt
+            if (bmp != null) androidx.compose.foundation.Image(
+                bmp, null, Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+            )
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.fillMaxSize().padding(horizontal = 80.dp, vertical = 48.dp)) {
@@ -1103,6 +1125,7 @@ private fun TvDeviceSheet(onClose: () -> Unit) {
                 .background(Color(0xF20B1433))
                 .border(1.dp, Color.White.copy(alpha = 0.08f))
                 .padding(horizontal = 32.dp, vertical = 48.dp)
+                .focusProperties { exit = { FocusRequester.Cancel } }
                 .focusGroup(),
         ) {
             Text("Lyssna på", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -1222,8 +1245,70 @@ private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewS
         androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1200f)
 
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val target = containerSize * 0.3f
+        val horizontal = containerSize > 1000f   // allt är ritat 1280 enheter brett, listorna uppifrån och ned är ~720 höga
+        // Stora rader (Hem, Podcast): flytta inte listan uppifrån och ned om raden redan syns bra.
+        // Annars knuffades hela sidan lite upp och ned varje gång man bläddrade åt sidan – det var skakningen.
+        if (!horizontal && size > containerSize * 0.2f && offset >= containerSize * 0.08f && offset + size <= containerSize * 0.96f) return 0f
+        val target = if (horizontal) containerSize * 0.0375f else containerSize * 0.3f
         val start = if (size <= containerSize && containerSize - target < size) containerSize - size else target
-        return offset - start
+        val d = offset - start
+        // Små skillnader (avrundning) ger ingen rörelse alls
+        return if (kotlin.math.abs(d) < 2f) 0f else d
     }
+}
+
+/**
+ * Omslaget som en mjuk, suddig bild för spelarens bakgrund. Bilden hämtas liten, suddas med en enkel
+ * box-blur några varv (snabbt på en liten bild, fungerar på alla tv-apparater) och skalas sedan upp mjukt.
+ */
+@Composable
+private fun rememberBlurredArt(url: String?): androidx.compose.ui.graphics.ImageBitmap? {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val result by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(blurCache[url], url) {
+        if (url == null) { value = null; return@produceState }
+        blurCache[url]?.let { value = it; return@produceState }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val req = coil.request.ImageRequest.Builder(ctx).data(url).size(96).allowHardware(false).build()
+                val d = (coil.Coil.imageLoader(ctx).execute(req) as? coil.request.SuccessResult)?.drawable ?: return@runCatching null
+                val src = (d as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                    ?: android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+                        d.setBounds(0, 0, 96, 96); d.draw(android.graphics.Canvas(b))
+                    }
+                val small = android.graphics.Bitmap.createScaledBitmap(src, 48, 48, true).copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+                boxBlur(small, 4, 3)
+                small.asImageBitmap()
+            }.getOrNull()
+        }?.also { blurCache[url] = it }
+    }
+    return result
+}
+
+private val blurCache = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, androidx.compose.ui.graphics.ImageBitmap>?) = size > 12
+})
+
+/** Box-blur på plats: radie r, ett antal varv (tre varv liknar en riktig gaussisk oskärpa) */
+private fun boxBlur(b: android.graphics.Bitmap, r: Int, passes: Int) {
+    val w = b.width; val h = b.height
+    val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+    val tmp = IntArray(w * h)
+    fun pass(src: IntArray, dst: IntArray, horizontal: Boolean) {
+        val len = if (horizontal) w else h
+        val lines = if (horizontal) h else w
+        for (line in 0 until lines) {
+            for (i in 0 until len) {
+                var a = 0; var rr = 0; var g = 0; var bb = 0; var n = 0
+                for (k in -r..r) {
+                    val j = (i + k).coerceIn(0, len - 1)
+                    val c = if (horizontal) src[line * w + j] else src[j * w + line]
+                    a += c ushr 24; rr += (c shr 16) and 0xff; g += (c shr 8) and 0xff; bb += c and 0xff; n++
+                }
+                val v = ((a / n) shl 24) or ((rr / n) shl 16) or ((g / n) shl 8) or (bb / n)
+                if (horizontal) dst[line * w + i] = v else dst[i * w + line] = v
+            }
+        }
+    }
+    repeat(passes) { pass(px, tmp, true); pass(tmp, px, false) }
+    b.setPixels(px, 0, w, 0, 0, w, h)
 }
