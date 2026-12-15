@@ -78,7 +78,7 @@ struct SearchView: View {
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
             .navigationDestination(isPresented: $showDiscover) { DiscoverView(books: books) }
-            .onReceive(NotificationCenter.default.publisher(for: Shot.openDiscover)) { _ in if !books { showDiscover = true } }
+            .onReceive(NotificationCenter.default.publisher(for: Shot.openDiscover)) { n in if (n.object as? Bool ?? false) == books { showDiscover = true } }
             .task { await catalog.load(syncing: library) }
             .sheet(isPresented: $showAdmin) {
                 AdminView()

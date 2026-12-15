@@ -73,6 +73,7 @@ shot playerspeed 25
 shot playeroutput 50
 shot topchart 35
 shot discover 35
+shot discoverbooks 35
 shot settings 18
 shot admin 15
 shot adminselect 15

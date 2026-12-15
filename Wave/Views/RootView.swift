@@ -210,11 +210,12 @@ extension RootView {
             await TopCharts.shared.refresh()
             return
         }
-        if screen == "discover" {
-            // Upptäck: kategorierna som bildkort
-            tab = .search
+        if screen == "discover" || screen == "discoverbooks" {
+            // Upptäck: kategorierna som bildkort, i Podcast eller Ljudböcker
+            let books = screen == "discoverbooks"
+            tab = books ? .books : .search
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            NotificationCenter.default.post(name: Shot.openDiscover, object: nil)
+            NotificationCenter.default.post(name: Shot.openDiscover, object: books)
             return
         }
         if screen == "explore" {
