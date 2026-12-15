@@ -74,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -137,6 +138,9 @@ private enum class Section(val title: String, val icon: ImageVector) {
 private var showDevicesShot by mutableStateOf(false)
 
 /** Det som öppnats ovanpå en sektion: en podd/bok eller en topplista */
+/** Det som visas just nu: hur djupt man är, vad som är öppnat och vilken flik */
+private data class Screen(val depth: Int, val detail: Detail?, val section: Section)
+
 private sealed interface Detail {
     data class Pod(val p: Podcast) : Detail
     data class Chart(val code: String) : Detail
@@ -176,7 +180,8 @@ private fun TvRootContent(shot: String?) {
     val dockFocus = remember { FocusRequester() }
     LaunchedEffect(stack.size, showPlayer, contentReady) {
         if (!showPlayer) {
-            kotlinx.coroutines.delay(150)
+            // Vänta tills animationen mellan sidorna är klar, annars kunde markeringen hamna på sidan som försvinner
+            kotlinx.coroutines.delay(320)
             runCatching { contentFocus.requestFocus() }
         }
     }
@@ -267,16 +272,38 @@ private fun TvRootContent(shot: String?) {
                     .focusProperties { enter = { if (showPlayer) FocusRequester.Cancel else FocusRequester.Default } }
                     .focusGroup(),
             ) {
-                if (contentReady) when (val d = stack.lastOrNull()) {
-                    is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
-                    is Detail.Chart -> TvChartScreen(d.code, ::open)
-                    null -> when (section) {
-                        Section.Home -> TvHome(::open, { stack.add(Detail.Chart(it)) }, ::playAndOpen)
-                        Section.Podcasts -> TvBrowse(books = false, onOpen = ::open, onChart = { stack.add(Detail.Chart(it)) })
-                        Section.Books -> TvBrowse(books = true, onOpen = ::open, onChart = {})
-                        Section.Library -> TvLibrary(::open, ::playAndOpen)
-                        Section.Search -> TvSearch(query, { query = it }, ::open)
-                        Section.Settings -> TvSettings()
+                // Animation när man öppnar något: en podd eller topplista glider in från höger och tonar fram,
+                // Tillbaka glider åt andra hållet. Byte av flik i menyn tonar bara över.
+                if (contentReady) androidx.compose.animation.AnimatedContent(
+                    targetState = Screen(stack.size, stack.lastOrNull(), section),
+                    transitionSpec = {
+                        val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                        val fade = androidx.compose.animation.core.tween<Float>(220)
+                        when {
+                            targetState.depth > initialState.depth ->
+                                (androidx.compose.animation.slideInHorizontally(spec) { it / 12 } + androidx.compose.animation.fadeIn(fade) +
+                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(260), initialScale = 0.98f)) togetherWith
+                                    (androidx.compose.animation.slideOutHorizontally(spec) { -it / 20 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+                            targetState.depth < initialState.depth ->
+                                (androidx.compose.animation.slideInHorizontally(spec) { -it / 20 } + androidx.compose.animation.fadeIn(fade)) togetherWith
+                                    (androidx.compose.animation.slideOutHorizontally(spec) { it / 12 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+                            else -> androidx.compose.animation.fadeIn(fade) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+                        }
+                    },
+                    contentKey = { "${it.depth}|${it.detail}|${if (it.detail == null) it.section else ""}" },
+                    label = "screen",
+                ) { sc ->
+                    when (val d = sc.detail) {
+                        is Detail.Pod -> TvPodcastScreen(d.p, ::playAndOpen)
+                        is Detail.Chart -> TvChartScreen(d.code, ::open)
+                        null -> when (sc.section) {
+                            Section.Home -> TvHome(::open, { stack.add(Detail.Chart(it)) }, ::playAndOpen)
+                            Section.Podcasts -> TvBrowse(books = false, onOpen = ::open, onChart = { stack.add(Detail.Chart(it)) })
+                            Section.Books -> TvBrowse(books = true, onOpen = ::open, onChart = {})
+                            Section.Library -> TvLibrary(::open, ::playAndOpen)
+                            Section.Search -> TvSearch(query, { query = it }, ::open)
+                            Section.Settings -> TvSettings()
+                        }
                     }
                 }
             }
@@ -286,7 +313,16 @@ private fun TvRootContent(shot: String?) {
             modifier = Modifier.align(Alignment.TopCenter).focusRequester(dockFocus)
                 .focusProperties { enter = { if (showPlayer) FocusRequester.Cancel else FocusRequester.Default } }
                 .focusGroup())
-        if (showPlayer && player.current != null) TvPlayer(onOpenPodcast = { p -> showPlayer = false; stack.add(Detail.Pod(p)) })
+        // Spelaren glider upp och tonar fram, och glider ner när den stängs
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showPlayer && player.current != null,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 10 },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(220)) { it / 10 },
+        ) {
+            TvPlayer(onOpenPodcast = { p -> showPlayer = false; stack.add(Detail.Pod(p)) })
+        }
 
         // Samma uppstartsanimation som i mobilappen (ugglan som öppnar ögonen), en gång per start
         if (!com.danielape.wave.ui.Nav.splashDone) {
