@@ -52,6 +52,23 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
+        // iPad: allt samlas i mitten i stället för att dras ut över hela skärmen
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        // Hoppa över syns alltid uppe till höger, så att man aldrig fastnar på en sida
+        .overlay(alignment: .topTrailing) {
+            Button { finish() } label: {
+                Tx("Hoppa över")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.top, 8)
+            .padding(.trailing, 8)
+        }
         .background { OnboardingBackground() }
         .preferredColorScheme(.dark)
         .onAppear {
@@ -114,6 +131,13 @@ struct OnboardingView: View {
                 }
                 .frame(maxWidth: 280)
                 .padding(.top, 36)
+            // Knappen direkt under fältet, så den syns ovanför tangentbordet (på iPad låg den annars dold under det)
+            if nameFocused {
+                PrimaryButton(title: "Börja lyssna") { finish() }
+                    .frame(maxWidth: 320)
+                    .padding(.top, 24)
+                    .transition(.opacity)
+            }
             Spacer()
             Spacer()
         }
@@ -125,6 +149,8 @@ struct OnboardingView: View {
 
     private func finish() {
         nameFocused = false
+        // Stäng tangentbordet helt (på iPad kunde det ligga kvar och blockera)
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { userName = trimmed }
         onFinish()

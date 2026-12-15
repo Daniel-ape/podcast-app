@@ -257,6 +257,7 @@
 "Hittar inte adressen. Kontrollera länken och internetanslutningen." = "Can't find the address. Check the link and your internet connection.";
 "Hoppa bakåt" = "Skip back";
 "Hoppa framåt" = "Skip forward";
+"Hoppa över" = "Skip";
 "Hoppa över intro" = "Skip intro";
 "Hoppa över intro…" = "Skip intro…";
 "Hoppa över tystnad" = "Skip silence";
