@@ -59,6 +59,8 @@ import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -936,27 +938,11 @@ private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.fillMaxSize().padding(horizontal = 80.dp, vertical = 48.dp)) {
-            // Överst: varifrån det spelas, och fler val till höger
+            // Överst: varifrån det spelas
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("SPELAS FRÅN", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f), letterSpacing = 2.sp)
                     androidx.compose.material3.Text(e.podcastTitle, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (pod != null) {
-                        val following = lib.isSubscribed(pod.feedUrl)
-                        PlayerTextButton(tr(if (following) "Följer" else "Följ"),
-                            icon = if (following) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, active = following) {
-                            lib.toggleSubscription(pod)
-                        }
-                        PlayerTextButton(tr(if (pod.isAudiobook) "Visa boken" else "Visa podden"), icon = Icons.AutoMirrored.Rounded.LibraryBooks) {
-                            onOpenPodcast(pod)
-                        }
-                    }
-                    PlayerTextButton(tr(if (player.isCasting) "Spelar på Chromecast" else "Lyssna på"),
-                        icon = if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Speaker, active = player.isCasting) {
-                        showDevices = true
-                    }
                 }
             }
 
@@ -1007,21 +993,40 @@ private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
                 androidx.compose.material3.Text("-" + clock(maxOf(0.0, dur - pos)), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f))
             }
 
-            // Knappar i mitten längst ner: hastighet, bakåt, spela, framåt, sovtimer
+            // Alla knappar längst ner: följ, visa podden och hastighet till vänster, uppspelningen i mitten,
+            // sovtimer och Lyssna på till höger. Kapitelknapparna (ljudböcker) sitter runt bakåt/framåt.
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                if (pod != null) {
+                    val following = lib.isSubscribed(pod.feedUrl)
+                    PlayerTextButton("", icon = if (following) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, active = following,
+                        desc = tr(if (following) "Följer" else "Följ")) { lib.toggleSubscription(pod) }
+                    Spacer(Modifier.width(14.dp))
+                    PlayerTextButton(tr(if (pod.isAudiobook) "Visa boken" else "Visa podden"), icon = Icons.AutoMirrored.Rounded.LibraryBooks) {
+                        onOpenPodcast(pod)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                }
                 val rates = listOf(1f, 1.2f, 1.5f, 1.75f, 2f, 0.8f)
                 PlayerTextButton(com.danielape.wave.ui.rateText(prefs.rate), active = kotlin.math.abs(prefs.rate - 1f) > 0.01f) {
                     val i = rates.indexOfFirst { kotlin.math.abs(it - prefs.rate) < 0.01f }
                     player.setRate(rates[(i + 1) % rates.size])
                 }
-                Spacer(Modifier.width(36.dp))
-                PlayerIcon(Icons.Rounded.Replay, "Bakåt ${prefs.skipBack} sekunder") { player.skip(-prefs.skipBack) }
                 Spacer(Modifier.width(28.dp))
+                if (chapterIndex > 0) {
+                    PlayerIcon(Icons.Rounded.SkipPrevious, tr("Förra kapitlet")) { player.play(chapters[chapterIndex - 1]) }
+                    Spacer(Modifier.width(16.dp))
+                }
+                PlayerIcon(Icons.Rounded.Replay, "Bakåt ${prefs.skipBack} sekunder") { player.skip(-prefs.skipBack) }
+                Spacer(Modifier.width(20.dp))
                 PlayerIcon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
                     big = true, focusRequester = playFocus) { player.toggle() }
-                Spacer(Modifier.width(28.dp))
+                Spacer(Modifier.width(20.dp))
                 PlayerIcon(Icons.Rounded.Forward30, "Framåt ${prefs.skipForward} sekunder") { player.skip(prefs.skipForward) }
-                Spacer(Modifier.width(36.dp))
+                if (chapterIndex >= 0 && chapterIndex + 1 < chapters.size) {
+                    Spacer(Modifier.width(16.dp))
+                    PlayerIcon(Icons.Rounded.SkipNext, tr("Nästa kapitel")) { player.play(chapters[chapterIndex + 1]) }
+                }
+                Spacer(Modifier.width(28.dp))
                 val end = player.sleepEnd
                 val sleepActive = end != null || player.sleepAtEpisodeEnd
                 PlayerTextButton(
@@ -1041,13 +1046,10 @@ private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
                         else -> player.setSleepAtEpisodeEnd()
                     }
                 }
-                if (chapterIndex > 0) {
-                    Spacer(Modifier.width(20.dp))
-                    PlayerTextButton(tr("Förra kapitlet"), icon = null) { player.play(chapters[chapterIndex - 1]) }
-                }
-                if (chapterIndex >= 0 && chapterIndex + 1 < chapters.size) {
-                    Spacer(Modifier.width(20.dp))
-                    PlayerTextButton(tr("Nästa kapitel"), icon = null) { player.play(chapters[chapterIndex + 1]) }
+                Spacer(Modifier.width(14.dp))
+                PlayerTextButton(tr(if (player.isCasting) "Chromecast" else "Lyssna på"),
+                    icon = if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Speaker, active = player.isCasting) {
+                    showDevices = true
                 }
             }
         }
@@ -1176,15 +1178,17 @@ private fun PlayerIcon(icon: ImageVector, desc: String, big: Boolean = false, fo
 
 /** Liten textknapp (hastighet, sovtimer, nästa kapitel) */
 @Composable
-private fun PlayerTextButton(text: String, icon: ImageVector? = null, active: Boolean = false, onClick: () -> Unit) {
+private fun PlayerTextButton(text: String, icon: ImageVector? = null, active: Boolean = false, desc: String? = null, onClick: () -> Unit) {
     TvClickable(onClick, shape = CircleShape, focusScale = 1.06f) { focused ->
         Row(
-            Modifier.background(if (focused) Color.White else Color.White.copy(alpha = 0.1f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            Modifier.background(if (focused) Color.White else Color.White.copy(alpha = 0.1f))
+                .padding(horizontal = if (text.isEmpty()) 14.dp else 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fg = if (focused) Color.Black else if (active) W.accent else Color.White
-            if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)) }
-            androidx.compose.material3.Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
+            if (icon != null) Icon(icon, desc, tint = fg, modifier = Modifier.size(22.dp))
+            if (icon != null && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+            if (text.isNotEmpty()) androidx.compose.material3.Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
         }
     }
 }
