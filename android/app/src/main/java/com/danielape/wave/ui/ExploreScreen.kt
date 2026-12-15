@@ -468,7 +468,9 @@ fun DiscoverScreen(books: Boolean = false) {
     val catalog = WaveApp.catalog
     val all = if (books) catalog.audiobooks else catalog.podcasts.toList()
     // Kategorierna med flest poddar först, helst ett utvalt omslag och aldrig samma omslag två gånger
-    val cards = androidx.compose.runtime.remember(all) {
+    // Räknas fram i bakgrunden, så att sidan öppnas direkt
+    val cards by androidx.compose.runtime.produceState(emptyList<Pair<String, com.danielape.wave.Podcast>>(), all.size) {
+      value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         val groups = LinkedHashMap<String, MutableList<com.danielape.wave.Podcast>>()
         all.forEach { p -> Categories.name(p.category)?.let { groups.getOrPut(it) { mutableListOf() }.add(p) } }
         val used = HashSet<String>()
@@ -477,6 +479,7 @@ fun DiscoverScreen(books: Boolean = false) {
             used.add(pick.feedUrl)
             c to pick
         }
+      }
     }
     Column(Modifier.fillMaxSize().screenBackground()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -504,7 +507,7 @@ private fun DiscoverCard(name: String, artwork: String?, onClick: () -> Unit) {
     val tint = discoverTint(name)
     val shape = RoundedCornerShape(18.dp)
     Box(Modifier.fillMaxWidth().aspectRatio(1.3f).clip(shape).background(tint).pressable(onClick = onClick)) {
-        if (artwork != null) SmartImage(artwork, 500f, Modifier.fillMaxSize())
+        if (artwork != null) SmartImage(artwork, 400f, Modifier.fillMaxSize())
         // Kategorins färg över bilden, mörkare nertill så namnet syns
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to tint.copy(alpha = 0.25f), 0.5f to tint.copy(alpha = 0.55f),

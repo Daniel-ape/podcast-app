@@ -31,7 +31,9 @@ struct SearchView: View {
                         Text(books ? "Ljudböcker" : "Podcast").font(.system(size: 28, weight: .heavy))
                         Spacer()
                         // Upptäck: kategorierna som stora bildkort
-                        Button { showDiscover = true } label: {
+                        // En länk (inte ett tillstånd i den här vyn), så att hela Podcast-sidan inte ritas om
+                        // när Upptäck öppnas och stängs – det var det som hackade
+                        NavigationLink(value: DiscoverRoute(books: books)) {
                             HStack(spacing: 6) {
                                 Image(systemName: "square.grid.2x2.fill").font(.system(size: 14, weight: .semibold))
                                 Text("Upptäck").font(.system(size: 15, weight: .semibold))
@@ -42,7 +44,6 @@ struct SearchView: View {
                             .glassButton(Theme.card2, in: Capsule())
                         }
                         .buttonStyle(PressableStyle())
-                        .disabled(categories.isEmpty)
                         SettingsButton()
                     }
                     .padding(.horizontal, 16)
@@ -77,6 +78,7 @@ struct SearchView: View {
             .refreshable { await catalog.load(syncing: library) }
             .toolbar(.hidden, for: .navigationBar)
             .podcastDestinations()
+            .navigationDestination(for: DiscoverRoute.self) { DiscoverView(books: $0.books) }
             .navigationDestination(isPresented: $showDiscover) { DiscoverView(books: books) }
             .onReceive(NotificationCenter.default.publisher(for: Shot.openDiscover)) { n in if (n.object as? Bool ?? false) == books { showDiscover = true } }
             .task { await catalog.load(syncing: library) }
@@ -526,11 +528,21 @@ struct DiscoverView: View {
     @Environment(\.dismiss) private var dismiss
     var books = false
 
-    private var items: [Podcast] { books ? catalog.audiobooks : catalog.podcasts }
-    private var featured: [Podcast] { books ? catalog.featuredBooks : catalog.featured }
+    /// Korten räknas fram en gång (i bakgrunden) och sparas, så att sidan öppnas direkt nästa gång
+    @State private var cards: [DiscoverItem] = []
+    private static var cache: [Bool: (count: Int, cards: [DiscoverItem])] = [:]
+
+    private func buildCards() async {
+        let items = books ? catalog.audiobooks : catalog.podcasts
+        if let hit = Self.cache[books], hit.count == items.count { cards = hit.cards; return }
+        let featured = Set((books ? catalog.featuredBooks : catalog.featured).map(\.feedURL))
+        let built = await Task.detached(priority: .userInitiated) { DiscoverView.makeCards(items, featured: featured) }.value
+        Self.cache[books] = (items.count, built)
+        cards = built
+    }
 
     /// Kategorierna med flest poddar först, och den podd vars omslag syns på kortet
-    private var cards: [(name: String, cover: Podcast, count: Int)] {
+    nonisolated private static func makeCards(_ items: [Podcast], featured: Set<String>) -> [DiscoverItem] {
         var groups: [String: [Podcast]] = [:]
         var order: [String] = []
         for p in items {
@@ -544,10 +556,10 @@ struct DiscoverView: View {
             .compactMap { c in
                 guard let list = groups[c] else { return nil }
                 // Helst ett utvalt omslag, och inte samma omslag på två kort
-                let pick = list.first { p in featured.contains { $0.feedURL == p.feedURL } && !used.contains(p.feedURL) }
+                let pick = list.first { featured.contains($0.feedURL) && !used.contains($0.feedURL) }
                     ?? list.first { !used.contains($0.feedURL) } ?? list[0]
                 used.insert(pick.feedURL)
-                return (c, pick, list.count)
+                return DiscoverItem(name: c, cover: pick)
             }
     }
 
@@ -572,7 +584,7 @@ struct DiscoverView: View {
                 .padding(.top, 12)
 
                 LazyVGrid(columns: columns, spacing: 14) {
-                    ForEach(cards, id: \.name) { card in
+                    ForEach(cards) { card in
                         NavigationLink(value: CategoryRoute(name: card.name, books: books)) {
                             DiscoverCard(name: card.name, cover: card.cover)
                         }
@@ -585,7 +597,17 @@ struct DiscoverView: View {
         }
         .background(ScreenBackground())
         .toolbar(.hidden, for: .navigationBar)
+        .task { await buildCards() }
     }
+}
+
+/// Öppnar Upptäck (Podcast eller Ljudböcker)
+struct DiscoverRoute: Hashable { let books: Bool }
+
+struct DiscoverItem: Identifiable {
+    var id: String { name }
+    let name: String
+    let cover: Podcast
 }
 
 /// Ett kort i Upptäck: omslaget fyller kortet, kategorins färg tonar in nerifrån och namnet står längst ner
@@ -598,10 +620,9 @@ struct DiscoverCard: View {
         Color.clear
             .aspectRatio(1.3, contentMode: .fit)
             .overlay {
-                RemoteImage(url: cover.artworkURL, maxPixel: 500) {
+                RemoteImage(url: cover.artworkURL, maxPixel: 400) {
                     LinearGradient(colors: [tint.opacity(0.6), tint], startPoint: .top, endPoint: .bottom)
                 }
-                .saturation(0.85)
             }
             .overlay {
                 // Färgton över hela bilden och mörkare nertill så texten syns
