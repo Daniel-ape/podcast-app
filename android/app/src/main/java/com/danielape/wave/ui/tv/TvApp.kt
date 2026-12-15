@@ -71,6 +71,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -923,7 +924,17 @@ private fun TvPlayer(onOpenPodcast: (Podcast) -> Unit) {
     BackHandler(enabled = showDevices) { showDevices = false }
     LaunchedEffect(showDevicesShot) { if (showDevicesShot) { showDevices = true; showDevicesShot = false } }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(Color.Black), Color.Black)))) {
+    Box(Modifier.fillMaxSize().background(bg.copy(alpha = 0.6f).compositeOver(Color.Black))) {
+        // Bakgrunden är alltid omslaget, suddigt och uppförstorat, med en mörk ton så att texten syns
+        androidx.compose.animation.Crossfade(e.artworkUrl, Modifier.fillMaxSize(), androidx.compose.animation.core.tween(500), label = "bg") { url ->
+            Box(Modifier.fillMaxSize()) {
+                // En liten bild uppförstorad blir redan mjuk; på nyare tv-apparater suddas den dessutom
+                if (url != null) SmartImage(url, 64f, Modifier.fillMaxSize()
+                    .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(60.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier)
+                    .graphicsLayer { scaleX = 1.15f; scaleY = 1.15f })
+            }
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.fillMaxSize().padding(horizontal = 80.dp, vertical = 48.dp)) {
             // Överst: varifrån det spelas, och fler val till höger
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
