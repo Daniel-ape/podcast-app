@@ -16,7 +16,7 @@ test -f "$APP/Athena" || { echo "Bygget misslyckades"; exit 1; }
 IPAD=""
 [ "${GITHUB_REF_NAME:-}" = "preview" ] && git log -1 --format=%B | grep -q '\[ipad\]' && IPAD=1
 # Välj en iPhone-simulator (helst en Pro-modell), eller en iPad
-UDID=$(IPAD="$IPAD" xcrun simctl list devices available -j | python3 -c '
+UDID=$(xcrun simctl list devices available -j | IPAD="$IPAD" python3 -c '
 import json, sys, os
 ipad = os.environ.get("IPAD") == "1"
 devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPad" if ipad else "iPhone")]
@@ -86,7 +86,7 @@ shot pick_theme 12
 shot pick_accent 12
 shot pick_icon 12
 shot pick_dock 12
-shot pick_stats 30
+shot pick_stats 45
 shot look_athena_gold_ios26 30
 shot look_oled_blue_spotify 30
 shot look_athena_teal_compact 30
