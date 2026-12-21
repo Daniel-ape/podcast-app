@@ -47,24 +47,29 @@ struct RootView: View {
     private var usesPanel: Bool { sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad }
 
     var body: some View {
-        HStack(spacing: 0) {
-            tabs
-            if usesPanel && showPanel && player.current != nil {
-                NowPlayingView(onOpenPodcast: { p in openedPodcast = p }, onOpenQueue: {
-                    libSegment = .queue
-                    tab = .library
-                }, onClose: {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { showPanel = false }
-                })
-                .environmentObject(player.clock)
-                .frame(width: 400)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5) }
-                .padding(.vertical, 8)
-                .padding(.trailing, 8)
-                .transition(.move(edge: .trailing).combined(with: .opacity))
+        // iPad: appen behåller hela skärmen (så att flikar och knappar fungerar som vanligt) och får plats
+        // till höger för spelarpanelen, som går ända ut till skärmens kanter
+        tabs
+            .safeAreaPadding(.trailing, usesPanel && showPanel && player.current != nil ? 400 : 0)
+            .overlay(alignment: .trailing) {
+                if usesPanel && showPanel && player.current != nil {
+                    NowPlayingView(onOpenPodcast: { p in openedPodcast = p }, onOpenQueue: {
+                        libSegment = .queue
+                        tab = .library
+                    }, onClose: {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { showPanel = false }
+                    })
+                    .environmentObject(player.clock)
+                    .frame(width: 400)
+                    .frame(maxHeight: .infinity)
+                    // Bakgrunden (omslaget) går ända upp under klockan och ner till kanten; innehållet håller sig i säkra ytan
+                    .background(Theme.bg.ignoresSafeArea())
+                    // Den suddiga bakgrunden får inte rinna ut över resten av appen åt vänster
+                    .mask { Rectangle().ignoresSafeArea() }
+                    .overlay(alignment: .leading) { Rectangle().fill(Color.white.opacity(0.08)).frame(width: 0.5).ignoresSafeArea() }
+                    .transition(.move(edge: .trailing))
+                }
             }
-        }
         .background(Theme.bg.ignoresSafeArea())
         .onChange(of: player.current?.id) { old, new in
             // Panelen öppnas av sig själv när man börjar spela något på iPad
