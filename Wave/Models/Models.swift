@@ -321,3 +321,29 @@ enum AccentChoice: String, CaseIterable {
         }
     }
 }
+
+
+/// Hur menyn längst ner ser ut (Inställningar → Utseende → Menyrad). Gäller iPhone; iPad har sidomenyn.
+enum DockStyle: String, CaseIterable {
+    case ios26, spotify, compact, classic
+
+    static var current: DockStyle { DockStyle(rawValue: UserDefaults.standard.string(forKey: "dockStyle") ?? "") ?? .ios26 }
+
+    var title: String {
+        switch self {
+        case .ios26: return "iOS 26"
+        case .spotify: return "Spotify"
+        case .compact: return "Kompakt"
+        case .classic: return "Klassisk"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .ios26: return "Svävande glas, minispelaren ovanför"
+        case .spotify: return "Mjuk toning, minispelaren som kort"
+        case .compact: return "Liten kapsel med spelknapp"
+        case .classic: return "Hel rad med text under"
+        }
+    }
+}

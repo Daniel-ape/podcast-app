@@ -44,6 +44,20 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad: spelaren som panel till höger (som Spotify), i stället för helskärm
     @State private var showPanel = false
+    @AppStorage("dockStyle") private var dockRaw = "ios26"
+    private var dock: DockStyle { DockStyle(rawValue: dockRaw) ?? .ios26 }
+    /// Egen meny längst ner (Spotify, Kompakt, Klassisk) i stället för systemets. Bara iPhone; iPad har sidomenyn.
+    private var customDock: Bool { dock != .ios26 && UIDevice.current.userInterfaceIdiom != .pad }
+    /// Hur mycket plats den egna menyn tar längst ner, så att listorna går att rulla fram ovanför den
+    private var dockHeight: CGFloat {
+        let playing = player.current != nil
+        switch dock {
+        case .ios26: return 0
+        case .spotify: return playing ? 112 : 52
+        case .compact: return 64
+        case .classic: return playing ? 108 : 52
+        }
+    }
     private var usesPanel: Bool { sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad }
 
     var body: some View {
@@ -356,24 +370,34 @@ extension RootView {
             Tab(AppTab.home.title, systemImage: AppTab.home.icon, value: AppTab.home) {
                 HomeView(selectTab: { tab = $0 })
                     .tabEntrance(active: tab == .home)
+                    .customDockSpace(customDock, height: dockHeight)
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.icon, value: AppTab.search) {
                 SearchView()
                     .tabEntrance(active: tab == .search)
+                    .customDockSpace(customDock, height: dockHeight)
             }
             Tab(AppTab.books.title, systemImage: AppTab.books.icon, value: AppTab.books) {
                 SearchView(books: true)
                     .tabEntrance(active: tab == .books)
+                    .customDockSpace(customDock, height: dockHeight)
             }
             Tab(AppTab.library.title, systemImage: AppTab.library.icon, value: AppTab.library) {
                 LibraryView(segment: $libSegment)
                     .tabEntrance(active: tab == .library)
+                    .customDockSpace(customDock, height: dockHeight)
             }
         }
         // iPad: flikarna blir en sidomeny till vänster (på iPhone är det som förut)
         .tabViewStyle(.sidebarAdaptable)
         .sensoryFeedback(.selection, trigger: tab)
 
+        if customDock {
+            view
+                .overlay(alignment: .bottom) {
+                    CustomDock(style: dock, tab: $tab, ns: playerNS, openPlayer: { openPlayer(toggle: true) })
+                }
+        } else {
         if #available(iOS 26.1, *) {
             view
                 .tabBarMinimizeBehavior(.onScrollDown)
@@ -397,6 +421,196 @@ extension RootView {
                 }
                 .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current?.id)
         }
+        }
+    }
+}
+
+extension View {
+    /// Med egen meny: dölj systemets flikrad och lämna plats längst ner för den egna menyn
+    @ViewBuilder func customDockSpace(_ on: Bool, height: CGFloat) -> some View {
+        if on {
+            self.toolbar(.hidden, for: .tabBar).safeAreaPadding(.bottom, height)
+        } else {
+            self
+        }
+    }
+}
+
+/// De egna menystilarna längst ner: Spotify, Kompakt och Klassisk
+struct CustomDock: View {
+    let style: DockStyle
+    @Binding var tab: AppTab
+    let ns: Namespace.ID
+    let openPlayer: () -> Void
+    @EnvironmentObject var player: Player
+    @AppStorage("skipForward") private var skipForward = 30
+
+    var body: some View {
+        Group {
+            switch style {
+            case .spotify: spotify
+            case .compact: compact
+            case .classic: classic
+            case .ios26: EmptyView()
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current?.id)
+    }
+
+    // Spotify: ingen platta eller kant, bara en mjuk toning mot svart; minispelaren är ett kort i omslagets färg
+    private var spotify: some View {
+        VStack(spacing: 6) {
+            if let e = player.current {
+                HStack(spacing: 10) {
+                    Artwork(url: e.artworkURL, size: 40, radius: 5)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(e.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(e.podcastTitle).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    playButton(size: 40)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .frame(height: 56)
+                .background {
+                    ZStack {
+                        (player.artTint ?? Theme.card2)
+                        Color.black.opacity(0.35)
+                    }
+                }
+                .overlay(alignment: .bottom) { MiniProgress().frame(height: 2).padding(.horizontal, 8) }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(Rectangle())
+                .matchedTransitionSource(id: "player", in: ns)
+                .onTapGesture(perform: openPlayer)
+                .padding(.horizontal, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            tabRow(selected: .white, other: Color(white: 0.7))
+        }
+        .padding(.top, 44)
+        .background {
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black.opacity(0.75), location: 0.45),
+                                   .init(color: .black, location: 0.8)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
+
+    // Kompakt: en liten svävande kapsel med flikarna och spelknappen inbyggd
+    private var compact: some View {
+        HStack(spacing: 2) {
+            ForEach(AppTab.allCases, id: \.self) { t in
+                Button { tab = t } label: {
+                    Image(systemName: t.icon)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(tab == t ? Theme.accent : Color.white.opacity(0.55))
+                        .scaleEffect(tab == t ? 1.1 : 1)
+                        .frame(width: 46, height: 46)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(t.title)
+            }
+            if let e = player.current {
+                Rectangle().fill(Color.white.opacity(0.15)).frame(width: 0.5, height: 26).padding(.horizontal, 4)
+                Artwork(url: e.artworkURL, size: 34, radius: 17)
+                    .matchedTransitionSource(id: "player", in: ns)
+                    .onTapGesture(perform: openPlayer)
+                    .padding(.trailing, 4)
+                Button { player.toggle() } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 42, height: 42)
+                        .background(Theme.accent, in: Circle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: tab)
+        .sensoryFeedback(.selection, trigger: tab)
+        .padding(.horizontal, 6)
+        .frame(height: 56)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5) }
+        .padding(.bottom, 4)
+    }
+
+    // Klassisk: hel rad för minispelaren och en hel flikrad med text under
+    private var classic: some View {
+        VStack(spacing: 0) {
+            if let e = player.current {
+                HStack(spacing: 10) {
+                    Artwork(url: e.artworkURL, size: 40, radius: 6)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(e.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(e.podcastTitle).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    playButton(size: 40)
+                    Button { player.skip(Double(skipForward)) } label: {
+                        Image(systemName: "goforward.\(skipForward)").font(.title3).frame(width: 40, height: 40).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Framåt \(skipForward) sekunder")
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .frame(height: 56)
+                .background(Theme.card2)
+                .overlay(alignment: .top) { MiniProgress().frame(height: 2) }
+                .contentShape(Rectangle())
+                .matchedTransitionSource(id: "player", in: ns)
+                .onTapGesture(perform: openPlayer)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5)
+            }
+            tabRow(selected: Theme.accent, other: Color(white: 0.55))
+        }
+        .background(Theme.card.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5) }
+    }
+
+    private func playButton(size: CGFloat) -> some View {
+        Button { player.toggle() } label: {
+            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: player.isPlaying)
+                .font(.title3)
+                .frame(width: size, height: size)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+    }
+
+    private func tabRow(selected: Color, other: Color) -> some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases, id: \.self) { t in
+                Button { tab = t } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: t.icon).font(.system(size: 21, weight: .semibold))
+                            .scaleEffect(tab == t ? 1.08 : 1)
+                        Text(t.title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+                    }
+                    .foregroundStyle(tab == t ? selected : other)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.55), value: tab)
+        .sensoryFeedback(.selection, trigger: tab)
     }
 }
 

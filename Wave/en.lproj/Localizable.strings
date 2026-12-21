@@ -250,6 +250,7 @@
 "Hastighet" = "Speed";
 "Hastighet och ljud" = "Speed and sound";
 "Hej" = "Hi";
+"Hel rad med text under" = "Full bar with labels";
 "Hem" = "Home";
 "Hemsida" = "Website";
 "Historia" = "History";
@@ -352,6 +353,7 @@
 "Kollar flöden: %@ av %@…" = "Checking feeds: %@ of %@…";
 "Kollar…" = "Checking…";
 "Kommer snart" = "Coming soon";
+"Kompakt" = "Compact";
 "Kontakt och support" = "Contact and support";
 "Kontot har inte admin-behörighet." = "The account doesn't have admin rights.";
 "Kontrollera internetanslutningen och dra nedåt för att försöka igen." = "Check your internet connection and pull down to try again.";
@@ -403,6 +405,7 @@
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Looking for audiobooks: %@ of %@ podcasts…";
 "Letar…" = "Searching…";
 "Lila" = "Purple";
+"Liten kapsel med spelknapp" = "Small capsule with play button";
 "Livsåskådning" = "Religion & spirituality";
 "Ljudbok" = "Audiobook";
 "Ljudbok barn" = "Ljudbok barn";
@@ -451,10 +454,12 @@
 "Meddelande" = "Message";
 "Meddelande (på)" = "Message (on)";
 "Meddelande till alla" = "Message to everyone";
+"Menyrad" = "Tab bar";
 "Mer" = "More";
 "Mest lyssnat" = "Most listened";
 "Midnatt" = "Midnight";
 "Mina poddar i Athena" = "My podcasts in Athena";
+"Mjuk toning, minispelaren som kort" = "Soft fade, mini player as a card";
 "Musik" = "Music";
 "NYTT AVSNITT" = "NEW EPISODE";
 "Namn" = "Name";
@@ -599,6 +604,7 @@
 "Svartvit" = "Black & white";
 "Svenska" = "Svenska";
 "Sverige" = "Sweden";
+"Svävande glas, minispelaren ovanför" = "Floating glass, mini player above";
 "Syns bara när du är inloggad som admin" = "Only visible when you're signed in as admin";
 "Syns inte i appen men finns kvar här. Bra om flödet är trasigt en tid." = "Not shown in the app but stays here. Useful if the feed is broken for a while.";
 "Säger till när poddar och ljudböcker du följer får nya avsnitt" = "Tells you when podcasts and audiobooks you follow get new episodes";

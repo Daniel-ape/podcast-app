@@ -150,6 +150,18 @@ object AppTheme {
     val accentColor: Color get() = accents.firstOrNull { it.first == accent }?.third ?: accents[0].third
 
     fun chooseAccent(k: String) { accent = k; WaveApp.prefs.putString("accent", k) }
+
+    /** Menyn längst ner: "ios26", "spotify", "compact" eller "classic" (Spotify är som appen såg ut förut) */
+    val docks = listOf(
+        Triple("ios26", "iOS 26", "Svävande glas, minispelaren ovanför"),
+        Triple("spotify", "Spotify", "Mjuk toning, minispelaren som kort"),
+        Triple("compact", "Kompakt", "Liten kapsel med spelknapp"),
+        Triple("classic", "Klassisk", "Hel rad med text under"),
+    )
+    var dock by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("dockStyle") ?: "spotify")
+        private set
+
+    fun chooseDock(k: String) { dock = k; WaveApp.prefs.putString("dockStyle", k) }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */

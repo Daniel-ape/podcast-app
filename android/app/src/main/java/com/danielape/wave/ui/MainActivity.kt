@@ -3,6 +3,8 @@ package com.danielape.wave.ui
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.remember
@@ -252,7 +254,8 @@ fun Root() {
     // Flikraden och miniaspelaren ligger ovanpå innehållet, med en mjuk övertoning upptill
     var dockHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val fade = 0.dp
+    // Spotify-stilen har en toning ovanför menyn som innehållet får synas igenom
+    val fade = if (AppTheme.dock == "spotify") 44.dp else 0.dp
 
     Box(Modifier.fillMaxSize().background(W.bg)) {
         Box(Modifier.fillMaxSize()) {
@@ -320,20 +323,7 @@ fun Root() {
                 }
             }
             }
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .onSizeChanged { dockHeight = it.height },
-            ) {
-                AnimatedVisibility(
-                    visible = player.current != null,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    MiniPlayer()
-                }
-                // Som Spotify: ingen övertoning, flikraden har en jämn mörk bakgrund
-                Box(Modifier.fillMaxWidth().background(W.bg.copy(alpha = 0.94f))) { BottomBar() }
-            }
+            Dock(Modifier.align(Alignment.BottomCenter).onSizeChanged { dockHeight = it.height })
         }
 
         AnimatedVisibility(
@@ -357,29 +347,100 @@ fun Root() {
     }
 }
 
+/** Menyn längst ner i den stil man valt under Inställningar → Utseende → Menyrad */
+@Composable
+private fun Dock(modifier: Modifier) {
+    val player = WaveApp.player
+    val playing = player.current != null
+    @Composable fun Mini(style: String) = AnimatedVisibility(
+        visible = playing,
+        enter = slideInVertically { it } + fadeIn(),
+        exit = slideOutVertically { it } + fadeOut(),
+    ) { MiniPlayer(style) }
+
+    when (AppTheme.dock) {
+        // iOS 26: svävande glas, både minispelaren och flikraden som runda kapslar
+        "ios26" -> Column(
+            modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Mini("ios26")
+            Box(
+                Modifier.fillMaxWidth().clip(CircleShape).background(W.card2.copy(alpha = 0.92f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+            ) { BottomBar(labels = false, height = 58.dp) }
+        }
+        // Spotify: ingen platta eller kant, bara en mjuk toning mot svart
+        "spotify" -> Column(
+            modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.75f), 0.8f to Color.Black))
+                .padding(top = 44.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Mini("spotify")
+            Box(Modifier.navigationBarsPadding()) { BottomBar(selected = Color.White, other = Color.White.copy(alpha = 0.7f)) }
+        }
+        // Kompakt: en liten kapsel med flikarna och spelknappen inbyggd
+        "compact" -> Box(modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.height(58.dp).clip(CircleShape).background(W.card2.copy(alpha = 0.94f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), CircleShape).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(Icons.Rounded.Home to "Hem", Icons.Rounded.Podcasts to "Podcast", Icons.Rounded.AutoStories to "Ljudböcker", Icons.Rounded.LibraryBooks to "Bibliotek")
+                    .forEachIndexed { i, (ic, label) ->
+                        val on = Nav.tab == i
+                        val c by androidx.compose.animation.animateColorAsState(if (on) W.accent else Color.White.copy(alpha = 0.55f), tween(220), label = "c")
+                        Box(Modifier.size(48.dp).pressable(haptic = true) { Nav.selectTab(i) }
+                            .semantics { selected = on; contentDescription = label }, contentAlignment = Alignment.Center) {
+                            Icon(ic, null, tint = c, modifier = Modifier.size(24.dp))
+                        }
+                    }
+                val e = player.current
+                if (e != null) {
+                    Box(Modifier.padding(horizontal = 6.dp).size(0.5.dp, 26.dp).background(Color.White.copy(alpha = 0.15f)))
+                    Box(Modifier.clip(CircleShape).clickable { Nav.nowPlaying = true }) { Artwork(e.artworkUrl, 36.dp, 18.dp) }
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(W.accent).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
+                        Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
+                            tint = W.onAccent, modifier = Modifier.size(26.dp))
+                    }
+                }
+            }
+        }
+        // Klassisk: hela rader, minispelaren ovanför en fast flikrad
+        else -> Column(modifier.fillMaxWidth()) {
+            Mini("classic")
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
+            Box(Modifier.fillMaxWidth().background(W.card)) { BottomBar() }
+        }
+    }
+}
+
 /**
  * Flikrad längst ner som i Spotify: halvgenomskinlig med övertoning upptill (bakgrunden ritas av
  * behållaren), ikoner utan ringar. Fliken man är på visas i guld. Följer systemets navigeringsfält,
  * så den passar både gester och de tre knapparna.
  */
 @Composable
-private fun BottomBar() {
+private fun BottomBar(labels: Boolean = true, height: androidx.compose.ui.unit.Dp = 60.dp, selected: Color = W.accent, other: Color = Color.White.copy(alpha = 0.55f)) {
     Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().height(60.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().then(if (AppTheme.dock == "classic") Modifier.navigationBarsPadding() else Modifier).height(height).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0)
-        TabItem(Icons.Rounded.Podcasts, Icons.Outlined.Podcasts, "Podcast", 1)
-        TabItem(Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "Ljudböcker", 2)
-        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 3)
+        TabItem(Icons.Rounded.Home, Icons.Outlined.Home, "Hem", 0, labels, selected, other)
+        TabItem(Icons.Rounded.Podcasts, Icons.Outlined.Podcasts, "Podcast", 1, labels, selected, other)
+        TabItem(Icons.Rounded.AutoStories, Icons.Outlined.AutoStories, "Ljudböcker", 2, labels, selected, other)
+        TabItem(Icons.Rounded.LibraryBooks, Icons.Outlined.LibraryBooks, "Bibliotek", 3, labels, selected, other)
     }
 }
 
 @Composable
-private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int) {
+private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: String, index: Int,
+                            labels: Boolean = true, on: Color = W.accent, off: Color = Color.White.copy(alpha = 0.55f)) {
     val selected = Nav.tab == index
-    val color by androidx.compose.animation.animateColorAsState(if (selected) W.accent else Color.White.copy(alpha = 0.55f), tween(220), label = "tab")
+    val color by androidx.compose.animation.animateColorAsState(if (selected) on else off, tween(220), label = "tab")
     Column(
         Modifier.weight(1f).fillMaxHeight()
             .pressable(haptic = true) { Nav.selectTab(index) }
@@ -388,22 +449,31 @@ private fun RowScope.TabItem(icon: ImageVector, iconOff: ImageVector, label: Str
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(if (selected) icon else iconOff, null, tint = color, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(3.dp))
+        if (labels) Spacer(Modifier.height(3.dp))
         // Fast textstorlek så att stor systemtext inte spräcker raden
-        Text(label, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        if (labels) Text(label, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** Miniaspelaren ovanför flikraden, som i Spotify: bred ruta med omslag, titel och en tunn tidslinje i botten */
 @Composable
-private fun MiniPlayer() {
+private fun MiniPlayer(style: String = "spotify") {
     val player = WaveApp.player
     val e = player.current ?: return
     val fraction = if (player.duration > 0) (player.position / player.duration).toFloat().coerceIn(0f, 1f) else 0f
+    // Spotify: kortet tar färg från omslaget. iOS 26: rund glaskapsel. Klassisk: hel rad.
+    val shape = when (style) { "ios26" -> RoundedCornerShape(22.dp); "classic" -> RoundedCornerShape(0.dp); else -> RoundedCornerShape(8.dp) }
+    val bg = when (style) {
+        "spotify" -> androidx.compose.ui.graphics.lerp(AppTheme.tint ?: Color(0xFF1B2442), Color.Black, 0.35f)
+        "ios26" -> W.card2.copy(alpha = 0.92f)
+        "classic" -> W.card2
+        else -> Color(0xFF1B2442).copy(alpha = 0.84f)
+    }
     Box(
-        Modifier.padding(horizontal = 8.dp).widthIn(max = 600.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp)).background(Color(0xFF1B2442).copy(alpha = 0.84f))
+        Modifier.padding(horizontal = if (style == "spotify") 8.dp else 0.dp).widthIn(max = 600.dp).fillMaxWidth()
+            .clip(shape).background(bg)
+            .then(if (style == "ios26") Modifier.border(0.5.dp, Color.White.copy(alpha = 0.12f), shape) else Modifier)
             .clickable { Nav.nowPlaying = true },
     ) {
         Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {

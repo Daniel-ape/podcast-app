@@ -315,9 +315,12 @@ struct AppSettingsView: View {
 
                 Section {
                     group("Utseende", icon: "paintbrush.fill", color: .purple) {
-                        Section(I18n.t("Tema")) { ThemePicker() }
-                        Section(I18n.t("Accentfärg")) { AccentPicker() }
-                        Section(I18n.t("Appikon")) { AppIconPicker() }
+                        Section {
+                            appearanceLink("Tema", icon: "circle.lefthalf.filled") { ThemePicker() }
+                            appearanceLink("Accentfärg", icon: "paintpalette.fill") { AccentPicker() }
+                            appearanceLink("Appikon", icon: "app.badge.fill") { AppIconPicker() }
+                            appearanceLink("Menyrad", icon: "dock.rectangle") { DockPicker() }
+                        }
                     }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
@@ -375,6 +378,26 @@ struct AppSettingsView: View {
 }
 
 extension AppSettingsView {
+    /// En knapp under Utseende som öppnar en egen sida med en väljare
+    func appearanceLink<Content: View>(_ title: String, icon: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+        NavigationLink {
+            List { Section { content() } }
+                .tint(Theme.accent)
+                .scrollContentBackground(.hidden)
+                .background(ScreenBackground())
+                .navigationTitle(I18n.t(title))
+                .navigationBarTitleDisplayMode(.inline)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                Tx(title)
+            }
+        }
+    }
+
     /// En rad med färgad ikon som öppnar en egen sida med gruppens inställningar
     @ViewBuilder
     func group<Content: View>(_ title: LocalizedStringKey, icon: String, color: Color, value: String? = nil,
@@ -643,5 +666,136 @@ struct AccentPicker: View {
         }
         .padding(.vertical, 10)
         .listRowBackground(Color.clear)
+    }
+}
+
+
+/// Välj hur menyn längst ner ser ut: fyra små förhandsvisningar
+struct DockPicker: View {
+    @AppStorage("dockStyle") private var dock = "ios26"
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 16) {
+            ForEach(DockStyle.allCases, id: \.rawValue) { d in
+                let on = dock == d.rawValue
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) { dock = d.rawValue }
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        DockPreview(style: d)
+                            .frame(height: 150)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(on ? Theme.accent : Color.white.opacity(0.12), lineWidth: on ? 3 : 1)
+                            }
+                        HStack(spacing: 4) {
+                            if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                            Tx(d.title).font(.subheadline.weight(on ? .semibold : .regular))
+                        }
+                        Tx(d.subtitle).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.selection, trigger: on)
+            }
+        }
+        .padding(.vertical, 10)
+        .listRowBackground(Color.clear)
+    }
+}
+
+/// Liten ritad bild av en menystil (nederkanten av en telefon)
+struct DockPreview: View {
+    let style: DockStyle
+    private let icons = ["house.fill", "mic.fill", "book.fill", "books.vertical.fill"]
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Theme.bg
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(0..<6, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.08))
+                        .frame(width: [110, 80, 60, 110, 90, 70][i], height: 8)
+                }
+                Spacer()
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            dock
+        }
+    }
+
+    @ViewBuilder private var dock: some View {
+        switch style {
+        case .ios26:
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 3).fill(Theme.accent).frame(width: 14, height: 14)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.5)).frame(width: 40, height: 4)
+                    Spacer()
+                    Image(systemName: "play.fill").font(.system(size: 8))
+                }
+                .padding(.horizontal, 8).frame(height: 22)
+                .background(.ultraThinMaterial, in: Capsule())
+                iconRow(size: 10, labels: false)
+                    .frame(height: 24)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .padding(6)
+        case .spotify:
+            VStack(spacing: 4) {
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.accent).frame(width: 14, height: 14)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.6)).frame(width: 40, height: 4)
+                    Spacer()
+                    Image(systemName: "play.fill").font(.system(size: 8))
+                }
+                .padding(.horizontal, 6).frame(height: 22)
+                .background(Color(red: 0.36, green: 0.23, blue: 0.18), in: RoundedRectangle(cornerRadius: 5))
+                .padding(.horizontal, 4)
+                iconRow(size: 10, labels: true).padding(.bottom, 4)
+            }
+            .padding(.top, 30)
+            .background(LinearGradient(colors: [.clear, .black.opacity(0.75), .black], startPoint: .top, endPoint: .bottom))
+        case .compact:
+            HStack(spacing: 9) {
+                ForEach(icons, id: \.self) { i in
+                    Image(systemName: i).font(.system(size: 9)).foregroundStyle(i == icons[0] ? Theme.accent : .white.opacity(0.55))
+                }
+                Circle().fill(Theme.accent).frame(width: 18, height: 18)
+                    .overlay { Image(systemName: "play.fill").font(.system(size: 7)).foregroundStyle(Theme.onAccent) }
+            }
+            .padding(.leading, 10).padding(.trailing, 3).frame(height: 24)
+            .background(.ultraThinMaterial, in: Capsule())
+            .padding(.bottom, 8)
+        case .classic:
+            VStack(spacing: 0) {
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.accent).frame(width: 14, height: 14)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.6)).frame(width: 40, height: 4)
+                    Spacer()
+                    Image(systemName: "play.fill").font(.system(size: 8))
+                }
+                .padding(.horizontal, 6).frame(height: 22)
+                .background(Theme.card2)
+                Rectangle().fill(Color.white.opacity(0.1)).frame(height: 0.5)
+                iconRow(size: 10, labels: true).padding(.vertical, 3).background(Theme.card)
+            }
+        }
+    }
+
+    private func iconRow(size: CGFloat, labels: Bool) -> some View {
+        HStack {
+            ForEach(icons, id: \.self) { i in
+                VStack(spacing: 2) {
+                    Image(systemName: i).font(.system(size: size))
+                    if labels { RoundedRectangle(cornerRadius: 1).frame(width: 14, height: 2.5) }
+                }
+                .foregroundStyle(i == icons[0] ? (style == .spotify ? Color.white : Theme.accent) : Color.white.opacity(0.5))
+                .frame(maxWidth: .infinity)
+            }
+        }
     }
 }

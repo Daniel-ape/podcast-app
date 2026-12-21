@@ -250,6 +250,7 @@
 "Hastighet" = "Nopeus";
 "Hastighet och ljud" = "Nopeus ja ääni";
 "Hej" = "Hei";
+"Hel rad med text under" = "Koko palkki tekstein";
 "Hem" = "Koti";
 "Hemsida" = "Kotisivu";
 "Historia" = "Historia";
@@ -352,6 +353,7 @@
 "Kollar flöden: %@ av %@…" = "Tarkistetaan syötteitä: %@ / %@…";
 "Kollar…" = "Tarkistetaan…";
 "Kommer snart" = "Tulossa pian";
+"Kompakt" = "Kompakti";
 "Kontakt och support" = "Yhteystiedot ja tuki";
 "Kontot har inte admin-behörighet." = "Tilillä ei ole ylläpitäjän oikeuksia.";
 "Kontrollera internetanslutningen och dra nedåt för att försöka igen." = "Tarkista internetyhteys ja yritä uudelleen vetämällä alas.";
@@ -403,6 +405,7 @@
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Etsitään äänikirjoja: %@ / %@ podcastia…";
 "Letar…" = "Etsitään…";
 "Lila" = "Violetti";
+"Liten kapsel med spelknapp" = "Pieni kapseli toistopainikkeella";
 "Livsåskådning" = "Elämänkatsomus";
 "Ljudbok" = "Äänikirja";
 "Ljudbok barn" = "Ljudbok barn";
@@ -451,10 +454,12 @@
 "Meddelande" = "Viesti";
 "Meddelande (på)" = "Viesti (päällä)";
 "Meddelande till alla" = "Viesti kaikille";
+"Menyrad" = "Valikkopalkki";
 "Mer" = "Lisää";
 "Mest lyssnat" = "Eniten kuunneltu";
 "Midnatt" = "Keskiyö";
 "Mina poddar i Athena" = "Podcastini Athenassa";
+"Mjuk toning, minispelaren som kort" = "Pehmeä häivytys, minisoitin korttina";
 "Musik" = "Musiikki";
 "NYTT AVSNITT" = "UUSI JAKSO";
 "Namn" = "Nimi";
@@ -599,6 +604,7 @@
 "Svartvit" = "Mustavalkoinen";
 "Svenska" = "Svenska";
 "Sverige" = "Ruotsi";
+"Svävande glas, minispelaren ovanför" = "Leijuva lasi, minisoitin yläpuolella";
 "Syns bara när du är inloggad som admin" = "Näkyy vain, kun olet kirjautunut ylläpitäjänä";
 "Syns inte i appen men finns kvar här. Bra om flödet är trasigt en tid." = "Ei näy sovelluksessa, mutta pysyy täällä. Hyvä, jos syöte on hetken rikki.";
 "Säger till när poddar och ljudböcker du följer får nya avsnitt" = "Ilmoittaa, kun seuraamasi podcastit ja äänikirjat saavat uusia jaksoja";

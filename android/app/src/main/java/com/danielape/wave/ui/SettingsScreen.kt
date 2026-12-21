@@ -1,6 +1,14 @@
 package com.danielape.wave.ui
 
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.CallToAction
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -205,21 +213,23 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Grupperat: först en lista med grupper, tryck för att se gruppens inställningar
     var open by remember { mutableStateOf<String?>(null) }
-    androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
+    // Sidorna under Utseende går tillbaka till Utseende, de andra till listan
+    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad")) "Utseende" else null }
+    androidx.activity.compose.BackHandler(enabled = open != null) { back() }
 
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
         if (fullPage) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Box(
                     Modifier.align(Alignment.CenterStart).size(40.dp).clip(CircleShape).background(W.card2)
-                        .clickable { prefs.updateName(name.trim()); if (open != null) open = null else Nav.pop() },
+                        .clickable { prefs.updateName(name.trim()); if (open != null) back() else Nav.pop() },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 Text(open ?: "Inställningar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
             }
         } else if (open != null) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", background = Color.Black.copy(alpha = 0.35f)) { open = null }
+                SmallCircleIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Tillbaka", background = Color.Black.copy(alpha = 0.35f)) { back() }
                 Spacer(Modifier.width(12.dp))
                 Text(open ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
@@ -351,8 +361,15 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 }
             }
             if (open == "Utseende") item {
-                Text("Tema", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = W.secondary,
-                    modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp))
+                Group {
+                    GroupLink("Tema", Icons.Rounded.Contrast, W.accent) { open = "Tema" }
+                    GroupLink("Accentfärg", Icons.Rounded.ColorLens, W.accent) { open = "Accentfärg" }
+                    GroupLink("Menyrad", Icons.Rounded.CallToAction, W.accent) { open = "Menyrad" }
+                }
+            }
+            if (open == "Menyrad") item { DockPicker() }
+            if (open == "Tema") item {
+                Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf("athena" to "Athena", "oled" to "Svart (OLED)", "dynamic" to "Dynamiskt").forEach { (k, label) ->
                         val on = AppTheme.mode == k
@@ -380,9 +397,8 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
-            if (open == "Utseende") item {
-                Text("Accentfärg", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = W.secondary,
-                    modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 10.dp))
+            if (open == "Accentfärg") item {
+                Spacer(Modifier.height(10.dp))
                 AppTheme.accents.chunked(5).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                         row.forEach { (k, label, color) ->
@@ -610,6 +626,88 @@ fun InfoScreen(kind: String) {
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(AppInfo.contactAddress)); copied = true
                     })
                 }
+            }
+        }
+    }
+}
+
+
+/** Välj menyn längst ner: fyra små ritade förhandsvisningar */
+@Composable
+private fun DockPicker() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppTheme.docks.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (k, label, sub) ->
+                    val on = AppTheme.dock == k
+                    Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.chooseDock(k) }) {
+                        Box(
+                            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp)).background(W.bg)
+                                .border(if (on) 3.dp else 1.dp, if (on) W.accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp)),
+                        ) { DockPreview(k) }
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (on) { Icon(Icons.Rounded.CheckCircle, null, tint = W.accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
+                            Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                        Text(sub, fontSize = 11.sp, color = W.secondary, maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.DockPreview(k: String) {
+    val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Podcasts, Icons.Rounded.AutoStories, Icons.Rounded.LibraryBooks)
+    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(110, 80, 60, 110, 90, 70).forEach { Box(Modifier.size(it.dp, 8.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.08f))) }
+    }
+    @Composable fun iconRow(sel: Color, labels: Boolean) = Row(Modifier.fillMaxWidth()) {
+        icons.forEachIndexed { i, ic ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val c = if (i == 0) sel else Color.White.copy(alpha = 0.5f)
+                Icon(ic, null, tint = c, modifier = Modifier.size(12.dp))
+                if (labels) Box(Modifier.padding(top = 2.dp).size(14.dp, 2.5.dp).background(c))
+            }
+        }
+    }
+    @Composable fun mini(bg: Color, shape: androidx.compose.ui.graphics.Shape, mod: Modifier = Modifier) = Row(
+        mod.fillMaxWidth().height(22.dp).clip(shape).background(bg).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(14.dp).clip(RoundedCornerShape(3.dp)).background(W.accent))
+        Spacer(Modifier.width(5.dp))
+        Box(Modifier.size(40.dp, 4.dp).background(Color.White.copy(alpha = 0.55f)))
+        Spacer(Modifier.weight(1f))
+        Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(11.dp))
+    }
+    val glass = W.card2.copy(alpha = 0.92f)
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        when (k) {
+            "ios26" -> Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                mini(glass, CircleShape)
+                Box(Modifier.fillMaxWidth().height(24.dp).clip(CircleShape).background(glass), contentAlignment = Alignment.Center) { iconRow(W.accent, false) }
+            }
+            "spotify" -> Column(
+                Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f), Color.Black))).padding(top = 30.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                mini(Color(0xFF5B3A2E), RoundedCornerShape(5.dp), Modifier.padding(horizontal = 4.dp))
+                iconRow(Color.White, true)
+            }
+            "compact" -> Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).height(24.dp).clip(CircleShape).background(glass).padding(start = 10.dp, end = 3.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                icons.forEachIndexed { i, ic -> Icon(ic, null, tint = if (i == 0) W.accent else Color.White.copy(alpha = 0.55f), modifier = Modifier.size(10.dp)) }
+                Box(Modifier.size(18.dp).clip(CircleShape).background(W.accent), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, null, tint = W.onAccent, modifier = Modifier.size(10.dp))
+                }
+            }
+            else -> Column {
+                mini(W.card2, RectangleShape)
+                Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.1f)))
+                Box(Modifier.background(W.card).padding(vertical = 3.dp)) { iconRow(W.accent, true) }
             }
         }
     }
