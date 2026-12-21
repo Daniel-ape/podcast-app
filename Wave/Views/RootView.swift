@@ -77,6 +77,10 @@ struct RootView: View {
             if phase == .background {
                 NewEpisodes.rememberLatest(library)
                 NewEpisodes.schedule()
+                // Widgeten visar det man lyssnade på senast, även om man inte tryckt spela sedan appen startade
+                if let e = player.current ?? library.history.first {
+                    WidgetBridge.update(e, position: library.position(for: e), duration: e.duration ?? 0)
+                }
             }
             // Poddkatalogen hämtas varje gång appen öppnas, så nya poddar från admin syns direkt för alla
             if phase == .active {
