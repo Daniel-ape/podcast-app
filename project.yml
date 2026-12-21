@@ -15,6 +15,9 @@ targets:
     sources: [Wave]
     entitlements:
       path: Wave/Wave.entitlements
+      # XcodeGen skriver filen från listan här (utan den blev den tom och widgeten fick ingen data)
+      properties:
+        com.apple.security.application-groups: [group.com.danielape.wave]
     dependencies:
       - package: GoogleCast
         product: GoogleCastDynamic
@@ -62,6 +65,9 @@ targets:
     sources: [AthenaWidget]
     entitlements:
       path: AthenaWidget/AthenaWidget.entitlements
+      # XcodeGen skriver filen från listan här (utan den blev den tom och widgeten fick ingen data)
+      properties:
+        com.apple.security.application-groups: [group.com.danielape.wave]
     info:
       path: AthenaWidget/Info.plist
       properties:
