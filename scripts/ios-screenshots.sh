@@ -82,6 +82,16 @@ shot playeroutput 50
 shot topchart 35
 shot discover 35
 shot discoverbooks 35
+shot pick_theme 12
+shot pick_accent 12
+shot pick_icon 12
+shot pick_dock 12
+shot pick_stats 30
+shot look_athena_gold_ios26 30
+shot look_oled_blue_spotify 30
+shot look_athena_teal_compact 30
+shot look_dynamic_gold_classic 30
+shot look_oled_pink_ios26 30
 shot settings 18
 shot admin 15
 shot adminselect 15

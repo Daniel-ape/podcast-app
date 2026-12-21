@@ -20,6 +20,11 @@ struct WaveApp: App {
         if Shot.isActive {
             UserDefaults.standard.set(Shot.onboardingPage == nil, forKey: "onboarded")
             if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
+            // look_<tema>_<accent>_<meny>, t.ex. look_oled_blue_spotify. Andra bilder: standardutseendet.
+            let look = (Shot.screen ?? "").hasPrefix("look_") ? (Shot.screen ?? "").split(separator: "_").map(String.init) : []
+            UserDefaults.standard.set(look.count > 1 ? look[1] : "athena", forKey: "appTheme")
+            UserDefaults.standard.set(look.count > 2 ? look[2] : "gold", forKey: "accent")
+            UserDefaults.standard.set(look.count > 3 ? look[3] : "ios26", forKey: "dockStyle")
         }
         CastManager.setup()
         // Systemets egna texter och nästa start följer också språket som valts i appen

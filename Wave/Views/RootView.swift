@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var shotPodcast: Podcast?
     @State private var shotShowAll = false
     @State private var shotChart = false
+    /// Skärmbilder av en väljare under Utseende (pick_theme, pick_accent, pick_icon, pick_dock) eller statistiken (pick_stats)
+    @State private var shotPicker: String?
     @Namespace private var playerNS
     @State private var libSegment: LibrarySegment = .pods
     @Environment(\.scenePhase) private var scenePhase
@@ -167,6 +169,31 @@ struct RootView: View {
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)
+        }
+        .fullScreenCover(isPresented: Binding(get: { shotPicker != nil }, set: { if !$0 { shotPicker = nil } })) {
+            NavigationStack {
+                Group {
+                    if shotPicker == "stats" {
+                        ListeningStats()
+                    } else {
+                        List {
+                            Section {
+                                switch shotPicker {
+                                case "theme": ThemePicker()
+                                case "accent": AccentPicker()
+                                case "icon": AppIconPicker()
+                                default: DockPicker()
+                                }
+                            }
+                        }
+                        .tint(Theme.accent)
+                        .scrollContentBackground(.hidden)
+                        .background(ScreenBackground())
+                        .navigationTitle(I18n.t(["theme": "Tema", "accent": "Accentfärg", "icon": "Appikon"][shotPicker ?? ""] ?? "Menyrad"))
+                        .navigationBarTitleDisplayMode(.inline)
+                    }
+                }
+            }
         }
         .fullScreenCover(isPresented: $shotChart) {
             // "Visa alla" för Topp 50 i Finland (bara i testerna)
@@ -314,11 +341,29 @@ extension RootView {
             await prepareShotPlayer(screen)
             return
         }
+        if screen.hasPrefix("pick_") && screen != "pick_stats" {
+            shotPicker = String(screen.dropFirst(5))
+            return
+        }
         for p in catalog.podcasts where !library.isSubscribed(p) {
             library.toggleSubscription(p)
         }
         await library.refreshAll()
         try? await Task.sleep(nanoseconds: 1_500_000_000)
+        if screen == "pick_stats" {
+            library.seedShotStats()
+            shotPicker = "stats"
+            return
+        }
+        if screen.hasPrefix("look_") {
+            // Hemskärmen med ett avsnitt i minispelaren, i utseendet som valts
+            if let e = library.latestEpisodes.first {
+                player.play(e)
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                player.pause()
+            }
+            return
+        }
         switch screen {
         case "explore", "explore2": tab = .search
         case "library": tab = .library

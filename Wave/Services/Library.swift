@@ -303,6 +303,16 @@ final class Library: ObservableObject {
         if let feed { listenByFeed[feed, default: 0] += seconds }
     }
 
+    /// Bara för skärmbilderna: tre veckors påhittad lyssning så att statistiksidan har något att visa
+    func seedShotStats() {
+        let mins: [Double] = [42, 65, 18, 90, 55, 31, 74, 48, 0, 62, 85, 39, 57, 70, 44, 95, 28, 66, 81, 53, 47]
+        for (i, m) in mins.enumerated() {
+            if let d = Calendar.current.date(byAdding: .day, value: -i, to: Date()) { listenByDay[Library.dayKey(d)] = m * 60 }
+        }
+        for (i, p) in subscriptions.prefix(5).enumerated() { listenByFeed[p.feedURL] = Double(5 - i) * 3600 * 1.7 }
+        listenedSeconds = mins.reduce(0, +) * 60
+    }
+
     nonisolated static func dayKey(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)

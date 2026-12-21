@@ -649,7 +649,7 @@ private struct DownloadRow: View {
 }
 
 /// Din lyssning: total tid, dagar i rad, veckans lyssning och dina mest lyssnade poddar
-private struct ListeningStats: View {
+struct ListeningStats: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @EnvironmentObject var catalog: CatalogService
