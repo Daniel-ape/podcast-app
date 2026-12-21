@@ -62,7 +62,7 @@ targets:
   AthenaWidget:
     type: app-extension
     platform: iOS
-    sources: [AthenaWidget]
+    sources: [AthenaWidget, Wave/Config.swift]
     entitlements:
       path: AthenaWidget/AthenaWidget.entitlements
       # XcodeGen skriver filen från listan här (utan den blev den tom och widgeten fick ingen data)

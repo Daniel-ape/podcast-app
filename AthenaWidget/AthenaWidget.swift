@@ -27,8 +27,34 @@ struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        // Appen säger till när något ändras; annars en koll i timmen
-        completion(Timeline(entries: [Entry(date: .now, episode: load())], policy: .after(.now.addingTimeInterval(3600))))
+        // Appen säger till när något ändras; annars en koll var 15:e minut
+        let next = Date.now.addingTimeInterval(15 * 60)
+        if let local = load() {
+            completion(Timeline(entries: [Entry(date: .now, episode: local)], policy: .after(next)))
+            return
+        }
+        // Ingen delad appgrupp (sideloadad med gratis Apple-ID): hämta från databasen i stället
+        Task {
+            let remote = await fetchRemote()
+            completion(Timeline(entries: [Entry(date: .now, episode: remote)], policy: .after(next)))
+        }
+    }
+
+    private func fetchRemote() async -> WidgetEpisode? {
+        guard let device = UIDevice.current.identifierForVendor?.uuidString,
+              let url = URL(string: Config.supabaseURL + "/rest/v1/widget_state?device=eq.\(device)&select=*") else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue(Config.supabaseKey, forHTTPHeaderField: "apikey")
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              let row = rows.first, let title = row["title"] as? String else { return nil }
+        var image: UIImage?
+        if let s = row["art"] as? String, let u = URL(string: s), let (img, _) = try? await URLSession.shared.data(from: u) {
+            image = UIImage(data: img)?.preparingThumbnail(of: CGSize(width: 300, height: 300))
+        }
+        return WidgetEpisode(title: title, podcast: row["podcast"] as? String ?? "",
+                             progress: (row["progress"] as? NSNumber)?.doubleValue ?? 0,
+                             minutesLeft: (row["minutes_left"] as? NSNumber)?.intValue ?? 0, image: image)
     }
 
     private func load() -> WidgetEpisode? {
