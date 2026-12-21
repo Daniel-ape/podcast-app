@@ -180,6 +180,7 @@
 "Du följer inga poddar än. Öppna en podd och välj Följ." = "Et seuraa vielä yhtään podcastia. Avaa podcast ja valitse Seuraa.";
 "Du är ikapp med allt" = "Olet ajan tasalla kaikesta";
 "Du är inte inloggad som admin." = "Et ole kirjautunut ylläpitäjänä.";
+"Dynamiskt" = "Dynaaminen";
 "Dölj" = "Piilota";
 "Dölj alla %lld" = "Piilota kaikki %lld";
 "Dölj alla %@" = "Piilota kaikki %@";
@@ -326,6 +327,7 @@
 "Inte vald" = "Ei valittu";
 "Integritetspolicy" = "Tietosuojaseloste";
 "Island" = "Islanti";
+"Jul" = "Joulu";
 "KLART" = "VALMIS";
 "Kanada" = "Kanada";
 "Kapitel" = "Luvut";
@@ -468,6 +470,7 @@
 "Nytt avsnitt: %@" = "Uusi jakso: %@";
 "Nytt i Athena" = "Uutta Athenassa";
 "Nytt i dag" = "Uutta tänään";
+"Nyår" = "Uusivuosi";
 "När avsnittet tar slut" = "Kun jakso loppuu";
 "När ett avsnitt tar slut" = "Kun jakso loppuu";
 "När poddar och ljudböcker du följer får nya avsnitt" = "Kun seuraamasi podcastit ja äänikirjat saavat uusia jaksoja";
@@ -585,6 +588,8 @@
 "Störst först" = "Suurin ensin";
 "Suomi" = "Suomi";
 "Svarar inte eller saknar avsnitt just nu:\n\n" = "Ei vastaa tai jaksoja puuttuu juuri nyt:\n\n";
+"Svart (OLED)" = "Musta (OLED)";
+"Svartvit" = "Mustavalkoinen";
 "Svenska" = "Svenska";
 "Sverige" = "Ruotsi";
 "Syns bara när du är inloggad som admin" = "Näkyy vain, kun olet kirjautunut ylläpitäjänä";
@@ -640,6 +645,7 @@
 "Tack" = "Kiitos";
 "Tar bort…" = "Poistetaan…";
 "Teknik" = "Teknologia";
+"Tema" = "Teema";
 "Tidigare" = "Aiemmin";
 "Tidigare den här månaden" = "Aiemmin tässä kuussa";
 "Tidslinje" = "Aikajana";
@@ -693,6 +699,7 @@
 "Upptäck" = "Löydä";
 "Upptäck kategorier" = "Löydä kategorioita";
 "Utloggad" = "Kirjauduttu ulos";
+"Utseende" = "Ulkoasu";
 "Utvald" = "Suositeltu";
 "Utvalda" = "Suositellut";
 "Utvalda ljudböcker" = "Suositellut äänikirjat";

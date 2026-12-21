@@ -471,6 +471,7 @@ final class Player: ObservableObject {
             if self.current?.id == e.id {
                 self.artworkImage = img
                 self.artTint = Player.tint(of: img)
+                withAnimation(.easeInOut(duration: 0.8)) { DynamicTint.shared.color = self.artTint }
                 self.updateNowPlaying()
             }
         }

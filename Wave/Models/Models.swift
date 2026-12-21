@@ -122,9 +122,10 @@ enum Theme {
     static let deep = Color(red: 0.620, green: 0.525, blue: 0.314)      // #9E8650 mörkt guld
     static let navy = Color(red: 0.043, green: 0.086, blue: 0.200)      // #0B1633 logons bakgrund
     static let onAccent = Color(red: 0.043, green: 0.063, blue: 0.140)  // mörk text på guld
-    static let bg = Color(red: 0.020, green: 0.035, blue: 0.086)        // djup midnattsblå
-    static let card = Color(red: 0.055, green: 0.082, blue: 0.165)
-    static let card2 = Color(red: 0.090, green: 0.122, blue: 0.220)
+    // Bakgrund och kort följer temat som valts i Inställningar (Athena, Svart OLED eller Dynamiskt)
+    static var bg: Color { AppTheme.current == .oled ? .black : Color(red: 0.020, green: 0.035, blue: 0.086) }   // djup midnattsblå
+    static var card: Color { AppTheme.current == .oled ? Color(red: 0.067, green: 0.067, blue: 0.075) : Color(red: 0.055, green: 0.082, blue: 0.165) }
+    static var card2: Color { AppTheme.current == .oled ? Color(red: 0.11, green: 0.11, blue: 0.125) : Color(red: 0.090, green: 0.122, blue: 0.220) }
     static let secondary = Color(red: 0.62, green: 0.66, blue: 0.76)
     static let brand = LinearGradient(colors: [accent2, accent, deep], startPoint: .topLeading, endPoint: .bottomTrailing)
 
@@ -253,4 +254,30 @@ enum LanguageGuess {
 
     /// Kort märkning som visas på omslagen
     static func label(_ code: String) -> String { code.uppercased() }
+}
+
+/// Appens tema, valt i Inställningar → Utseende
+enum AppTheme: String, CaseIterable {
+    /// Midnattsblått med guld, som Athena alltid sett ut
+    case athena
+    /// Helt svart (sparar batteri på OLED-skärmar)
+    case oled
+    /// Bakgrunden tar färg från omslaget på det som spelas
+    case dynamic
+
+    static var current: AppTheme { AppTheme(rawValue: UserDefaults.standard.string(forKey: "appTheme") ?? "") ?? .athena }
+
+    var title: String {
+        switch self {
+        case .athena: "Athena"
+        case .oled: "Svart (OLED)"
+        case .dynamic: "Dynamiskt"
+        }
+    }
+}
+
+/// Färgen från omslaget som spelas, för det dynamiska temat
+final class DynamicTint: ObservableObject {
+    static let shared = DynamicTint()
+    @Published var color: Color?
 }

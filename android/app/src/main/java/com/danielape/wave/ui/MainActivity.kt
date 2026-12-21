@@ -184,7 +184,14 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         val tvShot = intent?.getStringExtra("tvshot")
-        setContent { WaveTheme { if (tv) com.danielape.wave.ui.tv.TvRoot(tvShot) else Root() } }
+        setContent {
+            WaveTheme {
+                // Dynamiskt tema: färgen från omslaget som spelas
+                val art = WaveApp.player.current?.artworkUrl
+                androidx.compose.runtime.LaunchedEffect(art) { AppTheme.tint = artTint(this@MainActivity, art) }
+                if (tv) com.danielape.wave.ui.tv.TvRoot(tvShot) else Root()
+            }
+        }
         runFeedTest(intent?.getStringExtra("feedtest"))
         // Poddkatalogen hämtas när appen öppnas och sedan varannan minut medan den syns,
         // så nya poddar från admin dyker upp för alla

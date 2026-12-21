@@ -93,9 +93,10 @@ object W {
     val deep = Color(0xFF9E8650)
     val navy = Color(0xFF0B1633)
     val onAccent = Color(0xFF0B1024)
-    val bg = Color(0xFF050916)
-    val card = Color(0xFF0E152A)
-    val card2 = Color(0xFF171F38)
+    // Bakgrund och kort följer temat i Inställningar → Utseende (Athena, Svart OLED eller Dynamiskt)
+    val bg get() = if (AppTheme.mode == "oled") Color.Black else Color(0xFF050916)
+    val card get() = if (AppTheme.mode == "oled") Color(0xFF111113) else Color(0xFF0E152A)
+    val card2 get() = if (AppTheme.mode == "oled") Color(0xFF1C1C20) else Color(0xFF171F38)
     val secondary = Color(0xFF9EA8C2)
     val gold: Brush = Brush.linearGradient(listOf(accent2, accent, deep))
 }
@@ -116,9 +117,25 @@ fun WaveTheme(content: @Composable () -> Unit) {
 }
 
 /** Huvudsidornas bakgrund: midnattsblått med ett svagt sken uppifrån, som på iPhone */
-fun Modifier.screenBackground(): Modifier = this
-    .background(W.bg)
-    .background(Brush.radialGradient(listOf(Color(0xFF1A3375).copy(alpha = 0.5f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(0f, 0f)))
+fun Modifier.screenBackground(): Modifier = when (AppTheme.mode) {
+    // Helt svart, inget sken
+    "oled" -> this.background(Color.Black)
+    // Omslagets färg uppifrån som en mjuk glöd
+    "dynamic" -> this.background(W.bg).background(Brush.verticalGradient(
+        0f to (AppTheme.tint ?: Color(0xFF1A3375)).copy(alpha = 0.75f), 0.65f to Color.Transparent))
+    else -> this.background(W.bg)
+        .background(Brush.radialGradient(listOf(Color(0xFF1A3375).copy(alpha = 0.5f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(0f, 0f)))
+}
+
+/** Appens tema: "athena" (midnattsblått), "oled" (helt svart) eller "dynamic" (färg från omslaget som spelas) */
+object AppTheme {
+    var mode by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("appTheme") ?: "athena")
+        private set
+    /** Färgen från omslaget som spelas, för det dynamiska temat */
+    var tint by androidx.compose.runtime.mutableStateOf<Color?>(null)
+
+    fun set(m: String) { mode = m; WaveApp.prefs.putString("appTheme", m) }
+}
 
 /** Krymper lite vid tryck, som knapparna på iPhone */
 @Composable

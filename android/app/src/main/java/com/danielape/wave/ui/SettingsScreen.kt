@@ -1,5 +1,8 @@
 package com.danielape.wave.ui
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
@@ -272,6 +275,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             }
             if (open == null) item {
                 Group {
+                    GroupLink("Utseende", Icons.Rounded.Palette, W.accent) { open = "Utseende" }
                     GroupLink("Om appen", Icons.Rounded.Info, W.accent) { open = "Om appen" }
                 }
             }
@@ -344,6 +348,36 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 Group {
                     SettingRow("Rensa lyssningshistorik", icon = Icons.Rounded.History, onClick = { confirm = "history" })
                     SettingRow("Återställ appen", color = Color(0xFFFF6B6B), icon = Icons.Rounded.Delete, onClick = { confirm = "reset" })
+                }
+            }
+            if (open == "Utseende") item {
+                Text("Tema", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = W.secondary,
+                    modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf("athena" to "Athena", "oled" to "Svart (OLED)", "dynamic" to "Dynamiskt").forEach { (k, label) ->
+                        val on = AppTheme.mode == k
+                        Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.set(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            val bg = when (k) {
+                                "athena" -> Brush.verticalGradient(listOf(Color(0xFF1A3375), Color(0xFF050916)))
+                                "oled" -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                                else -> Brush.linearGradient(listOf(Color(0xFF8E44AD), Color(0xFFE67E22).copy(alpha = 0.7f), Color(0xFF050916)))
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(14.dp)).background(bg)
+                                    .border(if (on) 3.dp else 1.dp, if (on) W.accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                                    .padding(10.dp),
+                                contentAlignment = Alignment.BottomStart,
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Box(Modifier.size(34.dp, 6.dp).clip(RoundedCornerShape(3.dp)).background(W.accent))
+                                    Box(Modifier.size(50.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.35f)))
+                                    Box(Modifier.size(40.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.2f)))
+                                }
+                            }
+                            Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.padding(top = 8.dp), maxLines = 1)
+                        }
+                    }
                 }
             }
             if (open == "Om appen") item {

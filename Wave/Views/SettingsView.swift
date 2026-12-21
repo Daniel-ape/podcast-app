@@ -314,8 +314,9 @@ struct AppSettingsView: View {
 
 
                 Section {
-                    group("Appikon", icon: "app.fill", color: .purple) {
-                        Section { AppIconPicker() }
+                    group("Utseende", icon: "paintbrush.fill", color: .purple) {
+                        Section(I18n.t("Tema")) { ThemePicker() }
+                        Section(I18n.t("Appikon")) { AppIconPicker() }
                     }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
@@ -513,6 +514,9 @@ struct AppIconPicker: View {
         ("AppIconMidnight", "PreviewMidnight", "Midnatt"),
         ("AppIconLight", "PreviewLight", "Ljus"),
         ("AppIconGold", "PreviewGold", "Guld"),
+        ("AppIconMono", "PreviewMono", "Svartvit"),
+        ("AppIconChristmas", "PreviewChristmas", "Jul"),
+        ("AppIconNewYear", "PreviewNewYear", "Nyår"),
     ]
 
     var body: some View {
@@ -554,5 +558,57 @@ struct AppIconPicker: View {
         .alert(I18n.t("Kunde inte byta ikon"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(error ?? "") }
+    }
+}
+
+/// Välj tema: Athena (midnattsblått), Svart (OLED) eller Dynamiskt (färg från omslaget som spelas)
+struct ThemePicker: View {
+    @AppStorage("appTheme") private var theme = "athena"
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(AppTheme.allCases, id: \.rawValue) { t in
+                let on = theme == t.rawValue
+                Button {
+                    withAnimation(.easeInOut(duration: 0.3)) { theme = t.rawValue }
+                } label: {
+                    VStack(spacing: 8) {
+                        swatch(t)
+                            .frame(height: 96)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(on ? Theme.accent : Color.white.opacity(0.12), lineWidth: on ? 3 : 1)
+                            }
+                        Tx(t.title).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.selection, trigger: on)
+            }
+        }
+        .padding(.vertical, 8)
+        .listRowBackground(Color.clear)
+    }
+
+    /// Liten förhandsvisning av temat: bakgrund, ett kort och en guldrad
+    @ViewBuilder private func swatch(_ t: AppTheme) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            switch t {
+            case .athena:
+                LinearGradient(colors: [Color(red: 0.10, green: 0.20, blue: 0.46), Color(red: 0.02, green: 0.035, blue: 0.086)], startPoint: .top, endPoint: .bottom)
+            case .oled:
+                Color.black
+            case .dynamic:
+                LinearGradient(colors: [.purple, .orange.opacity(0.7), Color(red: 0.02, green: 0.035, blue: 0.086)], startPoint: .topLeading, endPoint: .bottom)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                RoundedRectangle(cornerRadius: 3).fill(Theme.accent).frame(width: 34, height: 6)
+                RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.35)).frame(width: 50, height: 5)
+                RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.2)).frame(width: 40, height: 5)
+            }
+            .padding(10)
+        }
     }
 }
