@@ -88,9 +88,10 @@ import com.danielape.wave.shortEpisodeTitle
 
 /** Athenas färger – samma som i iPhone-appen */
 object W {
-    val accent = Color(0xFFC9B27C)
-    val accent2 = Color(0xFFF1E3B8)
-    val deep = Color(0xFF9E8650)
+    // Accentfärgen går att byta i Inställningar → Utseende (guld är standard)
+    val accent get() = AppTheme.accentColor
+    val accent2 get() = androidx.compose.ui.graphics.lerp(AppTheme.accentColor, Color.White, 0.6f)
+    val deep get() = androidx.compose.ui.graphics.lerp(AppTheme.accentColor, Color.Black, 0.22f)
     val navy = Color(0xFF0B1633)
     val onAccent = Color(0xFF0B1024)
     // Bakgrund och kort följer temat i Inställningar → Utseende (Athena, Svart OLED eller Dynamiskt)
@@ -98,7 +99,7 @@ object W {
     val card get() = if (AppTheme.mode == "oled") Color(0xFF111113) else Color(0xFF0E152A)
     val card2 get() = if (AppTheme.mode == "oled") Color(0xFF1C1C20) else Color(0xFF171F38)
     val secondary = Color(0xFF9EA8C2)
-    val gold: Brush = Brush.linearGradient(listOf(accent2, accent, deep))
+    val gold: Brush get() = Brush.linearGradient(listOf(accent2, accent, deep))
 }
 
 @Composable
@@ -135,6 +136,20 @@ object AppTheme {
     var tint by androidx.compose.runtime.mutableStateOf<Color?>(null)
 
     fun set(m: String) { mode = m; WaveApp.prefs.putString("appTheme", m) }
+
+    /** Accentfärger att välja mellan: nyckel, namn, färg */
+    val accents = listOf(
+        Triple("gold", "Guld", Color(0xFFC9B27C)), Triple("blue", "Blå", Color(0xFF6B9EFF)),
+        Triple("teal", "Turkos", Color(0xFF4DD1D1)), Triple("green", "Grön", Color(0xFF66D685)),
+        Triple("pink", "Rosa", Color(0xFFFF85B8)), Triple("purple", "Lila", Color(0xFFB38FFF)),
+        Triple("orange", "Orange", Color(0xFFFF9E4D)), Triple("red", "Röd", Color(0xFFFF6B6B)),
+        Triple("white", "Vit", Color(0xFFEBEBF0)),
+    )
+    var accent by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("accent") ?: "gold")
+        private set
+    val accentColor: Color get() = accents.firstOrNull { it.first == accent }?.third ?: accents[0].third
+
+    fun setAccent(k: String) { accent = k; WaveApp.prefs.putString("accent", k) }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */

@@ -80,6 +80,7 @@
 "%@: %@ st." = "%@: %@.";
 "1 ljudbok" = "1 audiobook";
 "1 podd" = "1 podcast";
+"Accentfärg" = "Accent color";
 "Admin" = "Admin";
 "Adminpanel" = "Admin panel";
 "Admins" = "Admins";
@@ -131,6 +132,7 @@
 "Barn" = "Children";
 "Bibliotek" = "Library";
 "Bluetooth-hörlurar och högtalare" = "Bluetooth headphones and speakers";
+"Blå" = "Blue";
 "Borttagen" = "Deleted";
 "Byt kategori" = "Change category";
 "Byt kategori…" = "Change category…";
@@ -234,6 +236,7 @@
 "God kväll" = "Good evening";
 "God morgon" = "Good morning";
 "God natt" = "Good night";
+"Grön" = "Green";
 "Guld" = "Gold";
 "Gör hela appen på svenska, finska eller engelska" = "The whole app in Swedish, Finnish or English";
 "Gör utvald" = "Make featured";
@@ -399,6 +402,7 @@
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Looking for audiobooks: %lld of %lld podcasts…";
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Looking for audiobooks: %@ of %@ podcasts…";
 "Letar…" = "Searching…";
+"Lila" = "Purple";
 "Livsåskådning" = "Religion & spirituality";
 "Ljudbok" = "Audiobook";
 "Ljudbok barn" = "Ljudbok barn";
@@ -483,6 +487,7 @@
 "Om podden" = "About the podcast";
 "Omslag" = "Cover art";
 "Omslag (länk till bild)" = "Cover art (image link)";
+"Orange" = "Orange";
 "Ordning: ljudböcker" = "Order: audiobooks";
 "Ordning: poddar" = "Order: podcasts";
 "Ordningen sparad" = "Order saved";
@@ -526,6 +531,8 @@
 "Rensa lyssningshistorik" = "Clear listening history";
 "Rensa lyssningshistoriken?" = "Clear the listening history?";
 "Rensa senaste" = "Clear recent";
+"Rosa" = "Pink";
+"Röd" = "Red";
 "Röstförstärkning" = "Voice boost";
 "SENASTE AVSNITT" = "LATEST EPISODE";
 "SPELAS FRÅN" = "PLAYING FROM";
@@ -683,6 +690,7 @@
 "Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." = "Tap “Add audiobook” or import an OPML file.";
 "Tryck på ”Lägg till podd”." = "Tap “Add podcast”.";
 "Tryck på ••• vid ett avsnitt och välj ”Spela härnäst”." = "Tap ••• on an episode and choose “Play next”.";
+"Turkos" = "Teal";
 "Tv:n eller högtalaren måste vara på samma wifi som telefonen." = "The TV or speaker must be on the same Wi-Fi as your phone.";
 "Tydligare röster och jämnare ljud" = "Clearer voices and more even sound";
 "Typ" = "Type";
@@ -735,6 +743,7 @@
 "Visas under Ljudböcker i stället för bland poddarna" = "Shown under Audiobooks instead of among the podcasts";
 "Visas överst på startsidan. Användaren kan stänga det, men ett nytt meddelande visas igen." = "Shown at the top of the home page. The user can close it, but a new message shows again.";
 "Visas överst under Podcast och på startsidan" = "Shown at the top under Podcasts and on the home page";
+"Vit" = "White";
 "Välj alla %lld" = "Select all %lld";
 "Välj alla %@" = "Select all %@";
 "Välj flera" = "Select multiple";

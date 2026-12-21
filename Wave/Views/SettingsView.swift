@@ -316,6 +316,7 @@ struct AppSettingsView: View {
                 Section {
                     group("Utseende", icon: "paintbrush.fill", color: .purple) {
                         Section(I18n.t("Tema")) { ThemePicker() }
+                        Section(I18n.t("Accentfärg")) { AccentPicker() }
                         Section(I18n.t("Appikon")) { AppIconPicker() }
                     }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
@@ -610,5 +611,37 @@ struct ThemePicker: View {
             }
             .padding(10)
         }
+    }
+}
+
+/// Välj accentfärg: knappar, markeringar och detaljer i hela appen
+struct AccentPicker: View {
+    @AppStorage("accent") private var accent = "gold"
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 14) {
+            ForEach(AccentChoice.allCases, id: \.rawValue) { c in
+                let on = accent == c.rawValue
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) { accent = c.rawValue }
+                } label: {
+                    VStack(spacing: 6) {
+                        Circle()
+                            .fill(LinearGradient(colors: [c.light, c.color, c.dark], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 40, height: 40)
+                            .overlay {
+                                if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.onAccent) }
+                            }
+                            .overlay { Circle().strokeBorder(Color.white.opacity(on ? 0.9 : 0.12), lineWidth: on ? 2.5 : 1).padding(-4) }
+                        Tx(c.title).font(.caption2.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.selection, trigger: on)
+            }
+        }
+        .padding(.vertical, 10)
+        .listRowBackground(Color.clear)
     }
 }

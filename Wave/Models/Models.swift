@@ -117,9 +117,10 @@ struct Episode: Codable, Identifiable, Hashable {
 
 enum Theme {
     // Athenas färger, tagna från logon: guld på midnattsblått
-    static let accent = Color(red: 0.788, green: 0.698, blue: 0.486)    // #C9B27C guld
-    static let accent2 = Color(red: 0.945, green: 0.890, blue: 0.722)   // #F1E3B8 ljust guld
-    static let deep = Color(red: 0.620, green: 0.525, blue: 0.314)      // #9E8650 mörkt guld
+    // Accentfärgen går att byta i Inställningar → Utseende (guld är standard)
+    static var accent: Color { AccentChoice.current.color }
+    static var accent2: Color { AccentChoice.current.light }
+    static var deep: Color { AccentChoice.current.dark }
     static let navy = Color(red: 0.043, green: 0.086, blue: 0.200)      // #0B1633 logons bakgrund
     static let onAccent = Color(red: 0.043, green: 0.063, blue: 0.140)  // mörk text på guld
     // Bakgrund och kort följer temat som valts i Inställningar (Athena, Svart OLED eller Dynamiskt)
@@ -127,7 +128,7 @@ enum Theme {
     static var card: Color { AppTheme.current == .oled ? Color(red: 0.067, green: 0.067, blue: 0.075) : Color(red: 0.055, green: 0.082, blue: 0.165) }
     static var card2: Color { AppTheme.current == .oled ? Color(red: 0.11, green: 0.11, blue: 0.125) : Color(red: 0.090, green: 0.122, blue: 0.220) }
     static let secondary = Color(red: 0.62, green: 0.66, blue: 0.76)
-    static let brand = LinearGradient(colors: [accent2, accent, deep], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static var brand: LinearGradient { LinearGradient(colors: [accent2, accent, deep], startPoint: .topLeading, endPoint: .bottomTrailing) }
 
     static let categoryNames: [String: String] = [
         "True Crime": "True crime", "Comedy": "Humor", "Sports": "Sport", "News": "Nyheter",
@@ -280,4 +281,43 @@ enum AppTheme: String, CaseIterable {
 final class DynamicTint: ObservableObject {
     static let shared = DynamicTint()
     @Published var color: Color?
+}
+
+/// Accentfärger att välja mellan i Inställningar → Utseende
+enum AccentChoice: String, CaseIterable {
+    case gold, blue, teal, green, pink, purple, orange, red, white
+
+    static var current: AccentChoice { AccentChoice(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .gold }
+
+    private var rgb: (Double, Double, Double) {
+        switch self {
+        case .gold: (0.788, 0.698, 0.486)
+        case .blue: (0.42, 0.62, 1.0)
+        case .teal: (0.30, 0.82, 0.82)
+        case .green: (0.40, 0.84, 0.52)
+        case .pink: (1.0, 0.52, 0.72)
+        case .purple: (0.70, 0.56, 1.0)
+        case .orange: (1.0, 0.62, 0.30)
+        case .red: (1.0, 0.42, 0.42)
+        case .white: (0.92, 0.92, 0.94)
+        }
+    }
+    var color: Color { Color(red: rgb.0, green: rgb.1, blue: rgb.2) }
+    /// Ljusare och mörkare variant, för guldtonade ytor och övergångar
+    var light: Color { Color(red: rgb.0 + (1 - rgb.0) * 0.6, green: rgb.1 + (1 - rgb.1) * 0.6, blue: rgb.2 + (1 - rgb.2) * 0.6) }
+    var dark: Color { Color(red: rgb.0 * 0.78, green: rgb.1 * 0.78, blue: rgb.2 * 0.78) }
+
+    var title: String {
+        switch self {
+        case .gold: "Guld"
+        case .blue: "Blå"
+        case .teal: "Turkos"
+        case .green: "Grön"
+        case .pink: "Rosa"
+        case .purple: "Lila"
+        case .orange: "Orange"
+        case .red: "Röd"
+        case .white: "Vit"
+        }
+    }
 }

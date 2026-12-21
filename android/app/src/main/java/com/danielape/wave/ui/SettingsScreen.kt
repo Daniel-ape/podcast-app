@@ -380,6 +380,27 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     }
                 }
             }
+            if (open == "Utseende") item {
+                Text("Accentfärg", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = W.secondary,
+                    modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 10.dp))
+                AppTheme.accents.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        row.forEach { (k, label, color) ->
+                            val on = AppTheme.accent == k
+                            Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.setAccent(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    Modifier.size(48.dp).border(if (on) 2.5.dp else 1.dp, Color.White.copy(alpha = if (on) 0.9f else 0.12f), CircleShape)
+                                        .padding(4.dp).clip(CircleShape).background(color),
+                                    contentAlignment = Alignment.Center,
+                                ) { if (on) Icon(Icons.Rounded.Check, null, tint = W.onAccent, modifier = Modifier.size(18.dp)) }
+                                Text(label, fontSize = 11.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                            }
+                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
             if (open == "Om appen") item {
                 Group {
                     SettingRow("Om Athena", icon = Icons.Rounded.Info, onClick = { Nav.push(Route.About) })

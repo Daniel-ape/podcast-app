@@ -80,6 +80,7 @@
 "%@: %@ st." = "%@: %@ kpl.";
 "1 ljudbok" = "1 äänikirja";
 "1 podd" = "1 podcast";
+"Accentfärg" = "Korostusväri";
 "Admin" = "Ylläpito";
 "Adminpanel" = "Ylläpitopaneeli";
 "Admins" = "Ylläpitäjät";
@@ -131,6 +132,7 @@
 "Barn" = "Lapset";
 "Bibliotek" = "Kirjasto";
 "Bluetooth-hörlurar och högtalare" = "Bluetooth-kuulokkeet ja -kaiuttimet";
+"Blå" = "Sininen";
 "Borttagen" = "Poistettu";
 "Byt kategori" = "Vaihda kategoria";
 "Byt kategori…" = "Vaihda kategoria…";
@@ -234,6 +236,7 @@
 "God kväll" = "Hyvää iltaa";
 "God morgon" = "Hyvää huomenta";
 "God natt" = "Hyvää yötä";
+"Grön" = "Vihreä";
 "Guld" = "Kulta";
 "Gör hela appen på svenska, finska eller engelska" = "Koko sovellus ruotsiksi, suomeksi tai englanniksi";
 "Gör utvald" = "Tee suositelluksi";
@@ -399,6 +402,7 @@
 "Letar efter ljudböcker: %lld av %lld poddar…" = "Etsitään äänikirjoja: %lld / %lld podcastia…";
 "Letar efter ljudböcker: %@ av %@ poddar…" = "Etsitään äänikirjoja: %@ / %@ podcastia…";
 "Letar…" = "Etsitään…";
+"Lila" = "Violetti";
 "Livsåskådning" = "Elämänkatsomus";
 "Ljudbok" = "Äänikirja";
 "Ljudbok barn" = "Ljudbok barn";
@@ -483,6 +487,7 @@
 "Om podden" = "Tietoa podcastista";
 "Omslag" = "Kansikuva";
 "Omslag (länk till bild)" = "Kansikuva (kuvan linkki)";
+"Orange" = "Oranssi";
 "Ordning: ljudböcker" = "Järjestys: äänikirjat";
 "Ordning: poddar" = "Järjestys: podcastit";
 "Ordningen sparad" = "Järjestys tallennettu";
@@ -526,6 +531,8 @@
 "Rensa lyssningshistorik" = "Tyhjennä kuunteluhistoria";
 "Rensa lyssningshistoriken?" = "Tyhjennetäänkö kuunteluhistoria?";
 "Rensa senaste" = "Tyhjennä viimeisimmät";
+"Rosa" = "Pinkki";
+"Röd" = "Punainen";
 "Röstförstärkning" = "Äänen vahvistus";
 "SENASTE AVSNITT" = "UUSIN JAKSO";
 "SPELAS FRÅN" = "SOITETAAN";
@@ -683,6 +690,7 @@
 "Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." = "Napauta ”Lisää äänikirja” tai tuo OPML-tiedosto.";
 "Tryck på ”Lägg till podd”." = "Napauta ”Lisää podcast”.";
 "Tryck på ••• vid ett avsnitt och välj ”Spela härnäst”." = "Napauta jakson ••• ja valitse ”Toista seuraavaksi”.";
+"Turkos" = "Turkoosi";
 "Tv:n eller högtalaren måste vara på samma wifi som telefonen." = "Television tai kaiuttimen on oltava samassa wifi-verkossa kuin puhelin.";
 "Tydligare röster och jämnare ljud" = "Selkeämmät äänet ja tasaisempi ääni";
 "Typ" = "Tyyppi";
@@ -735,6 +743,7 @@
 "Visas under Ljudböcker i stället för bland poddarna" = "Näkyy äänikirjoissa podcastien sijaan";
 "Visas överst på startsidan. Användaren kan stänga det, men ett nytt meddelande visas igen." = "Näkyy etusivun ylälaidassa. Käyttäjä voi sulkea sen, mutta uusi viesti näkyy taas.";
 "Visas överst under Podcast och på startsidan" = "Näkyy ylimpänä Podcastit-välilehdellä ja etusivulla";
+"Vit" = "Valkoinen";
 "Välj alla %lld" = "Valitse kaikki %lld";
 "Välj alla %@" = "Valitse kaikki %@";
 "Välj flera" = "Valitse useita";
