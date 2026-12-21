@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -119,6 +121,8 @@ fun NowPlayingScreen() {
     var showSleep by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
+    var showEpChapters by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var showCast by remember { mutableStateOf(false) }
 
     // Kapitel för ljudböcker: hämta flödet om det inte redan finns
@@ -185,7 +189,16 @@ fun NowPlayingScreen() {
                             if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) }
                         })
                 }
-                Spacer(Modifier.width(44.dp))
+                // Dela avsnittet från där man är just nu
+                IconButton(onClick = {
+                    val t = player.position
+                    val text = tr("Lyssna på \"#1\" från #2").replace("#1", e.title).replace("#2", clock(t)) + "\n" + com.danielape.wave.ShareLinks.url(e, t)
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    ctx.startActivity(android.content.Intent.createChooser(send, null))
+                }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.Share, tr("Dela från här"), tint = Color.White, modifier = Modifier.size(24.dp))
+                }
             }
 
             // Stort omslag
@@ -216,6 +229,11 @@ fun NowPlayingScreen() {
                     if (chapterIndex >= 0) {
                         Chip(Icons.AutoMirrored.Rounded.List, tr("Kapitel ${chapterIndex + 1} av ${chapters.size}")) { showChapters = true }
                         Spacer(Modifier.width(8.dp))
+                    } else {
+                        // Kapitel inne i avsnittet: det som spelas nu, tryck för hela listan
+                        com.danielape.wave.Chapters.current(player.chapters, shown)?.let { i ->
+                            Chip(Icons.AutoMirrored.Rounded.List, player.chapters[i].title) { showEpChapters = true }
+                        }
                     }
                 }
                 // Rak tidslinje
@@ -296,6 +314,11 @@ fun NowPlayingScreen() {
     }
     if (showSleep) {
         ModalBottomSheet(onDismissRequest = { showSleep = false }, containerColor = W.card) { SleepSheet(now) { showSleep = false } }
+    }
+    if (showEpChapters) {
+        ModalBottomSheet(onDismissRequest = { showEpChapters = false }, containerColor = W.card) {
+            EpisodeChapterSheet { showEpChapters = false }
+        }
     }
     if (showChapters) {
         ModalBottomSheet(onDismissRequest = { showChapters = false }, containerColor = W.card) {
@@ -642,6 +665,40 @@ private fun CastSheet(onClose: () -> Unit) {
         if (routes.isEmpty()) {
             Text("Letar efter Chromecast-enheter på ditt wifi …", fontSize = 13.sp, color = W.secondary,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+        }
+    }
+}
+
+/** Kapitlen i avsnittet som spelas: tryck för att hoppa dit */
+@Composable
+private fun EpisodeChapterSheet(onDone: () -> Unit) {
+    val player = WaveApp.player
+    val now = com.danielape.wave.Chapters.current(player.chapters, player.position)
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, (now ?: 0) - 2))
+    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Text("Kapitel", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), state = state) {
+            items(player.chapters.size) { i ->
+                val ch = player.chapters[i]
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        player.seek(ch.start)
+                        if (!player.isPlaying) player.play()
+                        onDone()
+                    }.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.width(28.dp)) {
+                        if (i == now) PlayingBars(player.isPlaying)
+                        else androidx.compose.material3.Text("${i + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = W.secondary)
+                    }
+                    androidx.compose.material3.Text(ch.title, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (i == now) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (i == now) W.accent else Color.White, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    androidx.compose.material3.Text(clock(ch.start), fontSize = 13.sp, color = W.secondary)
+                }
+            }
         }
     }
 }

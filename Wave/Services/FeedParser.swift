@@ -26,6 +26,7 @@ final class FeedParser: NSObject, XMLParserDelegate {
     private var text = ""
     private var item: [String: String] = [:]
     private var itemImage: String?
+    private var itemChapters: String?
     private var itemEnclosure: String?
 
     init(feedURL: String) {
@@ -103,6 +104,9 @@ final class FeedParser: NSObject, XMLParserDelegate {
             item = [:]
             itemImage = nil
             itemEnclosure = nil
+            itemChapters = nil
+        case "podcast:chapters":
+            if inItem { itemChapters = attributeDict["url"] }
         case "enclosure":
             if inItem, let u = attributeDict["url"] {
                 let type = attributeDict["type"] ?? ""
@@ -151,7 +155,8 @@ final class FeedParser: NSObject, XMLParserDelegate {
                         audioURL: audio,
                         pubDate: FeedParser.parseDate(item["pubDate"] ?? item["published"]),
                         duration: FeedParser.parseDuration(item["itunes:duration"]),
-                        artworkURL: itemImage
+                        artworkURL: itemImage,
+                        chaptersURL: itemChapters
                     )
                     episodes.append(ep)
                 }

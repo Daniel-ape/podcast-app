@@ -3,6 +3,7 @@ import UIKit
 
 enum LibraryRoute: Hashable {
     case downloads, queue, saved, history, stats
+    case smartToday, smartShort, smartStarted
 }
 
 enum LibrarySegment: Hashable {
@@ -58,6 +59,21 @@ struct LibraryView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
+
+                    // Smarta listor: räknas fram av sig själva från poddarna man följer
+                    if !library.subscriptions.isEmpty {
+                        Tx("Smarta listor").font(.title3.weight(.bold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 22)
+                            .padding(.bottom, 4)
+                        VStack(spacing: 0) {
+                            LibraryMenuRow(icon: "sparkles", title: "Nytt i dag", count: SmartLists.today(library).count, route: .smartToday)
+                            LibraryMenuRow(icon: "timer", title: "Korta avsnitt", count: nil, route: .smartShort)
+                            LibraryMenuRow(icon: "play.circle", title: "Påbörjade", count: SmartLists.started(library).count, route: .smartStarted, last: true)
+                        }
+                        .padding(.horizontal, 16)
+                    }
 
                     podsGrid
                 }
@@ -220,6 +236,9 @@ struct LibraryPage: View {
         case .downloads: "Nedladdat"
         case .history: "Historik"
         case .stats: "Din lyssning"
+        case .smartToday: "Nytt i dag"
+        case .smartShort: "Korta avsnitt"
+        case .smartStarted: "Påbörjade"
         }
     }
 
@@ -239,6 +258,24 @@ struct LibraryPage: View {
                 .padding(.top, 4)
 
                 switch route {
+                case .smartToday, .smartShort, .smartStarted:
+                    let list = route == .smartToday ? SmartLists.today(library)
+                        : route == .smartShort ? SmartLists.short(library) : SmartLists.started(library)
+                    if list.isEmpty {
+                        EmptyState(icon: "sparkles", title: "Inget här just nu",
+                                   text: route == .smartToday ? "Inga nya avsnitt från dina poddar det senaste dygnet."
+                                       : route == .smartShort ? "Inga korta avsnitt du inte har lyssnat på."
+                                       : "Avsnitt du har börjat på men inte lyssnat klart dyker upp här.")
+                    } else {
+                        if route == .smartShort {
+                            Tx("Under 20 minuter, som du inte har lyssnat på").font(.footnote).foregroundStyle(Theme.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 6)
+                        }
+                        LazyVStack(spacing: 0) {
+                            ForEach(list) { e in EpisodeRow(episode: e) }
+                        }
+                        .padding(.top, 6)
+                    }
                 case .stats:
                     ListeningStats()
                 case .queue:
@@ -740,5 +777,37 @@ private struct StatTile: View {
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .padding(14)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+/// Smarta listor från poddarna man följer
+enum SmartLists {
+    private static func all(_ lib: Library) -> [Episode] {
+        lib.subscriptions.flatMap { lib.episodesByFeed[$0.feedURL] ?? [] }
+    }
+
+    /// Nya avsnitt det senaste dygnet
+    @MainActor static func today(_ lib: Library) -> [Episode] {
+        let since = Date().addingTimeInterval(-24 * 3600)
+        return all(lib).filter { ($0.pubDate ?? .distantPast) >= since }
+            .sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
+    }
+
+    /// Korta avsnitt (under 20 min) som man inte har lyssnat på, nyast först
+    @MainActor static func short(_ lib: Library) -> [Episode] {
+        all(lib).filter { e in
+            guard let d = e.duration, d > 60, d < 20 * 60 else { return false }
+            return !lib.isPlayed(e)
+        }
+        .sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
+        .prefix(60).map { $0 }
+    }
+
+    /// Påbörjade men inte klara
+    @MainActor static func started(_ lib: Library) -> [Episode] {
+        let ids = Set(lib.history.map(\.id))
+        let fromHistory = lib.history.filter { lib.position(for: $0) > 15 && !lib.isPlayed($0) }
+        let more = all(lib).filter { !ids.contains($0.id) && lib.position(for: $0) > 15 && !lib.isPlayed($0) }
+        return fromHistory + more
     }
 }

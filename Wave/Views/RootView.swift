@@ -137,6 +137,8 @@ struct RootView: View {
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
                 .preferredColorScheme(.dark)
         }
+        // Länkar som öppnar appen: delade avsnitt (athena://play?…) och widgeten (athena://resume)
+        .onOpenURL { url in Task { await openLink(url) } }
         .sheet(item: $openedPodcast) { p in
             NavigationStack { PodcastView(podcast: p).podcastDestinations() }
                 .environmentObject(library).environmentObject(player).environmentObject(catalog)
@@ -188,6 +190,29 @@ struct RootView: View {
 }
 
 extension RootView {
+    func openLink(_ url: URL) async {
+        if url.host == "resume" {
+            if player.current != nil {
+                if !player.isPlaying { player.toggle() }
+                openPlayer()
+            }
+            return
+        }
+        guard let link = ShareLinks.parse(url) else { return }
+        let known = library.subscriptions.first { $0.feedURL == link.feed } ?? catalog.all.first { $0.feedURL == link.feed }
+        let pod = known ?? Podcast(feedURL: link.feed, title: "", author: "", artworkURL: nil, summary: nil, category: nil)
+        var eps = library.episodesByFeed[link.feed] ?? []
+        if !eps.contains(where: { $0.id == link.episode }) { eps = await library.refresh(pod)?.episodes ?? [] }
+        guard let e = eps.first(where: { $0.id == link.episode }) else {
+            if known != nil { openedPodcast = pod }
+            return
+        }
+        player.play(e)
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        player.seek(to: link.time)
+        openPlayer()
+    }
+
     /// Öppnar spelaren: på iPad som panel till höger (trycker man igen stängs den), annars i helskärm
     func openPlayer(toggle: Bool = false) {
         if usesPanel {

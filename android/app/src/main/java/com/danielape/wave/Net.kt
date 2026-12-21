@@ -248,6 +248,7 @@ object FeedParser {
         var depthInImage = false
         var item = mutableMapOf<String, String>()
         var itemImage: String? = null
+        var itemChapters: String? = null
         var itemAudio: String? = null
         var itemAudioIsAudio = false
         val text = StringBuilder()
@@ -271,8 +272,9 @@ object FeedParser {
                         text.setLength(0)
                         when (val name = p.name.lowercase()) {
                             "item", "entry" -> {
-                                inItem = true; item = mutableMapOf(); itemImage = null; itemAudio = null; itemAudioIsAudio = false
+                                inItem = true; item = mutableMapOf(); itemImage = null; itemAudio = null; itemAudioIsAudio = false; itemChapters = null
                             }
+                            "podcast:chapters" -> if (inItem) itemChapters = p.getAttributeValue(null, "url")
                             "enclosure" -> if (inItem) offerAudio(p.getAttributeValue(null, "url"), p.getAttributeValue(null, "type"))
                             "media:content" -> if (inItem) offerAudio(p.getAttributeValue(null, "url"), p.getAttributeValue(null, "type") ?: p.getAttributeValue(null, "medium"))
                             "link" -> if (inItem && p.getAttributeValue(null, "rel") == "enclosure") {
@@ -310,6 +312,7 @@ object FeedParser {
                                         pubDate = parseDate(item["pubdate"] ?: item["published"] ?: item["updated"] ?: item["dc:date"]),
                                         duration = parseDuration(item["itunes:duration"]),
                                         artworkUrl = itemImage,
+                                        chaptersUrl = itemChapters,
                                     )
                                 }
                             } else if (value.isNotEmpty() && !item.containsKey(name)) {

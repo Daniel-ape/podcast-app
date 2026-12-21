@@ -31,6 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.BarChart
@@ -90,6 +93,17 @@ fun LibraryScreen() {
                 MenuRow(Icons.Rounded.DownloadForOffline, "Nedladdat", lib.downloads.size) { Nav.push(Route.Downloads) }
                 MenuRow(Icons.Rounded.History, "Historik", null) { Nav.push(Route.LibPage(3)) }
                 MenuRow(Icons.Rounded.BarChart, "Din lyssning", null, last = true) { Nav.push(Route.LibPage(4)) }
+            }
+        }
+        // Smarta listor: räknas fram av sig själva från poddarna man följer
+        if (lib.subscriptions.isNotEmpty()) {
+            item { Text("Smarta listor", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 22.dp, bottom = 4.dp)) }
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    MenuRow(Icons.Rounded.AutoAwesome, "Nytt i dag", SmartLists.today().size) { Nav.push(Route.LibPage(5)) }
+                    MenuRow(Icons.Rounded.Timer, "Korta avsnitt", null) { Nav.push(Route.LibPage(6)) }
+                    MenuRow(Icons.Rounded.PlayCircleOutline, "Påbörjade", SmartLists.started().size, last = true) { Nav.push(Route.LibPage(7)) }
+                }
             }
         }
         item {
@@ -219,11 +233,26 @@ fun LibraryPage(kind: Int) {
             }
         }
         item {
-            Text(when (kind) { 1 -> "Kö"; 2 -> "Sparade"; 4 -> "Din lyssning"; else -> "Historik" }, fontSize = 28.sp, fontWeight = FontWeight.Black,
+            Text(when (kind) { 1 -> "Kö"; 2 -> "Sparade"; 4 -> "Din lyssning"; 5 -> "Nytt i dag"; 6 -> "Korta avsnitt"; 7 -> "Påbörjade"; else -> "Historik" }, fontSize = 28.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.padding(horizontal = 16.dp))
         }
         when (kind) {
             4 -> item { ListeningStats() }
+            5, 6, 7 -> {
+                val list = when (kind) { 5 -> SmartLists.today(); 6 -> SmartLists.short(); else -> SmartLists.started() }
+                if (kind == 6 && list.isNotEmpty()) item {
+                    Text("Under 20 minuter, som du inte har lyssnat på", fontSize = 13.sp, color = W.secondary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                }
+                if (list.isEmpty()) item {
+                    EmptyState(Icons.Rounded.AutoAwesome, "Inget här just nu", when (kind) {
+                        5 -> "Inga nya avsnitt från dina poddar det senaste dygnet."
+                        6 -> "Inga korta avsnitt du inte har lyssnat på."
+                        else -> "Avsnitt du har börjat på men inte lyssnat klart dyker upp här."
+                    })
+                }
+                items(list, key = { "m" + it.id }) { e -> EpisodeRow(e) { playAndOpen(e) } }
+            }
             1 -> queue()
             2 -> {
                 val saved = lib.saved.toList()
@@ -535,5 +564,34 @@ private fun StatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colo
         Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
         androidx.compose.material3.Text(value, fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color.White, modifier = Modifier.padding(top = 4.dp))
         Text(label, fontSize = 12.sp, color = W.secondary, maxLines = 2)
+    }
+}
+
+/** Smarta listor från poddarna man följer */
+object SmartLists {
+    private fun all(): List<com.danielape.wave.Episode> {
+        val lib = WaveApp.library
+        return lib.subscriptions.flatMap { lib.episodesByFeed[it.feedUrl].orEmpty() }
+    }
+
+    /** Nya avsnitt det senaste dygnet */
+    fun today(): List<com.danielape.wave.Episode> {
+        val since = System.currentTimeMillis() - 24 * 3600_000L
+        return all().filter { (it.pubDate ?: 0L) >= since }.sortedByDescending { it.pubDate ?: 0L }
+    }
+
+    /** Korta avsnitt (under 20 min) som man inte har lyssnat på, nyast först */
+    fun short(): List<com.danielape.wave.Episode> {
+        val lib = WaveApp.library
+        return all().filter { e -> val d = e.duration ?: 0.0; d > 60 && d < 20 * 60 && !lib.isPlayed(e) }
+            .sortedByDescending { it.pubDate ?: 0L }.take(60)
+    }
+
+    /** Påbörjade men inte klara */
+    fun started(): List<com.danielape.wave.Episode> {
+        val lib = WaveApp.library
+        val ids = lib.history.map { it.id }.toSet()
+        val fromHistory = lib.history.filter { lib.position(it) > 15 && !lib.isPlayed(it) }
+        return fromHistory + all().filter { it.id !in ids && lib.position(it) > 15 && !lib.isPlayed(it) }
     }
 }

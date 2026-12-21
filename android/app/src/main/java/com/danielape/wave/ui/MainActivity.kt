@@ -137,12 +137,47 @@ object Nav {
 class MainActivity : ComponentActivity() {
     private var lastRefresh = 0L
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    /** Länkar som öppnar appen: delade avsnitt (athena://play?f=…&e=…&t=…) och widgeten (athena://resume) */
+    private fun handleLink(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "athena") return
+        val player = WaveApp.player
+        if (uri.host == "resume") {
+            val e = player.current ?: WaveApp.library.history.firstOrNull() ?: return
+            if (player.current?.id == e.id) { if (!player.isPlaying) player.play() } else player.play(e)
+            Nav.nowPlaying = true
+            return
+        }
+        val feed = uri.getQueryParameter("f") ?: return
+        val id = uri.getQueryParameter("e") ?: return
+        val t = uri.getQueryParameter("t")?.toDoubleOrNull() ?: 0.0
+        lifecycleScope.launch {
+            val lib = WaveApp.library
+            val pod = lib.subscriptions.firstOrNull { it.feedUrl == feed } ?: WaveApp.catalog.all.firstOrNull { it.feedUrl == feed }
+                ?: Podcast(feedUrl = feed, title = "")
+            var eps = lib.episodesByFeed[feed].orEmpty()
+            if (eps.none { it.id == id }) eps = lib.refresh(pod)?.episodes.orEmpty()
+            val e = eps.firstOrNull { it.id == id }
+            if (e == null) { Nav.push(Route.Pod(pod)); return@launch }
+            player.play(e)
+            kotlinx.coroutines.delay(900)
+            player.seek(t)
+            Nav.nowPlaying = true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        handleLink(intent)
         // Tv-appen (AthenaTV.apk) visar ett eget gränssnitt som styrs med fjärrkontrollen
         val tv = com.danielape.wave.BuildConfig.IS_TV
         if (Build.VERSION.SDK_INT >= 33 && !tv) {

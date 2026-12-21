@@ -20,6 +20,7 @@ struct NowPlayingView: View {
     @State private var showSpeed = false
     @State private var showSleep = false
     @State private var showChapters = false
+    @State private var showEpChapters = false
 
     var body: some View {
         Group {
@@ -33,6 +34,9 @@ struct NowPlayingView: View {
         .onDisappear { player.isScrubbing = false }
         .sheet(isPresented: $showSpeed) { SpeedSheet().presentationDetents([.height(500)]) }
         .sheet(isPresented: $showSleep) { SleepSheet().presentationDetents([.height(470)]) }
+        .sheet(isPresented: $showEpChapters) {
+            EpisodeChapterSheet().presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showChapters) {
             if let e = player.current {
                 ChapterSheet(chapters: chapters(for: e), current: e.id)
@@ -120,7 +124,15 @@ struct NowPlayingView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { openProfile(e) }
                     Spacer()
-                    Color.clear.frame(width: 44, height: 44)
+                    // Dela avsnittet från där man är just nu
+                    ShareLink(item: ShareLinks.url(for: e, at: clock.time),
+                              message: Text(ShareLinks.message(for: e, at: clock.time))) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.title3.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Dela från här")
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -170,6 +182,12 @@ struct NowPlayingView: View {
                                 if let i = ch.firstIndex(where: { $0.id == e.id }) {
                                     Button { showChapters = true } label: {
                                         Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
+                                    }
+                                }
+                                // Kapitel inne i avsnittet: visar det som spelas nu, tryck för hela listan
+                                if let i = Chapters.current(player.chapters, at: shownTime), ch.isEmpty {
+                                    Button { showEpChapters = true } label: {
+                                        Chip(icon: "list.bullet.indent", text: player.chapters[i].title)
                                     }
                                 }
                             }
@@ -374,6 +392,12 @@ struct NowPlayingView: View {
                             if let i = ch.firstIndex(where: { $0.id == e.id }) {
                                 Button { showChapters = true } label: {
                                     Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
+                                }
+                            }
+                            // Kapitel inne i avsnittet: visar det som spelas nu, tryck för hela listan
+                            if let i = Chapters.current(player.chapters, at: shownTime), ch.isEmpty {
+                                Button { showEpChapters = true } label: {
+                                    Chip(icon: "list.bullet.indent", text: player.chapters[i].title)
                                 }
                             }
                         }
@@ -880,3 +904,54 @@ private struct Scrubber: View {
     }
 }
 
+
+/// Kapitlen i avsnittet som spelas: tryck för att hoppa dit
+struct EpisodeChapterSheet: View {
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var clock: PlaybackClock
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let now = Chapters.current(player.chapters, at: clock.time)
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(Array(player.chapters.enumerated()), id: \.offset) { i, ch in
+                        Button {
+                            player.seek(to: ch.start)
+                            if !player.isPlaying { player.toggle() }
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Group {
+                                    if i == now { PlayingBars(animating: player.isPlaying) } else {
+                                        Text("\(i + 1)").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.secondary)
+                                    }
+                                }
+                                .frame(width: 24)
+                                Text(ch.title)
+                                    .font(.body.weight(i == now ? .semibold : .regular))
+                                    .foregroundStyle(i == now ? Theme.accent : .white)
+                                    .lineLimit(2)
+                                Spacer(minLength: 8)
+                                Text(ch.start.clock).font(.footnote.monospacedDigit()).foregroundStyle(Theme.secondary)
+                            }
+                        }
+                        .id(i)
+                        .listRowBackground(Color.clear)
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .onAppear { if let now { proxy.scrollTo(now, anchor: .center) } }
+            }
+            .navigationTitle(I18n.t("Kapitel"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button { dismiss() } label: { Tx("Klar") } }
+            }
+        }
+        .presentationBackground(Theme.card)
+        .preferredColorScheme(.dark)
+    }
+}

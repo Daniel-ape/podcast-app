@@ -26,6 +26,8 @@ final class Player: ObservableObject {
     @Published private(set) var sleepEnd: Date?
     @Published private(set) var sleepAtEpisodeEnd = false
     @Published var isScrubbing = false
+    /// Kapitel inne i avsnittet som spelas (från flödet eller tidsstämplar i beskrivningen)
+    @Published private(set) var chapters: [Chapter] = []
 
     // Hoppa över tystnad och röstförstärkning (som Smart Speed och Voice Boost i Overcast)
     private let tapState = AudioTapState()
@@ -298,6 +300,12 @@ final class Player: ObservableObject {
         let item = AVPlayerItem(url: url)
         item.audioTimePitchAlgorithm = .timeDomain
         AudioTap.attach(to: item, state: tapState)
+        chapters = []
+        let forEpisode = e.id
+        Task { [weak self] in
+            let list = await Chapters.load(e)
+            await MainActor.run { if self?.current?.id == forEpisode { self?.chapters = list } }
+        }
         endSilenceSpeed()
         seekTarget = nil
         player.pause()
@@ -423,6 +431,8 @@ final class Player: ObservableObject {
             isPlaying = playing
             if !playing { saveProgress() }
             updateNowPlaying()
+            // Hemskärmswidgeten visar avsnittet och hur långt man kommit
+            WidgetBridge.update(current, position: currentTime, duration: duration > 0 ? duration : (current?.duration ?? 0))
         }
     }
 

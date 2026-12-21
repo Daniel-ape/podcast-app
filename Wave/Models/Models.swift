@@ -111,6 +111,8 @@ struct Episode: Codable, Identifiable, Hashable {
     var pubDate: Date?
     var duration: TimeInterval?
     var artworkURL: String?
+    /// Kapitelfilen (podcast:chapters), om flödet har en
+    var chaptersURL: String? = nil
 }
 
 enum Theme {

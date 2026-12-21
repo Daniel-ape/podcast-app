@@ -117,6 +117,7 @@
 "Avbryt" = "Cancel";
 "Avmarkera alla" = "Deselect all";
 "Avsnitt" = "Episodes";
+"Avsnitt du har börjat på men inte lyssnat klart dyker upp här." = "Episodes you've started but not finished show up here.";
 "Avsnitt du lyssnar på hamnar här." = "Episodes you listen to end up here.";
 "Avsnitten finns kvar i appen och kan spelas med internet." = "The episodes stay in the app and can be played online.";
 "Avsnittet kunde inte spelas. Kontrollera anslutningen." = "The episode couldn't be played. Check your connection.";
@@ -151,6 +152,7 @@
 "Del %@" = "Part %@";
 "Dela" = "Share";
 "Dela avsnitt" = "Share episode";
+"Dela från här" = "Share from here";
 "Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån." = "It's moved to the trash in the admin panel and can be restored from there.";
 "Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån." = "It's moved to the trash and hidden in the app. You can restore it from there.";
 "Den här TV:n" = "This TV";
@@ -286,6 +288,7 @@
 "Importerar…" = "Importing…";
 "Inga avsnitt matchar sökningen." = "No episodes match the search.";
 "Inga avsnitt än. Dra nedåt för att uppdatera." = "No episodes yet. Pull down to refresh.";
+"Inga korta avsnitt du inte har lyssnat på." = "No short episodes you haven't played.";
 "Inga ljudböcker matchar \"%lld\"." = "No audiobooks match \"%lld\".";
 "Inga ljudböcker matchar \"%@\"." = "No audiobooks match \"%@\".";
 "Inga ljudböcker matchar sökningen." = "No audiobooks match the search.";
@@ -294,6 +297,7 @@
 "Inga ljudböcker än. Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." = "No audiobooks yet. Tap “Add audiobook” or import an OPML file.";
 "Inga nedladdade avsnitt. Tryck på pilen vid ett avsnitt för att lyssna offline." = "No downloaded episodes. Tap the arrow next to an episode to listen offline.";
 "Inga nedladdningar" = "No downloads";
+"Inga nya avsnitt från dina poddar det senaste dygnet." = "No new episodes from your podcasts in the last day.";
 "Inga ospelade avsnitt." = "No unplayed episodes.";
 "Inga poddar matchar \"%lld\"." = "No podcasts match \"%lld\".";
 "Inga poddar matchar \"%@\"." = "No podcasts match \"%@\".";
@@ -309,6 +313,7 @@
 "Ingen historik än" = "No history yet";
 "Ingen kategori" = "No category";
 "Ingen reklam och ingen spårning" = "No ads and no tracking";
+"Inget här just nu" = "Nothing here right now";
 "Inget konto" = "No account";
 "Inget konto behövs" = "No account needed";
 "Inget nedladdat" = "Nothing downloaded";
@@ -349,6 +354,7 @@
 "Kopiera adressen" = "Copy the address";
 "Kopierad" = "Copied";
 "Kort sagt" = "In short";
+"Korta avsnitt" = "Short episodes";
 "Kultur" = "Culture";
 "Kunde inte byta ikon" = "Couldn't change the icon";
 "Kunde inte exportera: %lld" = "Couldn't export: %lld";
@@ -413,6 +419,8 @@
 "Logga ut som admin" = "Sign out as admin";
 "Lyssna en stund så dyker dina favoriter upp här." = "Listen for a while and your favorites will show up here.";
 "Lyssna på" = "Listen on";
+"Lyssna på \"%lld1\" från %lld2" = "Listen to \"%lld1\" from %lld2";
+"Lyssna på \"%@1\" från %@2" = "Listen to \"%@1\" from %@2";
 "Lyssnat" = "Listened";
 "Lägg sist i kön" = "Add to end of queue";
 "Lägg till" = "Add";
@@ -459,6 +467,7 @@
 "Nytt avsnitt: %lld" = "New episode: %lld";
 "Nytt avsnitt: %@" = "New episode: %@";
 "Nytt i Athena" = "New in Athena";
+"Nytt i dag" = "New today";
 "När avsnittet tar slut" = "When the episode ends";
 "När ett avsnitt tar slut" = "When an episode ends";
 "När poddar och ljudböcker du följer får nya avsnitt" = "When podcasts and audiobooks you follow get new episodes";
@@ -508,6 +517,7 @@
 "Populärt i Athena" = "Popular in Athena";
 "Prova färre ord eller ett annat stavsätt." = "Try fewer words or a different spelling.";
 "På" = "On";
+"Påbörjade" = "In progress";
 "RSS-länk" = "RSS link";
 "Rensa" = "Clear";
 "Rensa lyssningshistorik" = "Clear listening history";
@@ -536,6 +546,7 @@
 "Sluta följa" = "Unfollow";
 "Sluta följa %lld" = "Unfollow %lld";
 "Sluta följa %@" = "Unfollow %@";
+"Smarta listor" = "Smart lists";
 "Snabbare" = "Faster";
 "Sortera" = "Sort";
 "Sovtimer" = "Sleep timer";
@@ -672,6 +683,7 @@
 "Töm papperskorgen" = "Empty the trash";
 "USA" = "USA";
 "UTVALT" = "FEATURED";
+"Under 20 minuter, som du inte har lyssnat på" = "Under 20 minutes, not yet played";
 "Uppdatera alla poddar" = "Refresh all podcasts";
 "Uppdaterar…" = "Refreshing…";
 "Uppgifter" = "Details";

@@ -82,11 +82,14 @@ data class Episode(
     val pubDate: Long? = null,
     val duration: Double? = null,
     val artworkUrl: String? = null,
+    /** Kapitelfilen (podcast:chapters), om flödet har en */
+    val chaptersUrl: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("podcastFeed", podcastFeed); put("podcastTitle", podcastTitle)
         put("title", title); putOpt("summary", summary); put("audioUrl", audioUrl)
         putOpt("pubDate", pubDate); putOpt("duration", duration); putOpt("artworkUrl", artworkUrl)
+        putOpt("chaptersUrl", chaptersUrl)
     }
 
     companion object {
@@ -100,6 +103,7 @@ data class Episode(
             pubDate = if (o.has("pubDate") && !o.isNull("pubDate")) o.getLong("pubDate") else null,
             duration = if (o.has("duration") && !o.isNull("duration")) o.getDouble("duration") else null,
             artworkUrl = o.optStr("artworkUrl"),
+            chaptersUrl = o.optStr("chaptersUrl"),
         )
     }
 }

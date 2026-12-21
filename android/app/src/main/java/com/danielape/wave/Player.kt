@@ -328,6 +328,9 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
 
     var current by mutableStateOf<Episode?>(null)
         private set
+    /** Kapitel inne i avsnittet som spelas (från flödet eller tidsstämplar i beskrivningen) */
+    var chapters by mutableStateOf<List<Chapter>>(emptyList())
+        private set
     var isPlaying by mutableStateOf(false)
         private set
     var isBuffering by mutableStateOf(false)
@@ -416,6 +419,8 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
             if (!playing) saveProgress()
+            // Hemskärmswidgeten visar avsnittet och hur långt man kommit
+            AthenaWidget.update(context)
         }
 
         override fun onPlaybackStateChanged(state: Int) {
@@ -543,6 +548,11 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
     private fun load(e: Episode, autoplay: Boolean, startAt: Double? = null) {
         saveProgress()
         current = e
+        chapters = emptyList()
+        kotlinx.coroutines.MainScope().launch {
+            val list = Chapters.load(e)
+            if (current?.id == e.id) chapters = list
+        }
         library.dequeue(e)
         var start = startAt ?: if (library.isPlayed(e)) 0.0 else library.position(e)
         if (start < 1) {

@@ -117,6 +117,7 @@
 "Avbryt" = "Peruuta";
 "Avmarkera alla" = "Poista valinnat";
 "Avsnitt" = "Jaksot";
+"Avsnitt du har börjat på men inte lyssnat klart dyker upp här." = "Aloittamasi mutta keskeneräiset jaksot näkyvät täällä.";
 "Avsnitt du lyssnar på hamnar här." = "Kuuntelemasi jaksot näkyvät täällä.";
 "Avsnitten finns kvar i appen och kan spelas med internet." = "Jaksot jäävät sovellukseen ja niitä voi kuunnella internetin kautta.";
 "Avsnittet kunde inte spelas. Kontrollera anslutningen." = "Jaksoa ei voitu toistaa. Tarkista yhteys.";
@@ -151,6 +152,7 @@
 "Del %@" = "Osa %@";
 "Dela" = "Jaa";
 "Dela avsnitt" = "Jaa jakso";
+"Dela från här" = "Jaa tästä kohdasta";
 "Den flyttas till papperskorgen i adminpanelen och kan återställas därifrån." = "Se siirretään ylläpitopaneelin roskakoriin, josta sen voi palauttaa.";
 "Den flyttas till papperskorgen och syns inte i appen. Du kan återställa den därifrån." = "Se siirretään roskakoriin eikä näy sovelluksessa. Voit palauttaa sen sieltä.";
 "Den här TV:n" = "Tämä TV";
@@ -286,6 +288,7 @@
 "Importerar…" = "Tuodaan…";
 "Inga avsnitt matchar sökningen." = "Mikään jakso ei vastaa hakua.";
 "Inga avsnitt än. Dra nedåt för att uppdatera." = "Ei vielä jaksoja. Päivitä vetämällä alas.";
+"Inga korta avsnitt du inte har lyssnat på." = "Ei lyhyitä jaksoja, joita et olisi kuunnellut.";
 "Inga ljudböcker matchar \"%lld\"." = "Mikään äänikirja ei vastaa hakua \"%lld\".";
 "Inga ljudböcker matchar \"%@\"." = "Mikään äänikirja ei vastaa hakua \"%@\".";
 "Inga ljudböcker matchar sökningen." = "Mikään äänikirja ei vastaa hakua.";
@@ -294,6 +297,7 @@
 "Inga ljudböcker än. Tryck på ”Lägg till ljudbok” eller importera en OPML-fil." = "Ei vielä äänikirjoja. Napauta ”Lisää äänikirja” tai tuo OPML-tiedosto.";
 "Inga nedladdade avsnitt. Tryck på pilen vid ett avsnitt för att lyssna offline." = "Ei ladattuja jaksoja. Napauta jakson nuolta kuunnellaksesi ilman yhteyttä.";
 "Inga nedladdningar" = "Ei latauksia";
+"Inga nya avsnitt från dina poddar det senaste dygnet." = "Podcasteillasi ei ole uusia jaksoja viimeisen vuorokauden aikana.";
 "Inga ospelade avsnitt." = "Ei kuuntelemattomia jaksoja.";
 "Inga poddar matchar \"%lld\"." = "Mikään podcast ei vastaa hakua \"%lld\".";
 "Inga poddar matchar \"%@\"." = "Mikään podcast ei vastaa hakua \"%@\".";
@@ -309,6 +313,7 @@
 "Ingen historik än" = "Ei vielä historiaa";
 "Ingen kategori" = "Ei kategoriaa";
 "Ingen reklam och ingen spårning" = "Ei mainoksia eikä seurantaa";
+"Inget här just nu" = "Täällä ei ole mitään juuri nyt";
 "Inget konto" = "Ei tiliä";
 "Inget konto behövs" = "Tiliä ei tarvita";
 "Inget nedladdat" = "Ei mitään ladattuna";
@@ -349,6 +354,7 @@
 "Kopiera adressen" = "Kopioi osoite";
 "Kopierad" = "Kopioitu";
 "Kort sagt" = "Lyhyesti";
+"Korta avsnitt" = "Lyhyet jaksot";
 "Kultur" = "Kulttuuri";
 "Kunde inte byta ikon" = "Kuvaketta ei voitu vaihtaa";
 "Kunde inte exportera: %lld" = "Vienti epäonnistui: %lld";
@@ -413,6 +419,8 @@
 "Logga ut som admin" = "Kirjaudu ulos ylläpitäjänä";
 "Lyssna en stund så dyker dina favoriter upp här." = "Kuuntele hetki, niin suosikkisi näkyvät täällä.";
 "Lyssna på" = "Kuuntele laitteella";
+"Lyssna på \"%lld1\" från %lld2" = "Kuuntele \"%lld1\" kohdasta %lld2";
+"Lyssna på \"%@1\" från %@2" = "Kuuntele \"%@1\" kohdasta %@2";
 "Lyssnat" = "Kuunneltu";
 "Lägg sist i kön" = "Lisää jonon loppuun";
 "Lägg till" = "Lisää";
@@ -459,6 +467,7 @@
 "Nytt avsnitt: %lld" = "Uusi jakso: %lld";
 "Nytt avsnitt: %@" = "Uusi jakso: %@";
 "Nytt i Athena" = "Uutta Athenassa";
+"Nytt i dag" = "Uutta tänään";
 "När avsnittet tar slut" = "Kun jakso loppuu";
 "När ett avsnitt tar slut" = "Kun jakso loppuu";
 "När poddar och ljudböcker du följer får nya avsnitt" = "Kun seuraamasi podcastit ja äänikirjat saavat uusia jaksoja";
@@ -508,6 +517,7 @@
 "Populärt i Athena" = "Suosittua Athenassa";
 "Prova färre ord eller ett annat stavsätt." = "Kokeile vähemmän sanoja tai toista kirjoitusasua.";
 "På" = "Päällä";
+"Påbörjade" = "Aloitetut";
 "RSS-länk" = "RSS-linkki";
 "Rensa" = "Tyhjennä";
 "Rensa lyssningshistorik" = "Tyhjennä kuunteluhistoria";
@@ -536,6 +546,7 @@
 "Sluta följa" = "Lopeta seuraaminen";
 "Sluta följa %lld" = "Lopeta seuraaminen: %lld";
 "Sluta följa %@" = "Lopeta seuraaminen: %@";
+"Smarta listor" = "Älylistat";
 "Snabbare" = "Nopeammin";
 "Sortera" = "Järjestä";
 "Sovtimer" = "Uniajastin";
@@ -672,6 +683,7 @@
 "Töm papperskorgen" = "Tyhjennä roskakori";
 "USA" = "Yhdysvallat";
 "UTVALT" = "SUOSITELTU";
+"Under 20 minuter, som du inte har lyssnat på" = "Alle 20 minuuttia, joita et ole kuunnellut";
 "Uppdatera alla poddar" = "Päivitä kaikki podcastit";
 "Uppdaterar…" = "Päivitetään…";
 "Uppgifter" = "Tiedot";
