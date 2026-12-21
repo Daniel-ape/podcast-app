@@ -782,7 +782,7 @@ private struct StatTile: View {
 
 /// Smarta listor från poddarna man följer
 enum SmartLists {
-    private static func all(_ lib: Library) -> [Episode] {
+    @MainActor private static func all(_ lib: Library) -> [Episode] {
         lib.subscriptions.flatMap { lib.episodesByFeed[$0.feedURL] ?? [] }
     }
 
