@@ -387,7 +387,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                         row.forEach { (k, label, color) ->
                             val on = AppTheme.accent == k
-                            Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.setAccent(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.chooseAccent(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
                                     Modifier.size(48.dp).border(if (on) 2.5.dp else 1.dp, Color.White.copy(alpha = if (on) 0.9f else 0.12f), CircleShape)
                                         .padding(4.dp).clip(CircleShape).background(color),

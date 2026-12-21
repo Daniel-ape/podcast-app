@@ -149,7 +149,7 @@ object AppTheme {
         private set
     val accentColor: Color get() = accents.firstOrNull { it.first == accent }?.third ?: accents[0].third
 
-    fun setAccent(k: String) { accent = k; WaveApp.prefs.putString("accent", k) }
+    fun chooseAccent(k: String) { accent = k; WaveApp.prefs.putString("accent", k) }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */
