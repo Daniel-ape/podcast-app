@@ -196,7 +196,9 @@ struct HomeView: View {
                         if newTotal > 0 {
                             Circle().fill(Theme.accent).frame(width: 7, height: 7)
                         }
-                        Text(newTotal > 0 ? "\(newTotal) \(newTotal == 1 ? "nytt avsnitt" : "nya avsnitt") den här veckan" : "Du är ikapp med allt")
+                        Text(verbatim: newTotal > 0
+                             ? I18n.t(newTotal == 1 ? "# nytt avsnitt den här veckan" : "# nya avsnitt den här veckan").replacingOccurrences(of: "#", with: newTotal.formatted())
+                             : I18n.t("Du är ikapp med allt"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(newTotal > 0 ? Color(white: 0.85) : Theme.secondary)
                     }

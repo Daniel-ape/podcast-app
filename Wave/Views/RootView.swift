@@ -171,29 +171,7 @@ struct RootView: View {
                 .preferredColorScheme(.dark)
         }
         .fullScreenCover(isPresented: Binding(get: { shotPicker != nil }, set: { if !$0 { shotPicker = nil } })) {
-            NavigationStack {
-                Group {
-                    if shotPicker == "stats" {
-                        ListeningStats()
-                    } else {
-                        List {
-                            Section {
-                                switch shotPicker {
-                                case "theme": ThemePicker()
-                                case "accent": AccentPicker()
-                                case "icon": AppIconPicker()
-                                default: DockPicker()
-                                }
-                            }
-                        }
-                        .tint(Theme.accent)
-                        .scrollContentBackground(.hidden)
-                        .background(ScreenBackground())
-                        .navigationTitle(I18n.t(["theme": "Tema", "accent": "Accentfärg", "icon": "Appikon"][shotPicker ?? ""] ?? "Menyrad"))
-                        .navigationBarTitleDisplayMode(.inline)
-                    }
-                }
-            }
+            NavigationStack { ListeningStats() }
         }
         .fullScreenCover(isPresented: $shotChart) {
             // "Visa alla" för Topp 50 i Finland (bara i testerna)
@@ -341,10 +319,8 @@ extension RootView {
             await prepareShotPlayer(screen)
             return
         }
-        if screen.hasPrefix("pick_") && screen != "pick_stats" {
-            shotPicker = String(screen.dropFirst(5))
-            return
-        }
+        // Biblioteket direkt, så att bilden inte tas på hemskärmen medan flödena laddas
+        if screen == "library" { tab = .library }
         for p in catalog.podcasts where !library.isSubscribed(p) {
             library.toggleSubscription(p)
         }
@@ -813,6 +789,32 @@ struct MiniProgress: View {
                 Capsule().fill(Color.white.opacity(0.18))
                 Capsule().fill(Color.white).frame(width: g.size.width * f)
             }
+        }
+    }
+}
+
+
+/// Bara för skärmbilderna: en väljare under Utseende som egen skärm (pick_theme, pick_accent, pick_icon, pick_dock)
+struct ShotPickerScreen: View {
+    let kind: String
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    switch kind {
+                    case "theme": ThemePicker()
+                    case "accent": AccentPicker()
+                    case "icon": AppIconPicker()
+                    default: DockPicker()
+                    }
+                }
+            }
+            .tint(Theme.accent)
+            .scrollContentBackground(.hidden)
+            .background(ScreenBackground())
+            .navigationTitle(I18n.t(["theme": "Tema", "accent": "Accentfärg", "icon": "Appikon"][kind] ?? "Menyrad"))
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

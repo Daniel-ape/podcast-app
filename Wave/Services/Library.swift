@@ -311,6 +311,7 @@ final class Library: ObservableObject {
         }
         for (i, p) in subscriptions.prefix(5).enumerated() { listenByFeed[p.feedURL] = Double(5 - i) * 3600 * 1.7 }
         listenedSeconds = mins.reduce(0, +) * 60
+        finishedCount = 37
     }
 
     nonisolated static func dayKey(_ d: Date) -> String {

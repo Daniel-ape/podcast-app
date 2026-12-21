@@ -25,6 +25,8 @@ struct WaveApp: App {
             UserDefaults.standard.set(look.count > 1 ? look[1] : "athena", forKey: "appTheme")
             UserDefaults.standard.set(look.count > 2 ? look[2] : "gold", forKey: "accent")
             UserDefaults.standard.set(look.count > 3 ? look[3] : "ios26", forKey: "dockStyle")
+            // Statistikbilden: en påhittad tid som sparats med tystnadshopp
+            UserDefaults.standard.set(Shot.screen == "pick_stats" ? 2580.0 : 0.0, forKey: "silenceSaved")
         }
         CastManager.setup()
         // Systemets egna texter och nästa start följer också språket som valts i appen
@@ -38,7 +40,13 @@ struct WaveApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                if let s = Shot.screen, s.hasPrefix("pick_"), s != "pick_stats" {
+                    ShotPickerScreen(kind: String(s.dropFirst(5)))
+                } else {
+                    RootView()
+                }
+            }
                 .id(lang + theme + accent)
                 // Text("…"), Button("…") osv. slås upp i appens valda språk (sv/fi/en.lproj)
                 .environment(\.locale, Locale(identifier: lang))
