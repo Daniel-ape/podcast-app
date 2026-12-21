@@ -19,3 +19,9 @@ drop policy if exists "widget update" on public.widget_state;
 create policy "widget read" on public.widget_state for select to anon using (true);
 create policy "widget insert" on public.widget_state for insert to anon with check (true);
 create policy "widget update" on public.widget_state for update to anon using (true) with check (true);
+
+-- Widgetens knappar och tidslinje: spelar det, var man är, hur långt avsnittet är och hastigheten
+alter table public.widget_state add column if not exists playing boolean default false;
+alter table public.widget_state add column if not exists position double precision default 0;
+alter table public.widget_state add column if not exists duration double precision default 0;
+alter table public.widget_state add column if not exists rate double precision default 1;

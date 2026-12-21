@@ -12,7 +12,7 @@ targets:
   Wave:
     type: application
     platform: iOS
-    sources: [Wave]
+    sources: [Wave, AthenaWidget/WidgetIntents.swift]
     entitlements:
       path: Wave/Wave.entitlements
       # XcodeGen skriver filen från listan här (utan den blev den tom och widgeten fick ingen data)

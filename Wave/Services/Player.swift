@@ -123,6 +123,17 @@ final class Player: ObservableObject {
 
         configureRemote()
         CastManager.shared.player = self
+        // Knapparna i hemskärmswidgeten styr spelaren
+        WidgetActions.handler = { [weak self] action in
+            guard let self else { return }
+            if action == "toggle" {
+                self.toggle()
+            } else if action.hasPrefix("skip:"), let s = Double(action.dropFirst(5)) {
+                self.skip(s)
+            }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            WidgetBridge.update(self.current, position: self.currentTime, duration: self.knownDuration, playing: self.isPlaying, rate: Double(self.rate))
+        }
 
         tapState.boost = voiceBoost
         silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -225,6 +236,8 @@ final class Player: ObservableObject {
     func seek(to t: Double) {
         let target = max(0, t)
         currentTime = target
+        // Widgetens tidslinje räknar från den nya platsen
+        WidgetBridge.update(current, position: target, duration: knownDuration, playing: isPlaying, rate: Double(rate))
         if let e = current { library.setProgress(target, for: e) }
         if isCasting, let c = CastManager.shared.client {
             let o = GCKMediaSeekOptions()
@@ -432,7 +445,7 @@ final class Player: ObservableObject {
             if !playing { saveProgress() }
             updateNowPlaying()
             // Hemskärmswidgeten visar avsnittet och hur långt man kommit
-            WidgetBridge.update(current, position: currentTime, duration: duration > 0 ? duration : (current?.duration ?? 0))
+            WidgetBridge.update(current, position: currentTime, duration: knownDuration, playing: playing, rate: Double(rate))
         }
     }
 

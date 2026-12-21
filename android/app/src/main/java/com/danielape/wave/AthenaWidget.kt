@@ -20,10 +20,28 @@ class AthenaWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         AthenaWidget.update(context)
     }
+
+    /** Knapparna i widgeten: spela/pausa och hoppa 30 s, direkt utan att öppna appen */
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        val player = runCatching { WaveApp.player }.getOrNull() ?: return
+        when (intent.action) {
+            AthenaWidget.ACTION_TOGGLE -> {
+                if (player.current == null) WaveApp.library.history.firstOrNull()?.let { player.play(it) } else player.toggle()
+            }
+            AthenaWidget.ACTION_BACK -> player.skip(-30)
+            AthenaWidget.ACTION_FWD -> player.skip(30)
+            else -> return
+        }
+        AthenaWidget.update(context)
+    }
 }
 
 /** Ritar widgeten "Fortsätt lyssna" från det som spelas just nu, eller det man lyssnade på senast */
 object AthenaWidget {
+    const val ACTION_TOGGLE = "com.danielape.wave.widget.TOGGLE"
+    const val ACTION_BACK = "com.danielape.wave.widget.BACK"
+    const val ACTION_FWD = "com.danielape.wave.widget.FWD"
     private var art: Bitmap? = null
     private var artUrl: String? = null
 
@@ -62,13 +80,18 @@ object AthenaWidget {
             v.setProgressBar(R.id.widget_progress, 1000, if (dur > 0) (pos / dur * 1000).toInt().coerceIn(0, 1000) else 0, false)
             v.setImageViewResource(R.id.widget_play, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
             art?.let { v.setImageViewBitmap(R.id.widget_art, it) }
+            v.setTextViewText(R.id.widget_time, if (dur > 0) com.danielape.wave.ui.tr("${maxOf(1, ((dur - pos) / 60).toInt())} min kvar") else "")
         }
         // Tryck var som helst: öppna appen och fortsätt spela där man var
         val open = Intent(Intent.ACTION_VIEW, Uri.parse("athena://resume")).setPackage(app.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pi = PendingIntent.getActivity(app, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         v.setOnClickPendingIntent(R.id.widget_root, pi)
-        v.setOnClickPendingIntent(R.id.widget_play, pi)
+        fun action(a: String, code: Int) = PendingIntent.getBroadcast(app, code,
+            Intent(app, AthenaWidgetProvider::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        v.setOnClickPendingIntent(R.id.widget_play, action(ACTION_TOGGLE, 1))
+        v.setOnClickPendingIntent(R.id.widget_back, action(ACTION_BACK, 2))
+        v.setOnClickPendingIntent(R.id.widget_fwd, action(ACTION_FWD, 3))
         manager.updateAppWidget(ids, v)
     }
 }

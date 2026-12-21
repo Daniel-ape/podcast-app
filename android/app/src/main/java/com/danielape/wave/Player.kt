@@ -369,6 +369,7 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
 
     private var lastSaved = 0L
     private var lastTick = 0L
+    private var lastWidget = 0L
 
     init {
         prefs.getString("current")?.let { raw ->
@@ -591,6 +592,11 @@ class PlayerController(private val context: Context, private val prefs: Prefs, p
         if (!isScrubbing) position = c.currentPosition / 1000.0
         val d = c.duration
         if (d != C.TIME_UNSET && d > 0) duration = d / 1000.0
+        // Widgeten: tidslinjen och tiden kvar uppdateras medan det spelas
+        if (c.isPlaying && now - lastWidget > 2000) {
+            lastWidget = now
+            AthenaWidget.update(context)
+        }
         if (c.isPlaying && now - lastSaved > 5000) {
             lastSaved = now
             library.setProgress(position, e, persist = true)

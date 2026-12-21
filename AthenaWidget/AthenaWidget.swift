@@ -1,16 +1,25 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
-/// Det appen sparar till widgeten (i den delade appgruppen)
+/// Det appen har skickat till widgeten (via databasen)
 struct WidgetEpisode {
     let title: String
     let podcast: String
-    let progress: Double
-    let minutesLeft: Int
+    let playing: Bool
+    let position: Double
+    let duration: Double
+    let rate: Double
+    /// När appen skickade uppgifterna (för att räkna fram var man är nu medan det spelas)
+    let updated: Date
     let image: UIImage?
-}
 
-private let groupID = "group.com.danielape.wave"
+    /// Var i avsnittet man är just nu
+    func positionNow(_ now: Date = .now) -> Double {
+        guard playing else { return position }
+        return min(duration, position + now.timeIntervalSince(updated) * rate)
+    }
+}
 
 struct Entry: TimelineEntry {
     let date: Date
@@ -19,32 +28,32 @@ struct Entry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry {
-        Entry(date: .now, episode: WidgetEpisode(title: "Avsnittets titel", podcast: "Podden", progress: 0.4, minutesLeft: 23, image: nil))
+        Entry(date: .now, episode: WidgetEpisode(title: "Avsnittets titel", podcast: "Podden", playing: false,
+                                                 position: 1200, duration: 3000, rate: 1, updated: .now, image: nil))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(Entry(date: .now, episode: load() ?? placeholder(in: context).episode))
+        Task { completion(Entry(date: .now, episode: await fetch() ?? placeholder(in: context).episode)) }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        // Appen säger till när något ändras; annars en koll var 15:e minut
-        let next = Date.now.addingTimeInterval(15 * 60)
-        if let local = load() {
-            completion(Timeline(entries: [Entry(date: .now, episode: local)], policy: .after(next)))
-            return
-        }
-        // Ingen delad appgrupp (sideloadad med gratis Apple-ID): hämta från databasen i stället
         Task {
-            let remote = await fetchRemote()
-            completion(Timeline(entries: [Entry(date: .now, episode: remote)], policy: .after(next)))
+            let e = await fetch()
+            // Spelar det: tidslinjen rör sig av sig själv, ny koll när avsnittet tar slut (eller om en kvart)
+            var next = Date.now.addingTimeInterval(15 * 60)
+            if let e, e.playing, e.rate > 0 {
+                next = min(next, Date.now.addingTimeInterval(max(30, (e.duration - e.positionNow()) / e.rate)))
+            }
+            completion(Timeline(entries: [Entry(date: .now, episode: e)], policy: .after(next)))
         }
     }
 
-    private func fetchRemote() async -> WidgetEpisode? {
+    private func fetch() async -> WidgetEpisode? {
         guard let device = UIDevice.current.identifierForVendor?.uuidString,
               let url = URL(string: Config.supabaseURL + "/rest/v1/widget_state?device=eq.\(device)&select=*") else { return nil }
         var req = URLRequest(url: url)
         req.setValue(Config.supabaseKey, forHTTPHeaderField: "apikey")
+        req.cachePolicy = .reloadIgnoringLocalCacheData
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               let row = rows.first, let title = row["title"] as? String else { return nil }
@@ -52,19 +61,18 @@ struct Provider: TimelineProvider {
         if let s = row["art"] as? String, let u = URL(string: s), let (img, _) = try? await URLSession.shared.data(from: u) {
             image = UIImage(data: img)?.preparingThumbnail(of: CGSize(width: 300, height: 300))
         }
-        return WidgetEpisode(title: title, podcast: row["podcast"] as? String ?? "",
-                             progress: (row["progress"] as? NSNumber)?.doubleValue ?? 0,
-                             minutesLeft: (row["minutes_left"] as? NSNumber)?.intValue ?? 0, image: image)
-    }
-
-    private func load() -> WidgetEpisode? {
-        guard let d = UserDefaults(suiteName: groupID), let title = d.string(forKey: "w.title") else { return nil }
-        var image: UIImage?
-        if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) {
-            image = UIImage(contentsOfFile: dir.appendingPathComponent("widget-art.jpg").path)
-        }
-        return WidgetEpisode(title: title, podcast: d.string(forKey: "w.podcast") ?? "",
-                             progress: d.double(forKey: "w.progress"), minutesLeft: d.integer(forKey: "w.left"), image: image)
+        let num = { (k: String) in (row[k] as? NSNumber)?.doubleValue ?? 0 }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let s = row["updated_at"] as? String ?? ""
+        let updated = f.date(from: s) ?? ISO8601DateFormatter().date(from: s) ?? .now
+        var duration = num("duration")
+        if duration <= 0 { duration = max(1, num("minutes_left") * 60 / max(0.01, 1 - num("progress"))) }
+        var position = num("position")
+        if position <= 0 { position = num("progress") * duration }
+        return WidgetEpisode(title: title, podcast: row["podcast"] as? String ?? "", playing: row["playing"] as? Bool ?? false,
+                             position: position, duration: duration, rate: max(0.5, num("rate") == 0 ? 1 : num("rate")),
+                             updated: updated, image: image)
     }
 }
 
@@ -86,7 +94,7 @@ struct WidgetView: View {
                 }
             }
         }
-        .widgetURL(URL(string: "athena://resume"))
+        .widgetURL(URL(string: "athena://open"))
         .containerBackground(for: .widget) {
             ZStack {
                 navy
@@ -106,22 +114,61 @@ struct WidgetView: View {
         .clipShape(RoundedRectangle(cornerRadius: size * 0.16, style: .continuous))
     }
 
-    private func bar(_ e: WidgetEpisode) -> some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(gold).frame(width: g.size.width * max(0.03, min(1, e.progress)))
-            }
+    /// Tidslinjen. Medan det spelas rör den sig av sig själv (räknas av systemet, sekund för sekund).
+    @ViewBuilder private func bar(_ e: WidgetEpisode) -> some View {
+        let now = Date.now
+        if e.playing, e.duration > 0 {
+            let start = now.addingTimeInterval(-e.positionNow(now) / e.rate)
+            let end = start.addingTimeInterval(e.duration / e.rate)
+            ProgressView(timerInterval: start...max(end, now.addingTimeInterval(1)), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                .progressViewStyle(.linear)
+                .tint(gold)
+        } else {
+            ProgressView(value: e.duration > 0 ? min(1, e.position / e.duration) : 0)
+                .progressViewStyle(.linear)
+                .tint(gold)
         }
-        .frame(height: 4)
+    }
+
+    /// Tid kvar: räknar ner live medan det spelas
+    @ViewBuilder private func timeLeft(_ e: WidgetEpisode) -> some View {
+        let now = Date.now
+        if e.playing, e.duration > 0 {
+            Text(timerInterval: now...now.addingTimeInterval(max(1, (e.duration - e.positionNow(now)) / e.rate)), countsDown: true)
+                .monospacedDigit()
+        } else {
+            Text("\(max(0, Int((e.duration - e.position) / 60))) min")
+        }
+    }
+
+    private func playButton(_ e: WidgetEpisode, size: CGFloat) -> some View {
+        Button(intent: WidgetPlayPauseIntent()) {
+            Image(systemName: e.playing ? "pause.fill" : "play.fill")
+                .font(.system(size: size * 0.42, weight: .bold))
+                .foregroundStyle(navy)
+                .frame(width: size, height: size)
+                .background(gold, in: Circle())
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func skipButton(_ seconds: Int) -> some View {
+        Button(intent: WidgetSkipIntent(seconds: seconds)) {
+            Image(systemName: seconds < 0 ? "gobackward.30" : "goforward.30")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+        }
+        .buttonStyle(.plain)
     }
 
     private func small(_ e: WidgetEpisode) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top) {
-                art(e, 52)
+                art(e, 50)
                 Spacer()
-                Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(gold)
+                playButton(e, size: 40)
             }
             Spacer(minLength: 0)
             Text(e.title).font(.caption.weight(.bold)).lineLimit(2).foregroundStyle(.white)
@@ -131,25 +178,19 @@ struct WidgetView: View {
 
     private func medium(_ e: WidgetEpisode) -> some View {
         HStack(spacing: 14) {
-            art(e, 110)
+            art(e, 112)
             VStack(alignment: .leading, spacing: 4) {
-                Text("FORTSÄTT LYSSNA").font(.caption2.weight(.heavy)).foregroundStyle(gold)
                 Text(e.title).font(.subheadline.weight(.bold)).lineLimit(2).foregroundStyle(.white)
                 Text(e.podcast).font(.caption).lineLimit(1).foregroundStyle(.white.opacity(0.65))
                 Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    bar(e)
-                    Text("\(e.minutesLeft) min").font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.65))
+                bar(e)
+                HStack {
+                    timeLeft(e).font(.caption2).foregroundStyle(.white.opacity(0.65))
+                    Spacer()
+                    skipButton(-30)
+                    playButton(e, size: 40)
+                    skipButton(30)
                 }
-                HStack(spacing: 6) {
-                    Image(systemName: "play.fill")
-                    Text("Spela")
-                }
-                .font(.caption.weight(.bold))
-                .foregroundStyle(navy)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(gold, in: Capsule())
             }
         }
     }
@@ -162,7 +203,7 @@ struct AthenaWidget: Widget {
             WidgetView(entry: entry)
         }
         .configurationDisplayName("Fortsätt lyssna")
-        .description("Avsnittet du lyssnar på, ett tryck bort.")
+        .description("Avsnittet du lyssnar på: spela, pausa och hoppa direkt från hemskärmen.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

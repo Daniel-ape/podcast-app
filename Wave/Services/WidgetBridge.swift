@@ -2,37 +2,25 @@ import Foundation
 import UIKit
 import WidgetKit
 
-/// Sparar avsnittet man lyssnar på till hemskärmswidgeten (via den delade appgruppen).
-/// Fungerar bara om appen är signerad med appgruppen; annars visar widgeten "Öppna Athena".
+/// Skickar det man lyssnar på till hemskärmswidgeten.
+/// Appgruppen följer inte med när appen sideloadas med ett gratis Apple-ID, så uppgifterna sparas i databasen
+/// (tabellen widget_state) under telefonens leverantörs-ID, som widgeten också kan läsa.
 enum WidgetBridge {
-    private static let groupID = "group.com.danielape.wave"
-    private static var lastArt: String?
+    private static var pending: Task<Void, Never>?
 
-    static func update(_ e: Episode?, position: Double, duration: Double) {
+    static func update(_ e: Episode?, position: Double, duration: Double, playing: Bool = false, rate: Double = 1) {
         guard let e else { return }
-        guard let d = UserDefaults(suiteName: groupID) else { upload(e, position: position, duration: duration); return }
-        d.set(e.title, forKey: "w.title")
-        d.set(e.podcastTitle, forKey: "w.podcast")
-        d.set(duration > 0 ? position / duration : 0, forKey: "w.progress")
-        d.set(max(0, Int((duration - position) / 60)), forKey: "w.left")
-        if lastArt != e.artworkURL, let s = e.artworkURL, let url = URL(string: s),
-           let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) {
-            lastArt = s
-            Task.detached {
-                if let (data, _) = try? await URLSession.shared.data(from: url), let img = UIImage(data: data) {
-                    let small = img.preparingThumbnail(of: CGSize(width: 300, height: 300)) ?? img
-                    try? small.jpegData(compressionQuality: 0.8)?.write(to: dir.appendingPathComponent("widget-art.jpg"))
-                }
-                WidgetCenter.shared.reloadAllTimelines()
-            }
+        // Flera ändringar i rad (t.ex. snabba hopp) skickas som en
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if Task.isCancelled { return }
+            await upload(e, position: position, duration: duration, playing: playing, rate: rate)
+            WidgetCenter.shared.reloadAllTimelines()
         }
-        WidgetCenter.shared.reloadAllTimelines()
-        upload(e, position: position, duration: duration)
     }
 
-    /// Reservväg när appgruppen inte följer med vid signeringen (Sideloadly med gratis Apple-ID):
-    /// avsnittet sparas i databasen under telefonens leverantörs-ID, som widgeten också kan läsa.
-    private static func upload(_ e: Episode, position: Double, duration: Double) {
+    private static func upload(_ e: Episode, position: Double, duration: Double, playing: Bool, rate: Double) async {
         guard let device = UIDevice.current.identifierForVendor?.uuidString,
               let url = URL(string: Config.supabaseURL + "/rest/v1/widget_state") else { return }
         var req = URLRequest(url: url)
@@ -44,11 +32,10 @@ enum WidgetBridge {
             "device": device, "title": e.title, "podcast": e.podcastTitle, "art": e.artworkURL,
             "progress": duration > 0 ? min(1, position / duration) : 0,
             "minutes_left": max(0, Int((duration - position) / 60)),
+            "playing": playing, "position": position, "duration": duration, "rate": rate,
             "updated_at": ISO8601DateFormatter().string(from: Date()),
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body.compactMapValues { $0 })
-        URLSession.shared.dataTask(with: req) { _, _, _ in
-            Task { @MainActor in WidgetCenter.shared.reloadAllTimelines() }
-        }.resume()
+        _ = try? await URLSession.shared.data(for: req)
     }
 }
