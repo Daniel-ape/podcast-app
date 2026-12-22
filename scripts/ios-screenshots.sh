@@ -48,7 +48,8 @@ shot() {
   if [ -n "$ONLY" ] && ! printf ' %s ' "$ONLY" | grep -q " $1 "; then return; fi
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   xcrun simctl launch "$UDID" "$BUNDLE" -shot "$1" $LANGARGS
-  sleep "$2"
+  # iPad-simulatorn är långsammare: dubbelt så lång väntan
+  if [ "${IPAD:-}" = "1" ]; then sleep $(( $2 * 2 )); else sleep "$2"; fi
   xcrun simctl io "$UDID" screenshot "shots-ios/$1$SUFFIX.png"
 }
 
