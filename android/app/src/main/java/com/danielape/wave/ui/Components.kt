@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
@@ -95,9 +97,9 @@ object W {
     val navy = Color(0xFF0B1633)
     val onAccent = Color(0xFF0B1024)
     // Bakgrund och kort följer temat i Inställningar → Utseende (Athena, Svart OLED eller Dynamiskt)
-    val bg get() = if (AppTheme.mode == "oled") Color.Black else Color(0xFF050916)
-    val card get() = if (AppTheme.mode == "oled") Color(0xFF111113) else Color(0xFF0E152A)
-    val card2 get() = if (AppTheme.mode == "oled") Color(0xFF1C1C20) else Color(0xFF171F38)
+    val bg get() = AppTheme.colors.first
+    val card get() = AppTheme.colors.second
+    val card2 get() = AppTheme.colors.third
     val secondary = Color(0xFF9EA8C2)
     val gold: Brush get() = Brush.linearGradient(listOf(accent2, accent, deep))
 }
@@ -124,8 +126,39 @@ fun Modifier.screenBackground(): Modifier = when (AppTheme.mode) {
     // Omslagets färg uppifrån som en mjuk glöd
     "dynamic" -> this.background(W.bg).background(Brush.verticalGradient(
         0f to (AppTheme.tint ?: Color(0xFF1A3375)).copy(alpha = 0.75f), 0.65f to Color.Transparent))
+    // Jul: röd och grön glöd och snöflingor
+    "christmas" -> this.background(W.bg).drawBehind {
+        drawRect(Brush.radialGradient(listOf(Color(0xFFBF1A24).copy(alpha = 0.38f), Color.Transparent), center = Offset(0f, 0f), radius = size.width * 1.1f))
+        drawRect(Brush.radialGradient(listOf(Color(0xFF1A8C4D).copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width))
+        dots(46, 0.85f) { a -> Color.White.copy(alpha = 0.55f * a) }
+    }
+    // Nyår: guldglöd och glittrande stjärnor högst upp
+    "newyear" -> this.background(W.bg).drawBehind {
+        drawRect(Brush.radialGradient(listOf(Color(0xFFF2C766).copy(alpha = 0.28f), Color.Transparent), center = Offset(size.width / 2, 0f), radius = size.width * 1.2f))
+        drawRect(Brush.radialGradient(listOf(Color(0xFF7340D9).copy(alpha = 0.30f), Color.Transparent), center = Offset(0f, 0f), radius = size.width))
+        dots(34, 0.42f) { a -> Color(0xFFFFE09E).copy(alpha = 0.8f * a) }
+    }
+    // Golden hour: varm solnedgång uppifrån
+    "goldenhour" -> this.background(W.bg).background(Brush.verticalGradient(
+        0f to Color(0xFFFF9E40).copy(alpha = 0.55f), 0.28f to Color(0xFFE6526B).copy(alpha = 0.38f),
+        0.5f to Color(0xFF662966).copy(alpha = 0.18f), 0.75f to Color.Transparent))
+    // Norrsken: gröna och turkosa band
+    "aurora" -> this.background(W.bg).drawBehind {
+        drawOval(Brush.radialGradient(listOf(Color(0xFF33F28C).copy(alpha = 0.32f), Color.Transparent)), topLeft = Offset(-size.width * 0.2f, -60f), size = androidx.compose.ui.geometry.Size(size.width * 1.4f, 600f))
+        drawOval(Brush.radialGradient(listOf(Color(0xFF1AB3D9).copy(alpha = 0.28f), Color.Transparent)), topLeft = Offset(-size.width * 0.05f, 140f), size = androidx.compose.ui.geometry.Size(size.width * 1.1f, 480f))
+    }
     else -> this.background(W.bg)
         .background(Brush.radialGradient(listOf(Color(0xFF1A3375).copy(alpha = 0.5f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(0f, 0f)))
+}
+
+/** Små prickar utspridda högst upp (snö eller stjärnor), alltid på samma ställen */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.dots(n: Int, depth: Float, color: (Float) -> Color) {
+    for (i in 0 until n) {
+        fun r(k: Double) = Math.abs((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1.0).toFloat()
+        val y = r(2.0) * size.height * depth
+        val fade = 1f - y / (size.height * depth)
+        drawCircle(color(fade), radius = 1.5f + r(3.0) * 3.5f, center = Offset(r(1.0) * size.width, y))
+    }
 }
 
 /** Appens tema: "athena" (midnattsblått), "oled" (helt svart) eller "dynamic" (färg från omslaget som spelas) */
@@ -136,6 +169,22 @@ object AppTheme {
     var tint by androidx.compose.runtime.mutableStateOf<Color?>(null)
 
     fun set(m: String) { mode = m; WaveApp.prefs.putString("appTheme", m) }
+
+    /** Temana i Inställningar → Utseende → Tema: nyckel och namn */
+    val themes = listOf(
+        "athena" to "Athena", "oled" to "Svart (OLED)", "dynamic" to "Dynamiskt", "christmas" to "Jul",
+        "newyear" to "Nyår", "goldenhour" to "Golden hour", "aurora" to "Norrsken",
+    )
+
+    /** Bakgrund, kort och ljusare kort för temat */
+    val colors: Triple<Color, Color, Color> get() = when (mode) {
+        "oled" -> Triple(Color.Black, Color(0xFF111113), Color(0xFF1C1C20))
+        "christmas" -> Triple(Color(0xFF050E0A), Color(0xFF0D1B14), Color(0xFF16261D))
+        "newyear" -> Triple(Color(0xFF090611), Color(0xFF130F20), Color(0xFF1D182E))
+        "goldenhour" -> Triple(Color(0xFF160A0F), Color(0xFF261318), Color(0xFF341C21))
+        "aurora" -> Triple(Color(0xFF030A0F), Color(0xFF09161C), Color(0xFF0F2027))
+        else -> Triple(Color(0xFF050916), Color(0xFF0E152A), Color(0xFF171F38))
+    }
 
     /** Accentfärger att välja mellan: nyckel, namn, färg */
     val accents = listOf(

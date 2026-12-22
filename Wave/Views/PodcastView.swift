@@ -157,7 +157,7 @@ struct PodcastView: View {
                         .opacity(episodes.isEmpty ? 0.5 : 1)
 
                         // Dela
-                        ShareLink(item: URL(string: info.feedURL) ?? URL(string: "https://daniel-ape.github.io/podcast-app/")!,
+                        ShareLink(item: URL(string: info.feedURL) ?? URL(string: "https://daniel-ape.github.io/athena/")!,
                                   subject: Text(info.title), message: Text(info.title)) {
                             Image(systemName: "square.and.arrow.up")
                                 .font(.system(size: 18, weight: .bold))

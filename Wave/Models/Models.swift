@@ -124,9 +124,10 @@ enum Theme {
     static let navy = Color(red: 0.043, green: 0.086, blue: 0.200)      // #0B1633 logons bakgrund
     static let onAccent = Color(red: 0.043, green: 0.063, blue: 0.140)  // mörk text på guld
     // Bakgrund och kort följer temat som valts i Inställningar (Athena, Svart OLED eller Dynamiskt)
-    static var bg: Color { AppTheme.current == .oled ? .black : Color(red: 0.020, green: 0.035, blue: 0.086) }   // djup midnattsblå
-    static var card: Color { AppTheme.current == .oled ? Color(red: 0.067, green: 0.067, blue: 0.075) : Color(red: 0.055, green: 0.082, blue: 0.165) }
-    static var card2: Color { AppTheme.current == .oled ? Color(red: 0.11, green: 0.11, blue: 0.125) : Color(red: 0.090, green: 0.122, blue: 0.220) }
+    // Bakgrund och kort följer temat i Inställningar → Utseende → Tema
+    static var bg: Color { AppTheme.current.colors.bg }
+    static var card: Color { AppTheme.current.colors.card }
+    static var card2: Color { AppTheme.current.colors.card2 }
     static let secondary = Color(red: 0.62, green: 0.66, blue: 0.76)
     static var brand: LinearGradient { LinearGradient(colors: [accent2, accent, deep], startPoint: .topLeading, endPoint: .bottomTrailing) }
 
@@ -265,6 +266,14 @@ enum AppTheme: String, CaseIterable {
     case oled
     /// Bakgrunden tar färg från omslaget på det som spelas
     case dynamic
+    /// Jul: mörk granskog, röd och grön glöd och snö som faller
+    case christmas
+    /// Nyår: midnatt med guldglöd och glittrande stjärnor
+    case newyear
+    /// Golden hour: varm solnedgång i bärnsten och rosa
+    case goldenhour
+    /// Norrsken: grönt och turkos sken över en mörk himmel
+    case aurora
 
     static var current: AppTheme { AppTheme(rawValue: UserDefaults.standard.string(forKey: "appTheme") ?? "") ?? .athena }
 
@@ -273,6 +282,23 @@ enum AppTheme: String, CaseIterable {
         case .athena: "Athena"
         case .oled: "Svart (OLED)"
         case .dynamic: "Dynamiskt"
+        case .christmas: "Jul"
+        case .newyear: "Nyår"
+        case .goldenhour: "Golden hour"
+        case .aurora: "Norrsken"
+        }
+    }
+
+    /// Bakgrund, kort och ljusare kort för temat
+    var colors: (bg: Color, card: Color, card2: Color) {
+        func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+        switch self {
+        case .athena, .dynamic: return (c(0.020, 0.035, 0.086), c(0.055, 0.082, 0.165), c(0.090, 0.122, 0.220))
+        case .oled: return (.black, c(0.067, 0.067, 0.075), c(0.11, 0.11, 0.125))
+        case .christmas: return (c(0.020, 0.055, 0.040), c(0.050, 0.105, 0.080), c(0.085, 0.150, 0.115))
+        case .newyear: return (c(0.035, 0.025, 0.065), c(0.075, 0.060, 0.125), c(0.115, 0.095, 0.180))
+        case .goldenhour: return (c(0.085, 0.040, 0.060), c(0.150, 0.075, 0.095), c(0.205, 0.110, 0.130))
+        case .aurora: return (c(0.010, 0.040, 0.060), c(0.035, 0.085, 0.110), c(0.060, 0.125, 0.155))
         }
     }
 }

@@ -370,13 +370,19 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             if (open == "Menyrad") item { DockPicker() }
             if (open == "Tema") item {
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf("athena" to "Athena", "oled" to "Svart (OLED)", "dynamic" to "Dynamiskt").forEach { (k, label) ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                  AppTheme.themes.chunked(4).forEach { row ->
+                   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { (k, label) ->
                         val on = AppTheme.mode == k
                         Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.set(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
                             val bg = when (k) {
                                 "athena" -> Brush.verticalGradient(listOf(Color(0xFF1A3375), Color(0xFF050916)))
                                 "oled" -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                                "christmas" -> Brush.linearGradient(listOf(Color(0xFF8C141F), Color(0xFF1A8C4D).copy(alpha = 0.6f), Color(0xFF050E0A)))
+                                "newyear" -> Brush.verticalGradient(listOf(Color(0xFF59389E), Color(0xFF090611)))
+                                "goldenhour" -> Brush.verticalGradient(listOf(Color(0xFFFFA84D), Color(0xFFE65973), Color(0xFF160A0F)))
+                                "aurora" -> Brush.verticalGradient(listOf(Color(0xFF33F28C).copy(alpha = 0.7f), Color(0xFF1AB3D9).copy(alpha = 0.5f), Color(0xFF030A0F)))
                                 else -> Brush.linearGradient(listOf(Color(0xFF8E44AD), Color(0xFFE67E22).copy(alpha = 0.7f), Color(0xFF050916)))
                             }
                             Box(
@@ -386,15 +392,18 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                                 contentAlignment = Alignment.BottomStart,
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Box(Modifier.size(34.dp, 6.dp).clip(RoundedCornerShape(3.dp)).background(W.accent))
-                                    Box(Modifier.size(50.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.35f)))
-                                    Box(Modifier.size(40.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.2f)))
+                                    Box(Modifier.size(28.dp, 6.dp).clip(RoundedCornerShape(3.dp)).background(W.accent))
+                                    Box(Modifier.size(40.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.35f)))
                                 }
                             }
-                            Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                            Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.padding(top = 8.dp), maxLines = 1)
                         }
                     }
+                    // Tomma platser så att sista raden får samma storlek på rutorna
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                   }
+                  }
                 }
             }
             if (open == "Accentfärg") item {

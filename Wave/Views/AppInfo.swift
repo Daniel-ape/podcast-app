@@ -28,10 +28,10 @@ enum AppInfo {
     ]
     static let contact: [(String, String)] = [
         ("Hör av dig", "Har du hittat ett fel, har en idé eller vill tipsa om en podd eller ljudbok som borde finnas i Athena? Vill du som upphovsman att något tas bort? Hör av dig så svarar vi så snart vi kan."),
-        ("Så når du oss", "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/podcast-app/issues\n\nDu kan kopiera adressen med knappen nedan."),
-        ("Hemsida", "daniel-ape.github.io/podcast-app")
+        ("Så når du oss", "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nDu kan kopiera adressen med knappen nedan."),
+        ("Hemsida", "daniel-ape.github.io/athena")
     ]
-    static let contactAddress = "https://github.com/Daniel-ape/podcast-app/issues"
+    static let contactAddress = "https://github.com/Daniel-ape/athena/issues"
 }
 
 /// En sida med rubriker och text, t.ex. integritetspolicyn. Har samma bakåtknapp som inställningarna.

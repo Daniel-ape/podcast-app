@@ -590,7 +590,7 @@ struct ThemePicker: View {
     @AppStorage("appTheme") private var theme = "athena"
 
     var body: some View {
-        HStack(spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 86), spacing: 12)], spacing: 14) {
             ForEach(AppTheme.allCases, id: \.rawValue) { t in
                 let on = theme == t.rawValue
                 Button {
@@ -626,6 +626,33 @@ struct ThemePicker: View {
                 Color.black
             case .dynamic:
                 LinearGradient(colors: [.purple, .orange.opacity(0.7), Color(red: 0.02, green: 0.035, blue: 0.086)], startPoint: .topLeading, endPoint: .bottom)
+            case .christmas:
+                ZStack {
+                    LinearGradient(colors: [Color(red: 0.55, green: 0.08, blue: 0.12), t.colors.bg], startPoint: .topLeading, endPoint: .bottom)
+                    RadialGradient(colors: [Color(red: 0.10, green: 0.55, blue: 0.30).opacity(0.6), .clear], center: .topTrailing, startRadius: 2, endRadius: 70)
+                    ForEach(0..<9, id: \.self) { i in
+                        Circle().fill(.white.opacity(0.7)).frame(width: 2.5, height: 2.5)
+                            .offset(x: CGFloat([-30, -12, 8, 26, -22, 14, 32, -4, 20][i]), y: CGFloat([-36, -24, -38, -20, -6, -10, 2, 10, -30][i]))
+                    }
+                }
+            case .newyear:
+                ZStack {
+                    LinearGradient(colors: [Color(red: 0.35, green: 0.22, blue: 0.62), t.colors.bg], startPoint: .top, endPoint: .bottom)
+                    RadialGradient(colors: [Color(red: 0.95, green: 0.78, blue: 0.40).opacity(0.55), .clear], center: .top, startRadius: 2, endRadius: 60)
+                    ForEach(0..<7, id: \.self) { i in
+                        Image(systemName: "sparkle").font(.system(size: CGFloat([7, 5, 9, 6, 5, 8, 6][i])))
+                            .foregroundStyle(Color(red: 1.0, green: 0.88, blue: 0.62))
+                            .offset(x: CGFloat([-28, -8, 18, 32, -18, 6, 26][i]), y: CGFloat([-34, -24, -36, -16, -10, -4, -2][i]))
+                    }
+                }
+            case .goldenhour:
+                LinearGradient(colors: [Color(red: 1.0, green: 0.66, blue: 0.30), Color(red: 0.90, green: 0.35, blue: 0.45), t.colors.bg], startPoint: .top, endPoint: .bottom)
+            case .aurora:
+                ZStack {
+                    t.colors.bg
+                    Ellipse().fill(Color(red: 0.20, green: 0.95, blue: 0.55).opacity(0.7)).frame(width: 110, height: 30).rotationEffect(.degrees(-15)).offset(y: -26).blur(radius: 12)
+                    Ellipse().fill(Color(red: 0.10, green: 0.70, blue: 0.85).opacity(0.6)).frame(width: 90, height: 24).rotationEffect(.degrees(10)).offset(x: 10, y: -8).blur(radius: 12)
+                }
             }
             VStack(alignment: .leading, spacing: 4) {
                 RoundedRectangle(cornerRadius: 3).fill(Theme.accent).frame(width: 34, height: 6)

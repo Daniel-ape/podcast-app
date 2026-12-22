@@ -236,6 +236,7 @@
 "God kväll" = "Good evening";
 "God morgon" = "Good morning";
 "God natt" = "Good night";
+"Golden hour" = "Golden hour";
 "Grön" = "Green";
 "Guld" = "Gold";
 "Gör hela appen på svenska, finska eller engelska" = "The whole app in Swedish, Finnish or English";
@@ -467,6 +468,7 @@
 "Nedladdat" = "Downloaded";
 "Nedladdningar" = "Downloads";
 "Norge" = "Norway";
+"Norrsken" = "Northern lights";
 "Notiser" = "Notifications";
 "Ny admin" = "New admin";
 "Nya avsnitt" = "New episodes";
@@ -556,7 +558,7 @@
 "Servern svarade med fel (%@)." = "The server responded with an error (%@).";
 "Skapa konto" = "Create account";
 "Skapare" = "Creator";
-"Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/podcast-app/issues\n\nDu kan kopiera adressen med knappen nedan." = "Write to us on the project's GitHub page, under Issues:\ngithub.com/Daniel-ape/podcast-app/issues\n\nYou can copy the address with the button below.";
+"Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nDu kan kopiera adressen med knappen nedan." = "Write to us on the project's GitHub page, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nYou can copy the address with the button below.";
 "Slut" = "End";
 "Sluta följa" = "Unfollow";
 "Sluta följa %lld" = "Unfollow %lld";

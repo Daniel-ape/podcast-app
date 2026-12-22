@@ -507,7 +507,7 @@ object TopCharts {
 
     /** Snabbt: alla tre listorna i en liten färdig fil på hemsidan (uppdateras var sjätte timme) */
     private suspend fun loadFromSite(): Map<String, List<Podcast>>? = runCatching {
-        val o = JSONObject(String(Net.request("https://daniel-ape.github.io/podcast-app/charts.json"))).getJSONObject("charts")
+        val o = JSONObject(String(Net.request("https://daniel-ape.github.io/athena/charts.json"))).getJSONObject("charts")
         countries.associate { c ->
             c.code to (o.optJSONArray(c.code) ?: JSONArray()).objects().map {
                 Podcast(feedUrl = it.getString("f"), title = it.optStr("t") ?: "Podcast", author = it.optStr("a") ?: "",
