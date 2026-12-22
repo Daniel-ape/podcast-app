@@ -324,6 +324,7 @@ struct AppSettingsView: View {
                             appearanceLink("Menyrad", icon: "dock.rectangle") { DockPicker() }
                             appearanceLink("Tidslinje", icon: "waveform.path") { ScrubberPicker() }
                         }
+                        .listRowBackground(Theme.card)
                     }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
@@ -384,7 +385,7 @@ extension AppSettingsView {
     /// En knapp under Utseende som öppnar en egen sida med en väljare
     func appearanceLink<Content: View>(_ title: String, icon: String, @ViewBuilder content: @escaping () -> Content) -> some View {
         NavigationLink {
-            List { Section { content() } }
+            List { Section { content() }.listRowBackground(Theme.card) }
                 .tint(Theme.accent)
                 .scrollContentBackground(.hidden)
                 .background(ScreenBackground())
