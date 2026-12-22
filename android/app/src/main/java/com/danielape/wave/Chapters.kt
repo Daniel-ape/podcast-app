@@ -64,7 +64,7 @@ object Chapters {
 
 /** Delningslänkar med tidsstämpel: en sida på Athenas webbplats som spelar från rätt ställe och kan öppna appen */
 object ShareLinks {
-    private const val BASE = "https://daniel-ape.github.io/athena/listen.html"
+    private const val BASE = "https://daniel-ape.github.io/podcast-app/listen.html"
 
     fun url(e: Episode, t: Double): String {
         val q = listOfNotNull(

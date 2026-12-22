@@ -128,7 +128,7 @@ final class TopCharts: ObservableObject {
 
     /// Snabbt: alla tre listorna i en liten färdig fil på hemsidan (uppdateras var sjätte timme)
     private func loadFromSite() async -> Bool {
-        guard let url = URL(string: "https://daniel-ape.github.io/athena/charts.json") else { return false }
+        guard let url = URL(string: "https://daniel-ape.github.io/podcast-app/charts.json") else { return false }
         var req = URLRequest(url: url)
         req.timeoutInterval = 8
         guard let (data, _) = try? await URLSession.shared.data(for: req),

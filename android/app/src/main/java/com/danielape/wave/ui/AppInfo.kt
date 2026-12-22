@@ -28,10 +28,10 @@ object AppInfo {
     )
     val contact = listOf(
         "Hör av dig" to "Har du hittat ett fel, har en idé eller vill tipsa om en podd eller ljudbok som borde finnas i Athena? Vill du som upphovsman att något tas bort? Hör av dig så svarar vi så snart vi kan.",
-        "Så når du oss" to "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nDu kan kopiera adressen med knappen nedan.",
-        "Hemsida" to "daniel-ape.github.io/athena",
+        "Så når du oss" to "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/podcast-app/issues\n\nDu kan kopiera adressen med knappen nedan.",
+        "Hemsida" to "daniel-ape.github.io/podcast-app",
     )
-    const val contactAddress = "https://github.com/Daniel-ape/athena/issues"
+    const val contactAddress = "https://github.com/Daniel-ape/podcast-app/issues"
 
     fun page(kind: String): Pair<String, List<Pair<String, String>>> = when (kind) {
         "privacy" -> "Integritetspolicy" to privacy

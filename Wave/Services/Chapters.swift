@@ -75,7 +75,7 @@ enum Chapters {
 /// Delningslänkar med tidsstämpel. Länken går till en liten sida på Athenas webbplats som spelar avsnittet
 /// från rätt ställe i webbläsaren och har en knapp för att öppna det i appen (athena://play?...).
 enum ShareLinks {
-    static let base = "https://daniel-ape.github.io/athena/listen.html"
+    static let base = "https://daniel-ape.github.io/podcast-app/listen.html"
 
     static func url(for e: Episode, at t: Double) -> URL {
         var c = URLComponents(string: base)!
