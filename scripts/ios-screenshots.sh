@@ -51,6 +51,8 @@ shot() {
   # iPad-simulatorn är långsammare: dubbelt så lång väntan
   if [ "${IPAD:-}" = "1" ]; then sleep $(( $2 * 2 )); else sleep "$2"; fi
   xcrun simctl io "$UDID" screenshot "shots-ios/$1$SUFFIX.png"
+  D=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null)
+  if [ -n "$D" ] && [ -f "$D/Documents/shotlog.txt" ]; then echo "--- shotlog $1"; cat "$D/Documents/shotlog.txt"; rm -f "$D/Documents/shotlog.txt"; fi
 }
 
 # Med bara några bilder: starta appen en stund först så katalogen och flödena hinner laddas

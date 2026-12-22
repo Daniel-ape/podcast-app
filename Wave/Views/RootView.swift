@@ -253,6 +253,7 @@ extension RootView {
     /// Ställer in appen för en skärmbild (bara när den startas med -shot)
     /// Spelaren i testerna: hämtar bara den podd eller bok som behövs, så det går snabbt
     func prepareShotPlayer(_ screen: String) async {
+        Shot.log("prepareShotPlayer \(screen) podcasts=\(catalog.podcasts.count) books=\(catalog.audiobooks.count)")
         for _ in 0..<60 where catalog.podcasts.isEmpty || catalog.audiobooks.isEmpty {
             try? await Task.sleep(nanoseconds: 500_000_000)
         }
@@ -271,14 +272,17 @@ extension RootView {
                   let r = await library.refresh(p) else { return }
             episode = r.episodes.first
         }
+        Shot.log("episode=\(episode?.title ?? "nil") usesPanel=\(usesPanel) sizeClass=\(String(describing: sizeClass))")
         guard let e = episode else { return }
         player.play(e)
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         player.pause()
         openPlayer()
+        Shot.log("openPlayer klar showPanel=\(showPanel) showPlayer=\(showPlayer) current=\(player.current?.title ?? "nil")")
     }
 
     func prepareScreenshot() async {
+        Shot.log("prepareScreenshot screen=\(Shot.screen ?? "nil") onboardingPage=\(String(describing: Shot.onboardingPage)) onboarded=\(onboarded)")
         guard let screen = Shot.screen, Shot.onboardingPage == nil else { return }
         if screen.hasSuffix("empty") {
             // Visa appen som för en ny användare: följ ingenting
@@ -373,6 +377,7 @@ extension RootView {
         case "admin", "adminselect":
             showAdminShot = true
         case "podcast", "podcastsearch":
+            Shot.log("podcast: subs=\(library.subscriptions.count)")
             shotPodcast = library.subscriptions.first(where: { !$0.isAudiobook }) ?? library.subscriptions.first
         case "showall":
             shotShowAll = true
