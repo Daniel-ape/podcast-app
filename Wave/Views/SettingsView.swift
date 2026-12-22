@@ -322,6 +322,7 @@ struct AppSettingsView: View {
                             appearanceLink("Accentfärg", icon: "paintpalette.fill") { AccentPicker() }
                             appearanceLink("Appikon", icon: "app.badge.fill") { AppIconPicker() }
                             appearanceLink("Menyrad", icon: "dock.rectangle") { DockPicker() }
+                            appearanceLink("Tidslinje", icon: "waveform.path") { ScrubberPicker() }
                         }
                     }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
@@ -825,6 +826,34 @@ struct DockPreview: View {
                 .foregroundStyle(i == icons[0] ? (style == .spotify ? Color.white : Theme.accent) : Color.white.opacity(0.5))
                 .frame(maxWidth: .infinity)
             }
+        }
+    }
+}
+
+
+/// Välj hur tidslinjen i spelaren ser ut, med en levande förhandsvisning av varje stil
+struct ScrubberPicker: View {
+    @AppStorage("scrubberStyle") private var style = "line"
+
+    var body: some View {
+        ForEach(ScrubberStyle.allCases, id: \.rawValue) { s in
+            let on = style == s.rawValue
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { style = s.rawValue }
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Tx(s.title).foregroundStyle(.white)
+                        Spacer()
+                        if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                    }
+                    ScrubberTrack(style: s, fraction: 0.42, playing: true).frame(height: 24)
+                }
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .sensoryFeedback(.selection, trigger: on)
         }
     }
 }

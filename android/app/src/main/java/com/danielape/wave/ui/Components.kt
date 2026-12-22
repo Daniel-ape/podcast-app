@@ -211,6 +211,13 @@ object AppTheme {
         private set
 
     fun chooseDock(k: String) { dock = k; WaveApp.prefs.putString("dockStyle", k) }
+
+    /** Tidslinjen i spelaren: "line", "wave", "thick" eller "dots" */
+    val scrubbers = listOf("line" to "Klassisk", "wave" to "Våg", "thick" to "Tjock", "dots" to "Prickar")
+    var scrubber by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("scrubberStyle") ?: "line")
+        private set
+
+    fun chooseScrubber(k: String) { scrubber = k; WaveApp.prefs.putString("scrubberStyle", k) }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */
@@ -779,6 +786,62 @@ fun androidx.compose.foundation.lazy.LazyListScope.languageRows(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(pods.take(limit), key = { keyPrefix + code + it.feedUrl }) { p -> PodcastTile(p) { Nav.push(Route.Pod(p)) } }
+            }
+        }
+    }
+}
+
+
+/** Tidslinjen i vald stil. Vågen gungar medan det spelas. */
+@androidx.compose.runtime.Composable
+fun ScrubberTrack(style: String, fraction: Float, dragging: Boolean, playing: Boolean, barHeight: androidx.compose.ui.unit.Dp, knob: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val accent = W.accent
+    val phase = if (style == "wave" && playing) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "wave")
+        t.animateFloat(0f, (2 * Math.PI).toFloat(),
+            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing)), label = "phase").value
+    } else 0f
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val mid = size.height / 2
+        val x = w * fraction
+        val h = barHeight.toPx(); val k = knob.toPx()
+        fun bar(a: Float, b: Float, hh: Float, c: Color) = drawRoundRect(c, Offset(a, mid - hh / 2),
+            androidx.compose.ui.geometry.Size(maxOf(0f, b - a), hh), androidx.compose.ui.geometry.CornerRadius(hh / 2))
+        fun dot() = drawCircle(Color.White, k / 2, Offset(x.coerceIn(k / 2, w - k / 2), mid))
+        when (style) {
+            "thick" -> {
+                val hh = h * 2.4f
+                bar(0f, w, hh, Color.White.copy(alpha = 0.2f)); bar(0f, maxOf(hh, x), hh, accent)
+                if (dragging) dot()
+            }
+            "wave" -> {
+                val amp = if (dragging) 0f else 3.5.dp.toPx()
+                val len = 26.dp.toPx()
+                val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(0f, mid + amp * kotlin.math.sin(phase))
+                var px = 0f
+                while (px < x) {
+                    px = minOf(x, px + 1.5f)
+                    path.lineTo(px, mid + amp * kotlin.math.sin(px / len * 2f * Math.PI.toFloat() + phase))
+                }
+                drawLine(Color.White.copy(alpha = 0.25f), Offset(minOf(w, x + 4.dp.toPx()), mid), Offset(w, mid), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(3.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                val mh = (if (dragging) 22.dp else 16.dp).toPx(); val mw = 5.dp.toPx()
+                drawRoundRect(Color.White, Offset((x - mw / 2).coerceIn(0f, w - mw), mid - mh / 2), androidx.compose.ui.geometry.Size(mw, mh), androidx.compose.ui.geometry.CornerRadius(mw / 2))
+            }
+            "dots" -> {
+                val n = maxOf(8, (w / 9.dp.toPx()).toInt())
+                val step = w / n
+                for (i in 0 until n) {
+                    val cx = step * (i + 0.5f)
+                    val on = cx <= x
+                    drawCircle(if (on) Color.White else Color.White.copy(alpha = 0.25f), (if (on) 5.dp else 4.dp).toPx() / 2, Offset(cx, mid))
+                }
+                dot()
+            }
+            else -> {
+                bar(0f, w, h, Color.White.copy(alpha = 0.25f)); bar(0f, maxOf(h, x), h, Color.White)
+                dot()
             }
         }
     }

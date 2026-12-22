@@ -597,6 +597,7 @@
 "Podden togs bort" = "Podcast poistettiin";
 "Politik" = "Politiikka";
 "Populärt i Athena" = "Suosittua Athenassa";
+"Prickar" = "Pisteet";
 "Prova en annan titel eller en annan källa." = "Kokeile toista nimeä tai lähdettä.";
 "Prova färre ord eller ett annat stavsätt." = "Kokeile vähemmän sanoja tai toista kirjoitusasua.";
 "På" = "Päällä";
@@ -750,6 +751,7 @@
 "Tillgänglighet" = "Saatavuus";
 "Tillåt notiser för Athena i telefonens inställningar" = "Salli Athenan ilmoitukset puhelimen asetuksissa";
 "Tips: skriv ett nummer, t.ex. 12, för att hitta avsnitt 12." = "Vinkki: kirjoita numero, esim. 12, löytääksesi jakson 12.";
+"Tjock" = "Paksu";
 "Topp 50" = "Top 50";
 "Topp 50 i Australien" = "Top 50 Australiassa";
 "Topp 50 i Danmark" = "Top 50 Tanskassa";
@@ -844,6 +846,7 @@
 "Välj flera" = "Valitse useita";
 "Välj när ljudet ska stängas av" = "Valitse, milloin ääni sammuu";
 "Välj var ljudet ska spelas" = "Valitse, missä ääni toistetaan";
+"Våg" = "Aalto";
 "avsnitt klara" = "jaksoa kuunneltu";
 "dagar i rad" = "päivää putkeen";
 "dolda" = "piilotettua";

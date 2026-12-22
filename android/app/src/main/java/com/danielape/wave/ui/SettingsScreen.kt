@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.rounded.Contrast
@@ -215,7 +216,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     // Grupperat: först en lista med grupper, tryck för att se gruppens inställningar
     var open by remember { mutableStateOf<String?>(null) }
     // Sidorna under Utseende går tillbaka till Utseende, de andra till listan
-    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad")) "Utseende" else null }
+    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad", "Tidslinje")) "Utseende" else null }
     androidx.activity.compose.BackHandler(enabled = open != null) { back() }
 
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
@@ -366,9 +367,25 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     GroupLink("Tema", Icons.Rounded.Contrast, W.accent) { open = "Tema" }
                     GroupLink("Accentfärg", Icons.Rounded.ColorLens, W.accent) { open = "Accentfärg" }
                     GroupLink("Menyrad", Icons.Rounded.CallToAction, W.accent) { open = "Menyrad" }
+                    GroupLink("Tidslinje", Icons.Rounded.GraphicEq, W.accent) { open = "Tidslinje" }
                 }
             }
             if (open == "Menyrad") item { DockPicker() }
+            if (open == "Tidslinje") item {
+                Group {
+                    AppTheme.scrubbers.forEach { (k, label) ->
+                        val on = AppTheme.scrubber == k
+                        Column(Modifier.fillMaxWidth().pressable(haptic = true) { AppTheme.chooseScrubber(k) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(label, modifier = Modifier.weight(1f), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                                if (on) Icon(Icons.Rounded.CheckCircle, null, tint = W.accent, modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            ScrubberTrack(k, 0.42f, false, true, 4.dp, 12.dp, Modifier.fillMaxWidth().height(24.dp))
+                        }
+                    }
+                }
+            }
             if (open == "Tema") item {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

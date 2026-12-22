@@ -859,6 +859,9 @@ private struct Scrubber: View {
     var onChanged: (Double) -> Void
     var onEnded: (Double) -> Void
     @State private var dragging = false
+    @EnvironmentObject var player: Player
+    /// Utseendet på tidslinjen (Inställningar → Utseende → Tidslinje)
+    @AppStorage("scrubberStyle") private var style = "line"
 
     var body: some View {
         GeometryReader { g in
@@ -866,16 +869,9 @@ private struct Scrubber: View {
             let f = total > 0 ? min(1, max(0, value / total)) : 0
             let h: CGFloat = dragging ? 7 : 4
             let knob: CGFloat = dragging ? 18 : 12
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.25))
-                    .frame(height: h)
-                Capsule().fill(Color.white)
-                    .frame(width: max(h, w * f), height: h)
-                Circle().fill(Color.white)
-                    .frame(width: knob, height: knob)
-                    .shadow(color: .black.opacity(0.3), radius: 3)
-                    .offset(x: min(max(0, w * f - knob / 2), w - knob))
-            }
+            ScrubberTrack(style: ScrubberStyle(rawValue: style) ?? .line, fraction: f, dragging: dragging,
+                          playing: player.isPlaying, barHeight: h, knob: knob)
+            .frame(width: w)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
@@ -953,5 +949,94 @@ struct EpisodeChapterSheet: View {
         }
         .presentationBackground(Theme.card)
         .preferredColorScheme(.dark)
+    }
+}
+
+
+/// Hur tidslinjen i spelaren ser ut
+enum ScrubberStyle: String, CaseIterable {
+    case line, wave, thick, dots
+
+    var title: String {
+        switch self {
+        case .line: return "Klassisk"
+        case .wave: return "Våg"
+        case .thick: return "Tjock"
+        case .dots: return "Prickar"
+        }
+    }
+}
+
+/// Själva tidslinjen: den spelade delen och resten, i vald stil. Vågen gungar medan det spelas.
+struct ScrubberTrack: View {
+    let style: ScrubberStyle
+    let fraction: Double
+    var dragging = false
+    var playing = false
+    var barHeight: CGFloat = 4
+    var knob: CGFloat = 12
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: style != .wave || !playing || reduceMotion)) { ctx in
+            Canvas { g, size in
+                let w = size.width, mid = size.height / 2
+                let x = w * fraction
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                switch style {
+                case .line:
+                    bar(g, from: 0, to: w, mid: mid, h: barHeight, color: .white.opacity(0.25))
+                    bar(g, from: 0, to: max(barHeight, x), mid: mid, h: barHeight, color: .white)
+                    dot(g, x: x, w: w, mid: mid, d: knob)
+                case .thick:
+                    let h = barHeight * 2.4
+                    bar(g, from: 0, to: w, mid: mid, h: h, color: .white.opacity(0.2))
+                    bar(g, from: 0, to: max(h, x), mid: mid, h: h, color: Theme.accent)
+                    if dragging { dot(g, x: x, w: w, mid: mid, d: knob) }
+                case .wave:
+                    // Den spelade delen är en våg som rör sig; resten är en rak linje
+                    let amp: CGFloat = dragging ? 0 : 3.5
+                    let len: CGFloat = 26
+                    let phase = (playing && !reduceMotion) ? t * 6 : 0
+                    var p = Path()
+                    var px: CGFloat = 0
+                    p.move(to: CGPoint(x: 0, y: mid + amp * sin(phase)))
+                    while px < x {
+                        px = min(x, px + 1.5)
+                        p.addLine(to: CGPoint(x: px, y: mid + amp * sin(Double(px / len) * .pi * 2 + phase)))
+                    }
+                    var rest = Path()
+                    rest.move(to: CGPoint(x: min(w, x + 4), y: mid))
+                    rest.addLine(to: CGPoint(x: w, y: mid))
+                    g.stroke(rest, with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    g.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                    // En lodrät markör, som i Android
+                    let m = CGRect(x: min(max(0, x - 2.5), w - 5), y: mid - (dragging ? 11 : 8), width: 5, height: dragging ? 22 : 16)
+                    g.fill(Path(roundedRect: m, cornerRadius: 2.5), with: .color(.white))
+                case .dots:
+                    let n = max(8, Int(w / 9))
+                    let step = w / CGFloat(n)
+                    for i in 0..<n {
+                        let cx = step * (CGFloat(i) + 0.5)
+                        let on = cx <= x
+                        let d: CGFloat = on ? 5 : 4
+                        g.fill(Path(ellipseIn: CGRect(x: cx - d / 2, y: mid - d / 2, width: d, height: d)),
+                               with: .color(on ? .white : .white.opacity(0.25)))
+                    }
+                    dot(g, x: x, w: w, mid: mid, d: knob)
+                }
+            }
+        }
+    }
+
+    private func bar(_ g: GraphicsContext, from a: CGFloat, to b: CGFloat, mid: CGFloat, h: CGFloat, color: Color) {
+        g.fill(Path(roundedRect: CGRect(x: a, y: mid - h / 2, width: max(0, b - a), height: h), cornerRadius: h / 2), with: .color(color))
+    }
+
+    private func dot(_ g: GraphicsContext, x: CGFloat, w: CGFloat, mid: CGFloat, d: CGFloat) {
+        let cx = min(max(d / 2, x), w - d / 2)
+        var c = g
+        c.addFilter(.shadow(color: .black.opacity(0.3), radius: 3))
+        c.fill(Path(ellipseIn: CGRect(x: cx - d / 2, y: mid - d / 2, width: d, height: d)), with: .color(.white))
     }
 }

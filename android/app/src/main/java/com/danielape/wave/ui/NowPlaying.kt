@@ -374,9 +374,8 @@ private fun Scrubber(value: Double, total: Double, onChanged: (Double) -> Unit, 
     ) {
         val f = if (total > 0) (value / total).toFloat().coerceIn(0f, 1f) else 0f
         val knob = if (dragging) 18.dp else 12.dp
-        Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
-        Box(Modifier.width(maxOf(h, maxWidth * f)).height(h).clip(CircleShape).background(Color.White))
-        Box(Modifier.offset(x = (maxWidth * f - knob / 2).coerceIn(0.dp, maxWidth - knob)).size(knob).clip(CircleShape).background(Color.White))
+        // Utseendet väljs under Inställningar → Utseende → Tidslinje
+        ScrubberTrack(AppTheme.scrubber, f, dragging, WaveApp.player.isPlaying, h, knob, Modifier.fillMaxSize())
     }
 }
 
