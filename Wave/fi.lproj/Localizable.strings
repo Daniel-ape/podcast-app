@@ -115,6 +115,8 @@
 "Athena har en katalog med poddar och ljudböcker som väljs ut av oss. Avsnitten spelas direkt från poddarnas och ljudböckernas egna flöden (RSS), så de kommer alltid från upphovsmännen själva. Nya avsnitt hämtas när du öppnar appen eller drar nedåt för att uppdatera." = "Athenassa on valitsemiemme podcastien ja äänikirjojen luettelo. Jaksot toistetaan suoraan podcastien ja äänikirjojen omista syötteistä (RSS), joten ne tulevat aina tekijöiltä itseltään. Uudet jaksot haetaan, kun avaat sovelluksen tai päivität vetämällä alas.";
 "Athena samlar inte in några personuppgifter. Allt du gör i appen stannar på din telefon." = "Athena ei kerää henkilötietoja. Kaikki mitä teet sovelluksessa pysyy puhelimessasi.";
 "Athena samlar inte in uppgifter om någon, och därför inte heller om barn." = "Athena ei kerää tietoja kenestäkään, eikä siksi myöskään lapsista.";
+"Athena spelar och laddar ner ljudfilerna i ditt TorBox-konto under Mina TorBox-filer. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox." = "Athena toistaa ja lataa TorBox-tilisi äänitiedostot kohdassa Omat TorBox-tiedostot. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan vain tämän laitteen sovellukseen ja lähetetään vain TorBoxille.";
+"Athena spelar och laddar ner ljudfilerna i ditt TorBox-konto under Mina TorBox-filer. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox." = "Athena toistaa ja lataa TorBox-tilisi äänitiedostot kohdassa Omat TorBox-tiedostot. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan iPhonen avainnippuun ja lähetetään vain TorBoxille.";
 "Athena är byggt med Swift och SwiftUI på iPhone och Kotlin och Jetpack Compose på Android. Katalogen ligger hos Supabase." = "Athena on tehty Swiftillä ja SwiftUI:lla iPhonelle sekä Kotlinilla ja Jetpack Composella Androidille. Luettelo on Supabasessa.";
 "Athena är en app för poddar och ljudböcker. Upptäck nya poddar, följ dem du gillar, lyssna på ljudböcker och fortsätt alltid där du slutade. Appen är gratis, du behöver inget konto och det finns ingen reklam." = "Athena on sovellus podcasteille ja äänikirjoille. Löydä uusia podcasteja, seuraa niitä joista pidät, kuuntele äänikirjoja ja jatka aina siitä mihin jäit. Sovellus on ilmainen, et tarvitse tiliä eikä siinä ole mainoksia.";
 "Athena är gratis att använda för att lyssna på poddar och ljudböcker för eget bruk." = "Athenaa saa käyttää ilmaiseksi podcastien ja äänikirjojen kuunteluun omaan käyttöön.";
@@ -134,6 +136,7 @@
 "Bara de som sköter katalogen loggar in, med ett adminkonto. Deras e-postadress används enbart för inloggningen." = "Vain luetteloa ylläpitävät kirjautuvat sisään ylläpitäjätilillä. Heidän sähköpostiosoitettaan käytetään vain kirjautumiseen.";
 "Bara för den som sköter poddarna i Athena" = "Vain Athenan podcasteja ylläpitäville";
 "Bara för mig" = "Vain minulle";
+"Bara sådant du själv äger eller har rätt att dela. Filen läggs i ditt TorBox-konto och syns sedan under Mina TorBox-filer." = "Vain sellaista, jonka omistat tai jota sinulla on oikeus jakaa. Tiedosto lisätään TorBox-tiliisi ja näkyy sitten kohdassa Omat TorBox-tiedostot.";
 "Barn" = "Lapset";
 "Bibliotek" = "Kirjasto";
 "Bluetooth-hörlurar och högtalare" = "Bluetooth-kuulokkeet ja -kaiuttimet";
@@ -156,8 +159,6 @@
 "De försvinner för alla användare. Det går inte att ångra." = "Ne katoavat kaikilta käyttäjiltä. Tätä ei voi perua.";
 "De här flödena svarade inte eller saknar avsnitt just nu. Ibland är det tillfälligt, då är det bättre att dölja än att ta bort." = "Nämä syötteet eivät vastanneet tai niissä ei ole nyt jaksoja. Joskus se on tilapäistä, jolloin on parempi piilottaa kuin poistaa.";
 "Debrid" = "Debrid";
-"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox." = "Debrid-lähteet lähettävät linkkinsä TorBox-tilillesi, ja Athena toistaa ja lataa äänitiedostot sieltä. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan vain tämän laitteen sovellukseen ja lähetetään vain TorBoxille.";
-"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox." = "Debrid-lähteet lähettävät linkkinsä TorBox-tilillesi, ja Athena toistaa ja lataa äänitiedostot sieltä. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan iPhonen avainnippuun ja lähetetään vain TorBoxille.";
 "Deckare" = "Dekkarit";
 "Del %lld" = "Osa %lld";
 "Del %@" = "Osa %@";
@@ -183,6 +184,7 @@
 "Din lyssning" = "Kuuntelusi";
 "Dina ljudböcker" = "Sinun äänikirjasi";
 "Dina poddar" = "Sinun podcastisi";
+"Ditt TorBox-konto är tomt. Lägg till en egen magnetlänk eller torrentfil med plus-knappen." = "TorBox-tilisi on tyhjä. Lisää oma magnet-linkki tai torrent-tiedosto plus-painikkeella.";
 "Ditt namn" = "Nimesi";
 "Dold" = "Piilotettu";
 "Dolda" = "Piilotetut";
@@ -301,6 +303,9 @@
 "Hämta podden" = "Hae podcast";
 "Hämta senaste versionen" = "Hae uusin versio";
 "Hämtar avsnitt…" = "Haetaan jaksoja…";
+"Hämtar dina filer …" = "Haetaan tiedostojasi …";
+"Hämtas %lld %" = "Haetaan %lld %";
+"Hämtas %@ %" = "Haetaan %@ %";
 "Här samlas ljudböcker att lyssna på. De första läggs till inom kort." = "Tänne kootaan kuunneltavia äänikirjoja. Ensimmäiset lisätään pian.";
 "Härnäst" = "Seuraavaksi";
 "Härnäst i kön" = "Seuraavana jonossa";
@@ -485,6 +490,7 @@
 "Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox" = "Lisää TorBox-avaimesi kohdassa Asetukset → Lähteet → TorBox";
 "Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor." = "Lisää omia lähteitä JSON-tiedostoina, kuten lisäosia Cinderissa ja Pageturnerissa. Kirjat löydät kohdasta Äänikirjat → Lähteet.";
 "Lägg till i Athena" = "Lisää Athenaan";
+"Lägg till i TorBox" = "Lisää TorBoxiin";
 "Lägg till källa" = "Lisää lähde";
 "Lägg till ljudbok" = "Lisää äänikirja";
 "Lägg till podd" = "Lisää podcast";
@@ -510,6 +516,7 @@
 "Metadatakällor" = "Metatietolähteet";
 "Metadatakällor ger titlar, författare och omslag, och fyller Utforska under Källor i Ljudböcker." = "Metatietolähteet antavat nimet, kirjailijat ja kannet sekä täyttävät Tutki-näkymän Äänikirjojen Lähteissä.";
 "Midnatt" = "Keskiyö";
+"Mina TorBox-filer" = "Omat TorBox-tiedostot";
 "Mina poddar i Athena" = "Podcastini Athenassa";
 "Mjuk toning, minispelaren som kort" = "Pehmeä häivytys, minisoitin korttina";
 "Musik" = "Musiikki";
@@ -519,7 +526,7 @@
 "Nedladdat" = "Ladatut";
 "Nedladdningar" = "Lataukset";
 "Nedladdningskällor" = "Latauslähteet";
-"Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder fungerar." = "Latauslähteet etsivät kirjalle äänitiedostoja ja äänikirjasyötteitä. Sama JSON-muoto kuin Cinderissa toimii.";
+"Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder och Pageturner fungerar." = "Latauslähteet etsivät kirjalle äänitiedostoja ja äänikirjasyötteitä. Sama JSON-muoto kuin Cinderissa ja Pageturnerissa toimii.";
 "Norge" = "Norja";
 "Norrsken" = "Revontulet";
 "Notiser" = "Ilmoitukset";
@@ -666,6 +673,7 @@
 "Stäng av sovtimern" = "Sammuta uniajastin";
 "Stäng meddelandet" = "Sulje viesti";
 "Stäng spelaren" = "Sulje soitin";
+"Stöds inte" = "Ei tuettu";
 "Störst först" = "Suurin ensin";
 "Suomi" = "Suomi";
 "Svarar inte eller saknar avsnitt just nu:\n\n" = "Ei vastaa tai jaksoja puuttuu juuri nyt:\n\n";
@@ -756,6 +764,7 @@
 "Topplistor" = "Top-listat";
 "TorBox hämtar boken (%lld %). Försök igen om en stund." = "TorBox hakee kirjaa (%lld %). Yritä hetken päästä uudelleen.";
 "TorBox hämtar boken (%@ %). Försök igen om en stund." = "TorBox hakee kirjaa (%@ %). Yritä hetken päästä uudelleen.";
+"Torrent- och debrid-sökningar stöds inte. Egna torrenter lägger du till under Mina TorBox-filer." = "Torrent- ja debrid-hakuja ei tueta. Omat torrentit lisäät kohdassa Omat TorBox-tiedostot.";
 "Total längd" = "Kokonaiskesto";
 "Totalt lyssnat" = "Kuunneltu yhteensä";
 "Trasiga flöden" = "Rikkinäiset syötteet";
@@ -831,6 +840,7 @@
 "Välj alla %lld" = "Valitse kaikki %lld";
 "Välj alla %@" = "Valitse kaikki %@";
 "Välj en JSON-fil" = "Valitse JSON-tiedosto";
+"Välj en torrentfil" = "Valitse torrent-tiedosto";
 "Välj flera" = "Valitse useita";
 "Välj när ljudet ska stängas av" = "Valitse, milloin ääni sammuu";
 "Välj var ljudet ska spelas" = "Valitse, missä ääni toistetaan";

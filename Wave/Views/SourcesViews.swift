@@ -45,7 +45,7 @@ struct SourceListView: View {
             } footer: {
                 Text(LocalizedStringKey(kind == .metadata
                      ? "Metadatakällor ger titlar, författare och omslag, och fyller Utforska under Källor i Ljudböcker."
-                     : "Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder fungerar."))
+                     : "Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder och Pageturner fungerar."))
             }
             .listRowBackground(Theme.card)
         }
@@ -372,6 +372,7 @@ struct SourcesBrowseView: View {
                 Menu {
                     NavigationLink { SourceListView(kind: .metadata) } label: { Label("Metadatakällor", systemImage: "books.vertical") }
                     NavigationLink { SourceListView(kind: .download) } label: { Label("Nedladdningskällor", systemImage: "arrow.down.circle") }
+                    NavigationLink { MyTorBoxView() } label: { Label("Mina TorBox-filer", systemImage: "externaldrive.fill") }
                 } label: { Image(systemName: "slider.horizontal.3") }
                 .accessibilityLabel("Hantera källor")
             }
@@ -523,17 +524,12 @@ struct SourceBookView: View {
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         let label = HStack(spacing: 12) {
             Image(systemName: icon(f)).font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(f.kind == .other || (f.kind == .debrid && TorBox.key == nil) ? Theme.secondary : Theme.accent).frame(width: 28)
+                .foregroundStyle(f.kind == .other || f.kind == .debrid ? Theme.secondary : Theme.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: f.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
                 Text(verbatim: sub).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                 switch f.kind {
-                case .debrid:
-                    if TorBox.key == nil {
-                        Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox").font(.caption2).foregroundStyle(Theme.secondary)
-                    } else {
-                        Text("Via TorBox").font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
-                    }
+                case .debrid: Text("Stöds inte").font(.caption2).foregroundStyle(Theme.secondary)
                 case .other: Text("Inte en ljudfil").font(.caption2).foregroundStyle(Theme.secondary)
                 default: EmptyView()
                 }
@@ -563,12 +559,6 @@ struct SourceBookView: View {
                 .accessibilityLabel("Ladda ner")
                 .padding(.trailing, 8)
             }
-        case .debrid where TorBox.key != nil:
-            // Debrid: skickas till TorBox, som ger ljudfilerna
-            NavigationLink {
-                TorBoxFilesView(file: f, book: book)
-            } label: { HStack { label; Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).padding(.trailing, 14) } }
-            .buttonStyle(PressableStyle())
         default:
             label
         }
@@ -639,7 +629,7 @@ struct TorBoxSettingsView: View {
             } header: {
                 Text("TorBox")
             } footer: {
-                Text("Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox.")
+                Text("Athena spelar och laddar ner ljudfilerna i ditt TorBox-konto under Mina TorBox-filer. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox.")
             }
             .listRowBackground(Theme.card)
             if !key.isEmpty {
@@ -664,7 +654,9 @@ struct TorBoxSettingsView: View {
 
 /// Ljudfilerna i en debrid-länk, hämtade via TorBox: spela eller ladda ner en eller alla
 struct TorBoxFilesView: View {
-    let file: SourceFile
+    /// Ett torrent-id i kontot, eller en egen länk (magnet, hash eller torrentfil) som läggs till först
+    var torrentID: Int? = nil
+    var link: String? = nil
     let book: SourceBook
     @EnvironmentObject var player: Player
     @EnvironmentObject var library: Library
@@ -682,7 +674,6 @@ struct TorBoxFilesView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: book.title).font(.headline)
                         if !book.author.isEmpty { Text(verbatim: book.author).font(.subheadline).foregroundStyle(Theme.secondary) }
-                        Text(verbatim: file.title).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
                     }
                 }
                 .padding(.vertical, 4)
@@ -753,9 +744,8 @@ struct TorBoxFilesView: View {
     private func load() async {
         loading = true
         error = nil
-        let trackers = SourceStore.shared.items.first(where: { $0.id == file.sourceID })?.json["trackers"] as? [String] ?? []
         do {
-            let r = try await TorBox.audioFiles(for: file.url, name: book.title, trackers: trackers)
+            let r = try await TorBox.audioFiles(torrentID: torrentID, link: link, name: book.title)
             torrent = r.torrent
             files = r.files
         } catch {
@@ -772,6 +762,134 @@ struct TorBoxFilesView: View {
                     title: files.count == 1 ? book.title : (f.shortName as NSString).deletingPathExtension,
                     summary: book.description, audioURL: TorBox.streamURL(torrent: torrent, file: f.id),
                     pubDate: nil, duration: nil, artworkURL: book.cover)
+        }
+    }
+}
+
+
+/// Mina TorBox-filer: det som finns i ditt TorBox-konto, och egna magnetlänkar eller torrentfiler
+struct MyTorBoxView: View {
+    @State private var items: [TorBox.Item] = []
+    @State private var loading = true
+    @State private var error: String?
+    @State private var adding = false
+
+    var body: some View {
+        List {
+            if TorBox.key == nil {
+                Section {
+                    Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox").foregroundStyle(Theme.secondary)
+                    NavigationLink { TorBoxSettingsView() } label: { Label("TorBox", systemImage: "key.fill") }
+                }
+                .listRowBackground(Theme.card)
+            } else if loading && items.isEmpty {
+                Section { HStack(spacing: 10) { ProgressView(); Text("Hämtar dina filer …").foregroundStyle(Theme.secondary) } }
+                    .listRowBackground(Theme.card)
+            } else if let error {
+                Section { Text(verbatim: error).foregroundStyle(Theme.secondary) }.listRowBackground(Theme.card)
+            } else if items.isEmpty {
+                Section { Text("Ditt TorBox-konto är tomt. Lägg till en egen magnetlänk eller torrentfil med plus-knappen.").foregroundStyle(Theme.secondary) }
+                    .listRowBackground(Theme.card)
+            } else {
+                Section {
+                    ForEach(items) { t in
+                        NavigationLink {
+                            TorBoxFilesView(torrentID: t.id, book: SourceBook(title: t.name, author: "", sourceName: "TorBox"))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(verbatim: t.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
+                                Text(verbatim: [ByteCountFormatter.string(fromByteCount: Int64(t.size), countStyle: .file),
+                                                t.ready ? I18n.t("Klar") : I18n.t("Hämtas # %").replacingOccurrences(of: "#", with: "\(Int(t.progress * 100))")]
+                                    .joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(t.ready ? Theme.secondary : Theme.accent)
+                            }
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
+            }
+        }
+        .tint(Theme.accent)
+        .scrollContentBackground(.hidden)
+        .background(ScreenBackground())
+        .navigationTitle("Mina TorBox-filer")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if TorBox.key != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Lägg till")
+                }
+            }
+        }
+        .refreshable { await load() }
+        .task { await load() }
+        .sheet(isPresented: $adding, onDismiss: { Task { await load() } }) { TorBoxAddView() }
+    }
+
+    private func load() async {
+        guard TorBox.key != nil else { loading = false; return }
+        loading = true
+        do { items = try await TorBox.myList(); error = nil }
+        catch { self.error = error.localizedDescription }
+        loading = false
+    }
+}
+
+/// Lägg till en egen magnetlänk eller torrentfil i TorBox
+struct TorBoxAddView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var link = ""
+    @State private var picking = false
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("magnet:?xt=urn:btih:…", text: $link, axis: .vertical)
+                        .lineLimit(1...4)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Klistra in från urklipp") { link = UIPasteboard.general.string ?? link }
+                    Button { picking = true } label: { Label("Välj en torrentfil", systemImage: "doc.badge.plus") }
+                } footer: {
+                    Text("Bara sådant du själv äger eller har rätt att dela. Filen läggs i ditt TorBox-konto och syns sedan under Mina TorBox-filer.")
+                }
+                .listRowBackground(Theme.card)
+                if let error { Section { Text(verbatim: error).foregroundStyle(.red).font(.footnote) }.listRowBackground(Theme.card) }
+            }
+            .tint(Theme.accent)
+            .scrollContentBackground(.hidden)
+            .background(ScreenBackground())
+            .navigationTitle("Lägg till i TorBox")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if busy { ProgressView() } else {
+                        Button("Lägg till") { add { try await TorBox.add(link: link, name: "") } }.disabled(link.isEmpty)
+                    }
+                }
+            }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "torrent") ?? .data, .data]) { result in
+                guard case .success(let url) = result else { return }
+                let ok = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if ok { url.stopAccessingSecurityScopedResource() }
+                guard let data else { return }
+                add { try await TorBox.add(torrentFile: data, name: url.deletingPathExtension().lastPathComponent) }
+            }
+        }
+    }
+
+    private func add(_ work: @escaping () async throws -> Int) {
+        busy = true
+        error = nil
+        Task {
+            do { _ = try await work(); dismiss() }
+            catch { self.error = error.localizedDescription }
+            busy = false
         }
     }
 }

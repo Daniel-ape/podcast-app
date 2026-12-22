@@ -333,6 +333,9 @@ struct AppSettingsView: View {
                             NavigationLink { TorBoxSettingsView() } label: {
                                 Label("TorBox", systemImage: "externaldrive.fill.badge.icloud")
                             }
+                            NavigationLink { MyTorBoxView() } label: {
+                                Label("Mina TorBox-filer", systemImage: "externaldrive.fill")
+                            }
                         } footer: {
                             Text("Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor.")
                         }

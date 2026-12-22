@@ -118,6 +118,8 @@ final class SourceStore: ObservableObject {
         // De inbyggda källorna finns alltid (de kan stängas av men inte tas bort)
         for b in Self.builtIns.reversed() where !items.contains(where: { $0.id == b.id }) { items.insert(b, at: 0) }
         for b in Self.builtIns { if let i = items.firstIndex(where: { $0.id == b.id }) { items[i].raw = b.raw } }
+        // Torrent- och debrid-sökningar stöds inte längre
+        items.removeAll { $0.kind == .download && ["torrent", "debrid", "magnet"].contains(($0.json["type"] as? String ?? "").lowercased()) }
     }
 
     func list(_ kind: SourceKind) -> [SourceItem] { items.filter { $0.kind == kind } }
@@ -186,6 +188,10 @@ final class SourceStore: ObservableObject {
         } else {
             guard c["request"] is [String: Any], c["response"] is [String: Any] else {
                 throw SourceError.badConfig(I18n.t("Det här är ingen nedladdningskälla"))
+            }
+            // Torrentsökningar tas inte emot (egna torrenter läggs till under Mina TorBox-filer)
+            if ["torrent", "debrid", "magnet"].contains((c["type"] as? String ?? "").lowercased()) {
+                throw SourceError.badConfig(I18n.t("Torrent- och debrid-sökningar stöds inte. Egna torrenter lägger du till under Mina TorBox-filer."))
             }
         }
     }

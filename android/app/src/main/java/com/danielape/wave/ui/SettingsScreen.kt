@@ -375,6 +375,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     GroupLink("Metadatakällor", Icons.Rounded.AutoStories, W.accent) { Nav.push(Route.Sources("metadata")) }
                     GroupLink("Nedladdningskällor", Icons.Rounded.Download, W.accent) { Nav.push(Route.Sources("download")) }
                     GroupLink("TorBox", Icons.Rounded.Storage, W.accent) { Nav.push(Route.TorBoxSettings) }
+                    GroupLink("Mina TorBox-filer", Icons.Rounded.Storage, W.accent) { Nav.push(Route.MyTorBox) }
                 }
                 Text("Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor.",
                     fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))

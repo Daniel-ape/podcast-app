@@ -43,17 +43,53 @@ enum TorBox {
         return [email, I18n.t(plan)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    /// Lägger till länken i TorBox (om den inte redan finns) och svarar med ljudfilerna när de är klara
-    static func audioFiles(for link: String, name: String, trackers: [String]) async throws -> (torrent: Int, files: [File]) {
+    /// En torrent i kontot
+    struct Item: Identifiable, Hashable {
+        let id: Int
+        let name: String
+        let size: Double
+        let ready: Bool
+        let progress: Double
+    }
+
+    /// Det som finns i ditt TorBox-konto (nyast först)
+    static func myList() async throws -> [Item] {
+        let list = try await get("/torrents/mylist?bypass_cache=true")["data"] as? [[String: Any]] ?? []
+        return list.compactMap { t in
+            guard let id = t["id"] as? Int else { return nil }
+            return Item(id: id, name: t["name"] as? String ?? "#\(id)", size: (t["size"] as? NSNumber)?.doubleValue ?? 0,
+                        ready: (t["download_present"] as? Bool) == true || (t["download_finished"] as? Bool) == true,
+                        progress: (t["progress"] as? NSNumber)?.doubleValue ?? 0)
+        }
+    }
+
+    /// Lägger till en egen magnetlänk eller hash (finns den redan används den som finns)
+    static func add(link: String, name: String) async throws -> Int {
         guard key != nil else { throw Failure.noKey }
         let hash = infoHash(link)
-        var id: Int? = nil
-        // Finns den redan i kontot? Då behövs ingen ny
-        if let hash, let list = try? await get("/torrents/mylist?bypass_cache=true")["data"] as? [[String: Any]] {
-            id = list.first(where: { ($0["hash"] as? String)?.lowercased() == hash })?["id"] as? Int
+        if let hash, let list = try? await get("/torrents/mylist?bypass_cache=true")["data"] as? [[String: Any]],
+           let id = list.first(where: { ($0["hash"] as? String)?.lowercased() == hash })?["id"] as? Int {
+            return id
         }
-        if id == nil { id = try await create(link, name: name, trackers: trackers, hash: hash) }
-        guard let id else { throw Failure.api(I18n.t("Kunde inte lägga till länken")) }
+        let l = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        if l.lowercased().hasPrefix("magnet:") { return try await create(magnet: l, file: nil, name: name) }
+        if let hash { return try await create(magnet: "magnet:?xt=urn:btih:\(hash)", file: nil, name: name) }
+        throw Failure.api(I18n.t("Okänd länktyp"))
+    }
+
+    /// Lägger till en egen torrentfil
+    static func add(torrentFile: Data, name: String) async throws -> Int {
+        guard key != nil else { throw Failure.noKey }
+        return try await create(magnet: nil, file: torrentFile, name: name)
+    }
+
+    /// Ljudfilerna i en torrent i kontot (eller en egen länk som läggs till först), när de är klara
+    static func audioFiles(torrentID: Int?, link: String?, name: String) async throws -> (torrent: Int, files: [File]) {
+        guard key != nil else { throw Failure.noKey }
+        let id: Int
+        if let torrentID { id = torrentID }
+        else if let link { id = try await add(link: link, name: name) }
+        else { throw Failure.api(I18n.t("Okänd länktyp")) }
         // Väntar en stund (cachade torrenter är klara direkt)
         for attempt in 0..<10 {
             let d = try await get("/torrents/mylist?id=\(id)&bypass_cache=true")
@@ -77,22 +113,7 @@ enum TorBox {
 
     // MARK: Anrop
 
-    private static func create(_ link: String, name: String, trackers: [String], hash: String?) async throws -> Int {
-        var magnet: String? = nil
-        var torrentData: Data? = nil
-        if link.lowercased().hasPrefix("magnet:") {
-            magnet = link
-        } else if let hash, link.count == 40 || link.count == 32 {
-            magnet = "magnet:?xt=urn:btih:\(hash)&dn=\(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")"
-        } else if let u = URL(string: link), u.scheme?.hasPrefix("http") == true {
-            torrentData = try await URLSession.shared.data(from: u).0
-        } else {
-            throw Failure.api(I18n.t("Okänd länktyp"))
-        }
-        if var m = magnet {
-            for t in trackers { m += "&tr=" + (t.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? t) }
-            magnet = m
-        }
+    private static func create(magnet: String?, file torrentData: Data?, name: String) async throws -> Int {
         let boundary = "athena-\(UUID().uuidString)"
         var body = Data()
         func field(_ k: String, _ v: String) {
@@ -104,7 +125,7 @@ enum TorBox {
             body.append(torrentData)
             body.append(Data("\r\n".utf8))
         }
-        field("name", name)
+        if !name.isEmpty { field("name", name) }
         field("seed", "3")
         field("allow_zip", "false")
         body.append(Data("--\(boundary)--\r\n".utf8))

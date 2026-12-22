@@ -95,7 +95,7 @@ fun SourceListScreen(kind: String) {
             item {
                 Text(
                     if (kind == "metadata") "Metadatakällor ger titlar, författare och omslag, och fyller Utforska under Källor i Ljudböcker."
-                    else "Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder fungerar.",
+                    else "Nedladdningskällor letar upp ljudfiler och ljudboksflöden till en bok. Samma JSON-format som i Cinder och Pageturner fungerar.",
                     fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
                 )
             }
@@ -321,6 +321,7 @@ fun SourceBrowseScreen() {
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Metadatakällor") }, { menu = false; Nav.push(Route.Sources("metadata")) })
                     DropdownMenuItem({ Text("Nedladdningskällor") }, { menu = false; Nav.push(Route.Sources("download")) })
+                    DropdownMenuItem({ Text("Mina TorBox-filer") }, { menu = false; Nav.push(Route.MyTorBox) })
                 }
             }
         }
@@ -416,12 +417,10 @@ fun SourceBookScreen(book: SourceBook) {
                     else -> Column(Modifier.clip(RoundedCornerShape(14.dp)).background(W.card)) {
                         files.forEachIndexed { i, f ->
                             if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.06f)))
-                            val torbox = f.kind == "debrid" && TorBox.key != null
-                            val playable = f.kind == "feed" || f.kind == "audio" || torbox
+                            val playable = f.kind == "feed" || f.kind == "audio"
                             Row(
                                 Modifier.fillMaxWidth().clickable(enabled = playable) {
-                                    if (torbox) Nav.push(Route.TorBoxFiles(f, book))
-                                    else if (f.kind == "feed") Nav.push(Route.Pod(Podcast(feedUrl = f.url, title = book.title, author = book.author,
+                                    if (f.kind == "feed") Nav.push(Route.Pod(Podcast(feedUrl = f.url, title = book.title, author = book.author,
                                         artworkUrl = book.cover, summary = book.description, kind = "audiobook")))
                                     else act(f, false)
                                 }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -437,14 +436,13 @@ fun SourceBookScreen(book: SourceBook) {
                                         .filter { it.isNotEmpty() }.joinToString(" · ")
                                     androidx.compose.material3.Text(sub, fontSize = 12.sp, color = W.secondary, maxLines = 1)
                                     when (f.kind) {
-                                        "debrid" -> if (torbox) Text("Via TorBox", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = W.accent)
-                                            else Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox", fontSize = 11.sp, color = W.secondary)
+                                        "debrid" -> Text("Stöds inte", fontSize = 11.sp, color = W.secondary)
                                         "other" -> Text("Inte en ljudfil", fontSize = 11.sp, color = W.secondary)
                                     }
                                 }
                                 if (working == f) CircularProgressIndicator(Modifier.size(20.dp), color = W.accent, strokeWidth = 2.dp)
                                 else if (f.kind == "audio") SmallCircleIcon(Icons.Rounded.Download, "Ladda ner", tint = W.accent, background = Color.Transparent) { act(f, true) }
-                                else if (f.kind == "feed" || torbox) Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
+                                else if (f.kind == "feed") Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
                             }
                         }
                     }
@@ -488,7 +486,7 @@ fun TorBoxSettingsScreen() {
                 }
             }
             item {
-                Text("Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox.",
+                Text("Athena spelar och laddar ner ljudfilerna i ditt TorBox-konto under Mina TorBox-filer. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox.",
                     fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
             }
         }
@@ -497,7 +495,7 @@ fun TorBoxSettingsScreen() {
 
 /** Ljudfilerna i en debrid-länk via TorBox: spela eller ladda ner en eller alla */
 @Composable
-fun TorBoxFilesScreen(file: SourceFile, book: SourceBook) {
+fun TorBoxFilesScreen(torrentId: Int?, link: String?, book: SourceBook) {
     var result by remember { mutableStateOf<Pair<Int, List<TorBox.TbFile>>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -505,9 +503,7 @@ fun TorBoxFilesScreen(file: SourceFile, book: SourceBook) {
     var message by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(reload) {
         loading = true; error = null
-        val trackers = Sources.items.firstOrNull { it.id == file.sourceId }?.json?.optJSONArray("trackers")
-            ?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-        runCatching { TorBox.audioFiles(file.url, book.title, trackers) }.onSuccess { result = it }.onFailure { error = tr(it.message ?: "Fel") }
+        runCatching { TorBox.audioFiles(torrentId, link, book.title) }.onSuccess { result = it }.onFailure { error = tr(it.message ?: "Fel") }
         loading = false
     }
     fun episodes(): List<Episode> {
@@ -528,7 +524,6 @@ fun TorBoxFilesScreen(file: SourceFile, book: SourceBook) {
                         Column(Modifier.weight(1f)) {
                             androidx.compose.material3.Text(book.title, fontWeight = FontWeight.Bold)
                             if (book.author.isNotEmpty()) androidx.compose.material3.Text(book.author, fontSize = 14.sp, color = W.secondary)
-                            androidx.compose.material3.Text(file.title, fontSize = 12.sp, color = W.secondary, maxLines = 2)
                         }
                     }
                 }
@@ -590,4 +585,113 @@ fun TorBoxFilesScreen(file: SourceFile, book: SourceBook) {
             }
         }
     }
+}
+
+
+/** Mina TorBox-filer: det som finns i ditt TorBox-konto, och egna magnetlänkar eller torrentfiler */
+@Composable
+fun MyTorBoxScreen() {
+    var items by remember { mutableStateOf<List<TorBox.Item>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    val hasKey = TorBox.key != null
+    LaunchedEffect(reload) {
+        if (!hasKey) { loading = false; return@LaunchedEffect }
+        loading = true
+        runCatching { TorBox.myList() }.onSuccess { items = it; error = null }.onFailure { error = tr(it.message ?: "Fel") }
+        loading = false
+    }
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        BackBar("Mina TorBox-filer") {
+            if (hasKey) SmallCircleIcon(Icons.Rounded.Add, "Lägg till") { adding = true }
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+            when {
+                !hasKey -> item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox", color = W.secondary)
+                            AccentButton("TorBox") { Nav.push(Route.TorBoxSettings) }
+                        }
+                    }
+                }
+                loading && items.isEmpty() -> item {
+                    Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = W.accent, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp)); Text("Hämtar dina filer …", color = W.secondary)
+                    }
+                }
+                error != null -> item { Card { androidx.compose.material3.Text(error!!, color = W.secondary, modifier = Modifier.padding(16.dp)) } }
+                items.isEmpty() -> item {
+                    Card { Text("Ditt TorBox-konto är tomt. Lägg till en egen magnetlänk eller torrentfil med plus-knappen.", color = W.secondary, modifier = Modifier.padding(16.dp)) }
+                }
+                else -> item {
+                    Card {
+                        items.forEachIndexed { i, t ->
+                            if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.06f)))
+                            Row(
+                                Modifier.fillMaxWidth().clickable { Nav.push(Route.TorBoxFiles(t.id, null, SourceBook(t.name, "", sourceName = "TorBox"))) }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    androidx.compose.material3.Text(t.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    val state = if (t.ready) tr("Klar") else tr("Hämtas # %").replace("#", "${(t.progress * 100).toInt()}")
+                                    androidx.compose.material3.Text(
+                                        android.text.format.Formatter.formatShortFileSize(LocalContext.current, t.size.toLong()) + " · " + state,
+                                        fontSize = 12.sp, color = if (t.ready) W.secondary else W.accent)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (adding) TorBoxAddDialog { adding = false; reload++ }
+}
+
+/** Lägg till en egen magnetlänk eller torrentfil i TorBox */
+@Composable
+private fun TorBoxAddDialog(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun run(work: suspend () -> Int) {
+        busy = true; error = null
+        scope.launch {
+            runCatching { work() }.onSuccess { onClose() }.onFailure { error = tr(it.message ?: "Fel") }
+            busy = false
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val bytes = runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }.getOrNull() ?: return@rememberLauncherForActivityResult
+        run { TorBox.add(bytes, "") }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = W.card,
+        title = { Text("Lägg till i TorBox", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(link, { link = it }, placeholder = { Text("magnet:?xt=urn:btih:…") }, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                AccentButton("Välj en torrentfil", icon = Icons.Rounded.UploadFile) { picker.launch(arrayOf("application/x-bittorrent", "*/*")) }
+                Text("Bara sådant du själv äger eller har rätt att dela. Filen läggs i ditt TorBox-konto och syns sedan under Mina TorBox-filer.",
+                    fontSize = 12.sp, color = W.secondary)
+                error?.let { androidx.compose.material3.Text(it, color = Color(0xFFFF6B6B), fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && link.isNotBlank(), onClick = { run { TorBox.add(link) } }) {
+                Text(if (busy) "…" else "Lägg till", color = W.accent, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Avbryt", color = W.secondary) } },
+    )
 }
