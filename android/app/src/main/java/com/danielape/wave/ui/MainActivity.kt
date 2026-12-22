@@ -117,14 +117,6 @@ sealed interface Route {
     /** "Visa alla" för en rad: en kategori, eller ett språk (lang = "sv"/"fi"/"en", name = rubriken) */
     data class Category(val name: String, val books: Boolean = false, val lang: String? = null, val chart: String? = null) : Route
     data class LibPage(val kind: Int) : Route
-    /** Egna källor: listan (kind = "metadata" eller "download"), en källa, bläddra/sök och en bok */
-    data class Sources(val kind: String) : Route
-    data class SourceDetail(val id: String) : Route
-    data object SourceBrowse : Route
-    data class SourceBookPage(val book: com.danielape.wave.SourceBook) : Route
-    data object TorBoxSettings : Route
-    data class TorBoxFiles(val torrentId: Int?, val link: String?, val book: com.danielape.wave.SourceBook) : Route
-    data object MyTorBox : Route
     /** Upptäck: kategorierna som stora bildkort */
     data class Discover(val books: Boolean = false) : Route
 }
@@ -326,13 +318,6 @@ fun Root() {
                         is Route.About -> AboutScreen()
                         is Route.Info -> InfoScreen(r.kind)
                         is Route.LibPage -> LibraryPage(r.kind)
-                        is Route.Sources -> SourceListScreen(r.kind)
-                        is Route.SourceDetail -> SourceDetailScreen(r.id)
-                        is Route.SourceBrowse -> SourceBrowseScreen()
-                        is Route.SourceBookPage -> SourceBookScreen(r.book)
-                        is Route.TorBoxSettings -> TorBoxSettingsScreen()
-                        is Route.TorBoxFiles -> TorBoxFilesScreen(r.torrentId, r.link, r.book)
-                        is Route.MyTorBox -> MyTorBoxScreen()
                     }
                     }
                 }

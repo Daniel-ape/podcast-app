@@ -287,7 +287,6 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             if (open == null) item {
                 Group {
                     GroupLink("Utseende", Icons.Rounded.Palette, W.accent) { open = "Utseende" }
-                    GroupLink("Källor", Icons.Rounded.Extension, W.accent) { open = "Källor" }
                     GroupLink("Om appen", Icons.Rounded.Info, W.accent) { open = "Om appen" }
                 }
             }
@@ -370,16 +369,6 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 }
             }
             if (open == "Menyrad") item { DockPicker() }
-            if (open == "Källor") item {
-                Group {
-                    GroupLink("Metadatakällor", Icons.Rounded.AutoStories, W.accent) { Nav.push(Route.Sources("metadata")) }
-                    GroupLink("Nedladdningskällor", Icons.Rounded.Download, W.accent) { Nav.push(Route.Sources("download")) }
-                    GroupLink("TorBox", Icons.Rounded.Storage, W.accent) { Nav.push(Route.TorBoxSettings) }
-                    GroupLink("Mina TorBox-filer", Icons.Rounded.Storage, W.accent) { Nav.push(Route.MyTorBox) }
-                }
-                Text("Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor.",
-                    fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
-            }
             if (open == "Tema") item {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
