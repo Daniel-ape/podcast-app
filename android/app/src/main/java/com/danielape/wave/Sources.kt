@@ -186,8 +186,18 @@ object Sources {
         return out
     }
 
-    suspend fun findFiles(book: SourceBook): List<SourceFile> = enabled("download").flatMap { s ->
-        runCatching { fetchFiles(s, book) }.getOrDefault(emptyList())
+    suspend fun findFiles(book: SourceBook): List<SourceFile> = findFilesWithReport(book).first
+
+    /** Letar i alla nedladdningskällor och berättar hur det gick i var och en (visas när inget hittas) */
+    suspend fun findFilesWithReport(book: SourceBook): Pair<List<SourceFile>, List<String>> {
+        val all = mutableListOf<SourceFile>()
+        val report = mutableListOf<String>()
+        for (s in enabled("download")) {
+            runCatching { fetchFiles(s, book) }
+                .onSuccess { all += it; report += s.name + ": " + com.danielape.wave.ui.tr("# träffar").replace("#", "${it.size}") }
+                .onFailure { report += s.name + ": " + com.danielape.wave.ui.tr(it.message ?: "Fel") }
+        }
+        return all to report
     }
 
     /** Provsökning (knappen Testa): antal träffar eller ett fel */
@@ -232,8 +242,7 @@ object Sources {
         val maxPages = minOf(pag?.optInt("maxPages", 1) ?: 1, 5)
         val files = mutableListOf<SourceFile>()
         for (page in start until start + maxPages) {
-            val vars = mapOf("TITLE" to book.title, "AUTHOR" to book.author, "YEAR" to (book.year ?: ""),
-                "SERIES" to (book.seriesName ?: ""), "QUERY" to "${book.title} ${book.author}", "PAGE" to "$page")
+            val vars = baseVars(book) + ("PAGE" to "$page")
             val root = send(req, s, vars)
             val rows = results(root, response.optString("resultsPath", ""))
             if (rows.isEmpty()) break
@@ -248,11 +257,36 @@ object Sources {
             if (!more.isNullOrEmpty() && value(root, more) == false) break
         }
         if (!applyMatching) return files
+        var matched = match(files, json, book)
+        // Reservsökning (Athenas tillägg): t.ex. på författarens efternamn när titeln inte gav något
+        val fb = json.optJSONObject("fallbackRequest")
+        if (matched.isEmpty() && fb != null) {
+            val root = runCatching { send(fb, s, baseVars(book) + ("PAGE" to "1")) }.getOrNull() ?: JSONObject()
+            val more = results(root, response.optString("resultsPath", "")).mapNotNull { r ->
+                val title = str(r, m.opt("title")) ?: return@mapNotNull null
+                val url = str(r, m.opt("url"))?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                SourceFile(title, url, str(r, m.opt("format")), str(r, m.opt("quality")), num(r, m.opt("size")),
+                    s.id, s.name, s.isDebrid, json.has("downloadResolve"))
+            }
+            matched = match(more, json, book)
+        }
+        return matched
+    }
+
+    /** Variablerna till en boksökning; SHORT_TITLE är titeln utan undertitel och utan "The/A/An" först */
+    private fun baseVars(book: SourceBook): Map<String, String> {
+        val short = book.title.split(Regex("[:;(–\\[]")).first().replace(Regex("^(?i)(the|a|an)\\s+"), "").trim()
+        val last = book.author.split(" ").lastOrNull { it.isNotEmpty() } ?: book.author
+        return mapOf("TITLE" to book.title, "SHORT_TITLE" to short, "AUTHOR" to book.author, "AUTHOR_LAST" to last,
+            "YEAR" to (book.year ?: ""), "SERIES" to (book.seriesName ?: ""), "QUERY" to "${book.title} ${book.author}")
+    }
+
+    private fun match(files: List<SourceFile>, json: JSONObject, book: SourceBook): List<SourceFile> {
         val match = json.optJSONObject("matching")
         val field = match?.optString("field", "title") ?: "title"
         val threshold = match?.optDouble("threshold", 0.5) ?: 0.5
         val algorithm = match?.optString("algorithm", "fuzzy") ?: "fuzzy"
-        val target = if (field == "author") book.author else book.title
+        val target = if (field == "author") book.author else (baseVars(book)["SHORT_TITLE"] ?: book.title)
         return files.filter { matches(target, it.title, algorithm, threshold) }
     }
 
@@ -295,7 +329,12 @@ object Sources {
             headers["Content-Type"] = "application/json"
             template(if (b is String) b else b.toString(), vars.mapValues { JSONObject.quote(it.value).trim('"') }, encode = false)
         }
-        val bytes = Net.request(url, req.optString("method", "GET").uppercase(), headers, body, req.optInt("timeout", 30000))
+        // 404 betyder oftast "inga träffar" (som hos LibriVox), inte ett fel
+        val bytes = try {
+            Net.request(url, req.optString("method", "GET").uppercase(), headers, body, req.optInt("timeout", 30000))
+        } catch (e: HttpException) {
+            if (e.status == 404) return JSONObject() else throw e
+        }
         val text = String(bytes).trim()
         return when {
             text.startsWith("{") -> JSONObject(text)
@@ -404,7 +443,8 @@ object Sources {
         SourceItem("librivox", "download", """
         {"id":"librivox","name":"LibriVox","version":"1.0.0","type":"directDownload",
          "description":"Gratis ljudböcker vars upphovsrätt har gått ut, inlästa av frivilliga",
-         "request":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?title=^{TITLE}&format=json&limit=10"},
+         "request":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?title=%5E{SHORT_TITLE}&format=json&limit=20"},
+         "fallbackRequest":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?author=%5E{AUTHOR_LAST}&format=json&limit=200"},
          "response":{"type":"json","resultsPath":"books","mapping":{"title":"title","url":"url_rss","date":"copyright_year","quality":"totaltime"}},
          "matching":{"field":"title","threshold":0.5,"algorithm":"fuzzy"}}
         """.trimIndent(), builtIn = true),

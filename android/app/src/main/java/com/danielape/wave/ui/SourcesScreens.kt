@@ -361,7 +361,8 @@ fun SourceBookScreen(book: SourceBook) {
     var working by remember { mutableStateOf<SourceFile?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val hasDownload = Sources.enabled("download").isNotEmpty()
-    LaunchedEffect(book) { files = Sources.findFiles(book); loading = false }
+    var report by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(book) { val r = Sources.findFilesWithReport(book); files = r.first; report = r.second; loading = false }
 
     fun act(f: SourceFile, download: Boolean) {
         working = f; message = null
@@ -408,7 +409,10 @@ fun SourceBookScreen(book: SourceBook) {
                         CircularProgressIndicator(Modifier.size(20.dp), color = W.accent, strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp)); Text("Letar i dina källor …", color = W.secondary)
                     }
-                    files.isEmpty() -> Text("Ingen av dina källor hittade boken.", fontSize = 14.sp, color = W.secondary)
+                    files.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Ingen av dina källor hittade boken.", fontSize = 14.sp, color = W.secondary)
+                        report.forEach { androidx.compose.material3.Text(it, fontSize = 12.sp, color = W.secondary) }
+                    }
                     else -> Column(Modifier.clip(RoundedCornerShape(14.dp)).background(W.card)) {
                         files.forEachIndexed { i, f ->
                             if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.06f)))

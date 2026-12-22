@@ -457,6 +457,7 @@ struct SourceBookView: View {
     @State private var loading = true
     @State private var working: UUID?
     @State private var message: String?
+    @State private var report: [String] = []
 
     var body: some View {
         ScrollView {
@@ -492,6 +493,9 @@ struct SourceBookView: View {
                     HStack(spacing: 10) { ProgressView(); Text("Letar i dina källor …").foregroundStyle(Theme.secondary) }
                 } else if files.isEmpty {
                     Text("Ingen av dina källor hittade boken.").font(.subheadline).foregroundStyle(Theme.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(report, id: \.self) { Text(verbatim: $0).font(.caption).foregroundStyle(Theme.secondary) }
+                    }
                 } else {
                     VStack(spacing: 0) {
                         ForEach(files) { f in fileRow(f) }
@@ -507,7 +511,9 @@ struct SourceBookView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             loading = true
-            files = await store.findFiles(for: book)
+            let r = await store.findFilesWithReport(for: book)
+            files = r.files
+            report = r.report
             loading = false
         }
     }

@@ -221,12 +221,22 @@ final class SourceStore: ObservableObject {
     }
 
     /// Letar efter filer till en bok i alla påslagna nedladdningskällor
-    func findFiles(for book: SourceBook) async -> [SourceFile] {
+    func findFiles(for book: SourceBook) async -> [SourceFile] { await findFilesWithReport(for: book).files }
+
+    /// Letar i alla nedladdningskällor och berättar hur det gick i var och en (visas när inget hittas)
+    func findFilesWithReport(for book: SourceBook) async -> (files: [SourceFile], report: [String]) {
         var all: [SourceFile] = []
+        var report: [String] = []
         for s in enabled(.download) {
-            if let r = try? await SourceEngine.fetchFiles(source: s, book: book) { all += r }
+            do {
+                let r = try await SourceEngine.fetchFiles(source: s, book: book)
+                all += r
+                report.append(s.name + ": " + I18n.t("# träffar").replacingOccurrences(of: "#", with: "\(r.count)"))
+            } catch {
+                report.append(s.name + ": " + error.localizedDescription)
+            }
         }
-        return all
+        return (all, report)
     }
 
     /// Kör en provsökning och svarar med antal träffar (knappen Testa)
@@ -271,7 +281,8 @@ final class SourceStore: ObservableObject {
         SourceItem(id: "librivox", kind: .download, raw: #"""
         {"id":"librivox","name":"LibriVox","version":"1.0.0","type":"directDownload",
          "description":"Gratis ljudböcker vars upphovsrätt har gått ut, inlästa av frivilliga",
-         "request":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?title=^{TITLE}&format=json&limit=10"},
+         "request":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?title=%5E{SHORT_TITLE}&format=json&limit=20"},
+         "fallbackRequest":{"method":"GET","url":"https://librivox.org/api/feed/audiobooks/?author=%5E{AUTHOR_LAST}&format=json&limit=200"},
          "response":{"type":"json","resultsPath":"books","mapping":{"title":"title","url":"url_rss","date":"copyright_year","quality":"totaltime"}},
          "matching":{"field":"title","threshold":0.5,"algorithm":"fuzzy"}}
         """#, builtIn: true),
@@ -313,8 +324,7 @@ enum SourceEngine {
         let maxPages = min((pag?["maxPages"] as? Int) ?? 1, 5)
         var files: [SourceFile] = []
         for page in start..<(start + maxPages) {
-            let vars = ["TITLE": book.title, "AUTHOR": book.author, "YEAR": book.year ?? "", "SERIES": book.seriesName ?? "",
-                        "QUERY": book.title + " " + book.author, "PAGE": String(page)]
+            let vars = baseVars(book).merging(["PAGE": String(page)]) { $1 }
             let root = try await send(req, source: source, vars: vars)
             let rows = results(root, path: response["resultsPath"] as? String)
             if rows.isEmpty { break }
@@ -330,11 +340,38 @@ enum SourceEngine {
             if let more = pag?["hasMorePath"] as? String, (value(root, more) as? Bool) == false { break }
         }
         guard applyMatching else { return files }
+        var matched = match(files, json: json, book: book)
+        // Reservsökning (Athenas tillägg till formatet): t.ex. på författarens efternamn när titeln inte gav något
+        if matched.isEmpty, let fb = json["fallbackRequest"] as? [String: Any] {
+            let root = (try? await send(fb, source: source, vars: baseVars(book).merging(["PAGE": "1"]) { $1 })) ?? [:]
+            let more = results(root, path: response["resultsPath"] as? String).compactMap { r -> SourceFile? in
+                guard let title = string(r, mapping["title"]), let url = string(r, mapping["url"]), !url.isEmpty else { return nil }
+                return SourceFile(title: title, url: url, format: string(r, mapping["format"]), quality: string(r, mapping["quality"]),
+                                  size: number(r, mapping["size"]), date: string(r, mapping["date"]),
+                                  sourceID: source.id, sourceName: source.name, isDebrid: source.isDebrid,
+                                  needsResolve: json["downloadResolve"] != nil)
+            }
+            matched = match(more, json: json, book: book)
+        }
+        return matched
+    }
+
+    /// Variablerna till en boksökning. SHORT_TITLE är titeln utan undertitel och utan "The/A/An" först.
+    static func baseVars(_ book: SourceBook) -> [String: String] {
+        var short = book.title.components(separatedBy: CharacterSet(charactersIn: ":;(–[")).first ?? book.title
+        short = short.replacingOccurrences(of: #"^(?i)(the|a|an)\s+"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        let last = book.author.components(separatedBy: " ").last(where: { !$0.isEmpty }) ?? book.author
+        return ["TITLE": book.title, "SHORT_TITLE": short, "AUTHOR": book.author, "AUTHOR_LAST": last,
+                "YEAR": book.year ?? "", "SERIES": book.seriesName ?? "", "QUERY": book.title + " " + book.author]
+    }
+
+    static func match(_ files: [SourceFile], json: [String: Any], book: SourceBook) -> [SourceFile] {
         let m = json["matching"] as? [String: Any]
         let field = m?["field"] as? String ?? "title"
         let threshold = (m?["threshold"] as? Double) ?? 0.5
         let algorithm = m?["algorithm"] as? String ?? "fuzzy"
-        let target = field == "author" ? book.author : book.title
+        let target = field == "author" ? book.author : (baseVars(book)["SHORT_TITLE"] ?? book.title)
         return files.filter { f in
             let v = field == "title" ? f.title : (field == "url" ? f.url : f.title)
             return matches(target, v, algorithm: algorithm, threshold: threshold)
