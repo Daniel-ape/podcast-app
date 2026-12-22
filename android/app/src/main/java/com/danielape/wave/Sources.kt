@@ -410,3 +410,97 @@ object Sources {
         """.trimIndent(), builtIn = true),
     )
 }
+
+/** TorBox (debrid): skickar magnetlänkar och torrenter dit och ger fasta länkar till ljudfilerna */
+object TorBox {
+    const val BASE = "https://api.torbox.app/v1/api"
+    private val prefs get() = WaveApp.instance.getSharedPreferences("source_keys", android.content.Context.MODE_PRIVATE)
+    val key: String? get() = prefs.getString("torbox", null)?.takeIf { it.isNotBlank() }
+    fun setKey(k: String?) { prefs.edit().apply { if (k.isNullOrBlank()) remove("torbox") else putString("torbox", k.trim()) }.apply() }
+
+    data class TbFile(val id: Int, val name: String, val size: Double) {
+        val shortName get() = name.substringAfterLast("/")
+    }
+
+    private val audio = listOf("mp3", "m4a", "m4b", "aac", "ogg", "opus", "flac", "wav")
+
+    fun streamUrl(torrent: Int, file: Int) = "$BASE/torrents/requestdl?token=${key ?: ""}&torrent_id=$torrent&file_id=$file&redirect=true"
+
+    private fun headers() = mapOf("Authorization" to "Bearer ${key ?: ""}")
+
+    private suspend fun get(path: String): JSONObject {
+        if (key == null) throw SourceException("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox")
+        val o = JSONObject(String(Net.request(BASE + path, headers = headers())))
+        if (!o.optBoolean("success", true)) throw SourceException("TorBox: " + o.optString("detail", o.optString("error")))
+        return o
+    }
+
+    suspend fun account(): String {
+        val d = get("/user/me?settings=false").optJSONObject("data") ?: JSONObject()
+        val plans = listOf("Gratis", "Essential", "Pro", "Standard")
+        val plan = if (d.has("plan")) plans[d.optInt("plan").coerceIn(0, 3)] else ""
+        return listOf(d.optString("email"), plan).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    fun infoHash(link: String): String? {
+        val l = link.trim()
+        if (Regex("^[A-Fa-f0-9]{40}$").matches(l)) return l.lowercase()
+        return Regex("btih:([A-Za-z0-9]{32,40})").find(l)?.groupValues?.get(1)?.lowercase()
+    }
+
+    /** Lägger till länken (om den inte redan finns) och svarar med ljudfilerna när de är klara */
+    suspend fun audioFiles(link: String, name: String, trackers: List<String>): Pair<Int, List<TbFile>> {
+        if (key == null) throw SourceException("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox")
+        val hash = infoHash(link)
+        var id: Int? = null
+        if (hash != null) runCatching {
+            val list = get("/torrents/mylist?bypass_cache=true").optJSONArray("data")
+            if (list != null) for (i in 0 until list.length()) {
+                val t = list.getJSONObject(i)
+                if (t.optString("hash").lowercase() == hash) { id = t.getInt("id"); break }
+            }
+        }
+        val tid = id ?: create(link, name, trackers, hash)
+        repeat(10) { attempt ->
+            val t = get("/torrents/mylist?id=$tid&bypass_cache=true").optJSONObject("data") ?: JSONObject()
+            if (t.optBoolean("download_present") || t.optBoolean("download_finished")) {
+                val arr = t.optJSONArray("files") ?: JSONArray()
+                val files = (0 until arr.length()).mapNotNull { i ->
+                    val f = arr.getJSONObject(i)
+                    val n = f.optString("name").ifEmpty { f.optString("short_name") }
+                    if (n.substringAfterLast(".").lowercase() !in audio) null else TbFile(f.getInt("id"), n, f.optDouble("size", 0.0))
+                }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.name })
+                if (files.isEmpty()) throw SourceException("Det finns inga ljudfiler i den här torrenten")
+                return tid to files
+            }
+            if (attempt == 9) throw SourceException("TorBox hämtar boken (${(t.optDouble("progress", 0.0) * 100).toInt()} %). Försök igen om en stund.")
+            kotlinx.coroutines.delay(3000)
+        }
+        throw SourceException("TorBox hämtar boken (0 %). Försök igen om en stund.")
+    }
+
+    private suspend fun create(link: String, name: String, trackers: List<String>, hash: String?): Int {
+        val boundary = "athena-" + java.util.UUID.randomUUID()
+        val out = java.io.ByteArrayOutputStream()
+        fun field(k: String, v: String) = out.write("--$boundary\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n".toByteArray())
+        when {
+            link.lowercase().startsWith("magnet:") || (hash != null && link.trim().length in listOf(32, 40)) -> {
+                var m = if (link.lowercase().startsWith("magnet:")) link else "magnet:?xt=urn:btih:$hash&dn=" + URLEncoder.encode(name, "UTF-8")
+                trackers.forEach { m += "&tr=" + URLEncoder.encode(it, "UTF-8") }
+                field("magnet", m)
+            }
+            link.startsWith("http") -> {
+                val bytes = Net.request(link)
+                out.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"book.torrent\"\r\nContent-Type: application/x-bittorrent\r\n\r\n".toByteArray())
+                out.write(bytes); out.write("\r\n".toByteArray())
+            }
+            else -> throw SourceException("Okänd länktyp")
+        }
+        field("name", name); field("seed", "3"); field("allow_zip", "false")
+        out.write("--$boundary--\r\n".toByteArray())
+        val o = JSONObject(String(Net.request("$BASE/torrents/createtorrent", "POST",
+            headers() + ("Content-Type" to "multipart/form-data; boundary=$boundary"), bodyBytes = out.toByteArray())))
+        return o.optJSONObject("data")?.optInt("torrent_id", -1)?.takeIf { it >= 0 }
+            ?: throw SourceException("TorBox: " + o.optString("detail", "Kunde inte lägga till länken"))
+    }
+}

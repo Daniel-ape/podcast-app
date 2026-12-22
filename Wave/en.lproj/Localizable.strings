@@ -18,6 +18,8 @@
 "%@ doldes." = "%@ hidden.";
 "%lld fanns redan i Athena." = "%lld were already in Athena.";
 "%@ fanns redan i Athena." = "%@ were already in Athena.";
+"%lld filer" = "%lld files";
+"%@ filer" = "%@ files";
 "%lld flyttade till Ljudböcker." = "%lld moved to Audiobooks.";
 "%@ flyttade till Ljudböcker." = "%@ moved to Audiobooks.";
 "%lld gick inte att läsa:" = "%lld could not be read:";
@@ -98,6 +100,7 @@
 "Alla poddar (%@)" = "All podcasts (%@)";
 "Alla poddar uppdaterade" = "All podcasts updated";
 "Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra." = "All podcasts, downloads and settings will be removed. This can't be undone.";
+"Ansluten" = "Connected";
 "Användarvillkor" = "Terms of use";
 "Användning" = "Use";
 "Appen har ingen reklam och inga verktyg för statistik, analys eller spårning. Vi vet inte vem som använder appen eller vad du lyssnar på." = "The app has no ads and no tools for statistics, analytics or tracking. We don't know who uses the app or what you listen to.";
@@ -153,6 +156,8 @@
 "De försvinner för alla användare. Det går inte att ångra." = "They disappear for all users. This can't be undone.";
 "De här flödena svarade inte eller saknar avsnitt just nu. Ibland är det tillfälligt, då är det bättre att dölja än att ta bort." = "These feeds didn't respond or have no episodes right now. Sometimes it's temporary, so hiding is better than removing.";
 "Debrid" = "Debrid";
+"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox." = "Debrid sources send their links to your TorBox account, and Athena plays and downloads the audio files from there. You’ll find the key on torbox.app under Settings. It’s only stored in the app on this device and only sent to TorBox.";
+"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox." = "Debrid sources send their links to your TorBox account, and Athena plays and downloads the audio files from there. You’ll find the key on torbox.app under Settings. It’s stored in the iPhone keychain and only sent to TorBox.";
 "Deckare" = "Mysteries";
 "Del %lld" = "Part %lld";
 "Del %@" = "Part %@";
@@ -166,6 +171,7 @@
 "Den här källan ger länkar till en debrid-tjänst. Athena kan inte spela sådana länkar än, så källan visar bara vad den hittar." = "This source gives links for a debrid service. Athena can’t play those yet, so the source only shows what it finds.";
 "Den här telefonen" = "This phone";
 "Den här veckan" = "This week";
+"Det finns inga ljudfiler i den här torrenten" = "There are no audio files in this torrent";
 "Det här går inte att ångra." = "This can't be undone.";
 "Det här kan du göra" = "What you can do";
 "Det här är ingen metadatakälla" = "This isn’t a metadata source";
@@ -252,6 +258,7 @@
 "God morgon" = "Good morning";
 "God natt" = "Good night";
 "Golden hour" = "Golden hour";
+"Gratis" = "Free";
 "Grön" = "Green";
 "Guld" = "Gold";
 "Gör hela appen på svenska, finska eller engelska" = "The whole app in Swedish, Finnish or English";
@@ -403,6 +410,7 @@
 "Kunde inte logga in (%lld)." = "Couldn't sign in (%lld).";
 "Kunde inte logga in (%@)." = "Couldn't sign in (%@).";
 "Kunde inte logga in. Kontrollera internetanslutningen." = "Couldn't sign in. Check your internet connection.";
+"Kunde inte lägga till länken" = "Couldn’t add the link";
 "Kunde inte lägga till podden" = "Couldn't add the podcast";
 "Kunde inte lägga till: %lld" = "Couldn't add: %lld";
 "Kunde inte lägga till: %@" = "Couldn't add: %@";
@@ -427,6 +435,7 @@
 "Kön är tom. Lägg till avsnitt via •••-menyn." = "The queue is empty. Add episodes from the ••• menu.";
 "LJUDBOK" = "AUDIOBOOK";
 "Ladda ner" = "Download";
+"Ladda ner alla" = "Download all";
 "Ladda ner avsnitt för att lyssna utan internet." = "Download episodes to listen without internet.";
 "Ladda ner nya avsnitt automatiskt" = "Download new episodes automatically";
 "Laddar ner" = "Downloading";
@@ -473,6 +482,7 @@
 "Lägg till RSS" = "Add RSS";
 "Lägg till admin" = "Add admin";
 "Lägg till den första i adminpanelen." = "Add the first one in the admin panel.";
+"Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox" = "Add your TorBox key under Settings → Sources → TorBox";
 "Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor." = "Add your own sources as JSON files, like add-ons in Cinder and Pageturner. You’ll find the books under Audiobooks → Sources.";
 "Lägg till i Athena" = "Add to Athena";
 "Lägg till källa" = "Add source";
@@ -534,6 +544,7 @@
 "När poddar och ljudböcker du följer får nya avsnitt" = "When podcasts and audiobooks you follow get new episodes";
 "Nästa kapitel" = "Next chapter";
 "Ogiltig adress" = "Invalid address";
+"Okänd länktyp" = "Unknown link type";
 "Om" = "About";
 "Om Athena" = "About Athena";
 "Om appen" = "About the app";
@@ -547,6 +558,7 @@
 "Ordning: poddar" = "Order: podcasts";
 "Ordningen sparad" = "Order saved";
 "Ospelade" = "Unplayed";
+"Oväntat svar" = "Unexpected response";
 "PODCAST" = "PODCAST";
 "Papperskorg" = "Trash";
 "Papperskorg (%lld)" = "Trash (%lld)";
@@ -609,6 +621,7 @@
 "Servern svarade med fel (%@)." = "The server responded with an error (%@).";
 "Skapa konto" = "Create account";
 "Skapare" = "Creator";
+"Skickar till TorBox …" = "Sending to TorBox …";
 "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nDu kan kopiera adressen med knappen nedan." = "Write to us on the project's GitHub page, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nYou can copy the address with the button below.";
 "Slut" = "End";
 "Sluta följa" = "Unfollow";
@@ -627,6 +640,7 @@
 "Sparar utrymme på telefonen" = "Saves space on the phone";
 "Sparat" = "Saved";
 "Spela" = "Play";
+"Spela alla" = "Play all";
 "Spela från början" = "Play from the start";
 "Spela härnäst" = "Play next";
 "Spela nästa" = "Play next";
@@ -706,6 +720,7 @@
 "Ta bort för alltid?" = "Delete forever?";
 "Ta bort källan" = "Delete source";
 "Ta bort nedladdning" = "Remove download";
+"Ta bort nyckeln" = "Remove key";
 "Ta bort när avsnittet är spelat" = "Remove when the episode has played";
 "Ta bort podden" = "Remove podcast";
 "Ta bort podden?" = "Remove the podcast?";
@@ -716,6 +731,7 @@
 "Tar bort…" = "Removing…";
 "Teknik" = "Technology";
 "Tema" = "Theme";
+"Testa anslutningen" = "Test connection";
 "Testa källan" = "Test source";
 "Tidigare" = "Earlier";
 "Tidigare den här månaden" = "Earlier this month";
@@ -738,6 +754,8 @@
 "Topp 50 i USA" = "Top 50 in the US";
 "Topplista" = "Top chart";
 "Topplistor" = "Top charts";
+"TorBox hämtar boken (%lld %). Försök igen om en stund." = "TorBox is fetching the book (%lld %). Try again in a moment.";
+"TorBox hämtar boken (%@ %). Försök igen om en stund." = "TorBox is fetching the book (%@ %). Try again in a moment.";
 "Total längd" = "Total length";
 "Totalt lyssnat" = "Total listening";
 "Trasiga flöden" = "Broken feeds";
@@ -792,6 +810,7 @@
 "Version %@" = "Version %@";
 "Vetenskap" = "Science";
 "Vi försöker hålla appen och katalogen igång, men kan inte lova att allt alltid fungerar. Ett flöde kan till exempel sluta fungera om upphovsmannen tar bort det." = "We try to keep the app and catalog running, but can't promise everything always works. A feed may for example stop working if the creator removes it.";
+"Via TorBox" = "Via TorBox";
 "Vilka poddar och ljudböcker du följer, var du är i ett avsnitt, din kö, sparade och nedladdade avsnitt, din historik och dina inställningar sparas bara på din egen telefon. Inget av det skickas till oss. Tar du bort appen, eller väljer Återställ appen i inställningarna, försvinner allt." = "Which podcasts and audiobooks you follow, where you are in an episode, your queue, saved and downloaded episodes, your history and your settings are stored only on your own phone. None of it is sent to us. If you delete the app or choose Reset app in settings, everything is gone.";
 "Visa" = "Show";
 "Visa JSON" = "Show JSON";

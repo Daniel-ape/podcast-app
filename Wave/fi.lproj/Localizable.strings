@@ -18,6 +18,8 @@
 "%@ doldes." = "%@ piilotettiin.";
 "%lld fanns redan i Athena." = "%lld oli jo Athenassa.";
 "%@ fanns redan i Athena." = "%@ oli jo Athenassa.";
+"%lld filer" = "%lld tiedostoa";
+"%@ filer" = "%@ tiedostoa";
 "%lld flyttade till Ljudböcker." = "%lld siirrettiin äänikirjoihin.";
 "%@ flyttade till Ljudböcker." = "%@ siirrettiin äänikirjoihin.";
 "%lld gick inte att läsa:" = "%lld ei voitu lukea:";
@@ -98,6 +100,7 @@
 "Alla poddar (%@)" = "Kaikki podcastit (%@)";
 "Alla poddar uppdaterade" = "Kaikki podcastit päivitetty";
 "Alla poddar, nedladdningar och inställningar tas bort. Det går inte att ångra." = "Kaikki podcastit, lataukset ja asetukset poistetaan. Tätä ei voi perua.";
+"Ansluten" = "Yhdistetty";
 "Användarvillkor" = "Käyttöehdot";
 "Användning" = "Käyttö";
 "Appen har ingen reklam och inga verktyg för statistik, analys eller spårning. Vi vet inte vem som använder appen eller vad du lyssnar på." = "Sovelluksessa ei ole mainoksia eikä tilasto-, analyysi- tai seurantatyökaluja. Emme tiedä, kuka sovellusta käyttää tai mitä kuuntelet.";
@@ -153,6 +156,8 @@
 "De försvinner för alla användare. Det går inte att ångra." = "Ne katoavat kaikilta käyttäjiltä. Tätä ei voi perua.";
 "De här flödena svarade inte eller saknar avsnitt just nu. Ibland är det tillfälligt, då är det bättre att dölja än att ta bort." = "Nämä syötteet eivät vastanneet tai niissä ei ole nyt jaksoja. Joskus se on tilapäistä, jolloin on parempi piilottaa kuin poistaa.";
 "Debrid" = "Debrid";
+"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox." = "Debrid-lähteet lähettävät linkkinsä TorBox-tilillesi, ja Athena toistaa ja lataa äänitiedostot sieltä. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan vain tämän laitteen sovellukseen ja lähetetään vain TorBoxille.";
+"Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox." = "Debrid-lähteet lähettävät linkkinsä TorBox-tilillesi, ja Athena toistaa ja lataa äänitiedostot sieltä. Avaimen löydät torbox.app-sivuston kohdasta Settings. Se tallennetaan iPhonen avainnippuun ja lähetetään vain TorBoxille.";
 "Deckare" = "Dekkarit";
 "Del %lld" = "Osa %lld";
 "Del %@" = "Osa %@";
@@ -166,6 +171,7 @@
 "Den här källan ger länkar till en debrid-tjänst. Athena kan inte spela sådana länkar än, så källan visar bara vad den hittar." = "Tämä lähde antaa linkkejä debrid-palveluun. Athena ei vielä osaa toistaa niitä, joten lähde näyttää vain, mitä se löytää.";
 "Den här telefonen" = "Tämä puhelin";
 "Den här veckan" = "Tällä viikolla";
+"Det finns inga ljudfiler i den här torrenten" = "Tässä torrentissa ei ole äänitiedostoja";
 "Det här går inte att ångra." = "Tätä ei voi perua.";
 "Det här kan du göra" = "Tätä voit tehdä";
 "Det här är ingen metadatakälla" = "Tämä ei ole metatietolähde";
@@ -252,6 +258,7 @@
 "God morgon" = "Hyvää huomenta";
 "God natt" = "Hyvää yötä";
 "Golden hour" = "Kultainen tunti";
+"Gratis" = "Ilmainen";
 "Grön" = "Vihreä";
 "Guld" = "Kulta";
 "Gör hela appen på svenska, finska eller engelska" = "Koko sovellus ruotsiksi, suomeksi tai englanniksi";
@@ -403,6 +410,7 @@
 "Kunde inte logga in (%lld)." = "Kirjautuminen epäonnistui (%lld).";
 "Kunde inte logga in (%@)." = "Kirjautuminen epäonnistui (%@).";
 "Kunde inte logga in. Kontrollera internetanslutningen." = "Kirjautuminen epäonnistui. Tarkista internetyhteys.";
+"Kunde inte lägga till länken" = "Linkin lisääminen epäonnistui";
 "Kunde inte lägga till podden" = "Podcastia ei voitu lisätä";
 "Kunde inte lägga till: %lld" = "Lisääminen epäonnistui: %lld";
 "Kunde inte lägga till: %@" = "Lisääminen epäonnistui: %@";
@@ -427,6 +435,7 @@
 "Kön är tom. Lägg till avsnitt via •••-menyn." = "Jono on tyhjä. Lisää jaksoja •••-valikosta.";
 "LJUDBOK" = "ÄÄNIKIRJA";
 "Ladda ner" = "Lataa";
+"Ladda ner alla" = "Lataa kaikki";
 "Ladda ner avsnitt för att lyssna utan internet." = "Lataa jaksoja kuunnellaksesi ilman internetiä.";
 "Ladda ner nya avsnitt automatiskt" = "Lataa uudet jaksot automaattisesti";
 "Laddar ner" = "Ladataan";
@@ -473,6 +482,7 @@
 "Lägg till RSS" = "Lisää RSS";
 "Lägg till admin" = "Lisää ylläpitäjä";
 "Lägg till den första i adminpanelen." = "Lisää ensimmäinen ylläpitopaneelissa.";
+"Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox" = "Lisää TorBox-avaimesi kohdassa Asetukset → Lähteet → TorBox";
 "Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor." = "Lisää omia lähteitä JSON-tiedostoina, kuten lisäosia Cinderissa ja Pageturnerissa. Kirjat löydät kohdasta Äänikirjat → Lähteet.";
 "Lägg till i Athena" = "Lisää Athenaan";
 "Lägg till källa" = "Lisää lähde";
@@ -534,6 +544,7 @@
 "När poddar och ljudböcker du följer får nya avsnitt" = "Kun seuraamasi podcastit ja äänikirjat saavat uusia jaksoja";
 "Nästa kapitel" = "Seuraava luku";
 "Ogiltig adress" = "Virheellinen osoite";
+"Okänd länktyp" = "Tuntematon linkkityyppi";
 "Om" = "Tietoa";
 "Om Athena" = "Tietoa Athenasta";
 "Om appen" = "Tietoa sovelluksesta";
@@ -547,6 +558,7 @@
 "Ordning: poddar" = "Järjestys: podcastit";
 "Ordningen sparad" = "Järjestys tallennettu";
 "Ospelade" = "Kuuntelemattomat";
+"Oväntat svar" = "Odottamaton vastaus";
 "PODCAST" = "PODCAST";
 "Papperskorg" = "Roskakori";
 "Papperskorg (%lld)" = "Roskakori (%lld)";
@@ -609,6 +621,7 @@
 "Servern svarade med fel (%@)." = "Palvelin vastasi virheellä (%@).";
 "Skapa konto" = "Luo tili";
 "Skapare" = "Tekijä";
+"Skickar till TorBox …" = "Lähetetään TorBoxiin …";
 "Skriv till oss på projektets sida på GitHub, under Issues:\ngithub.com/Daniel-ape/athena/issues\n\nDu kan kopiera adressen med knappen nedan." = "Kirjoita meille projektin GitHub-sivulla kohdassa Issues:\ngithub.com/Daniel-ape/athena/issues\n\nVoit kopioida osoitteen alla olevalla painikkeella.";
 "Slut" = "Loppu";
 "Sluta följa" = "Lopeta seuraaminen";
@@ -627,6 +640,7 @@
 "Sparar utrymme på telefonen" = "Säästää tilaa puhelimessa";
 "Sparat" = "Tallennettu";
 "Spela" = "Toista";
+"Spela alla" = "Toista kaikki";
 "Spela från början" = "Toista alusta";
 "Spela härnäst" = "Toista seuraavaksi";
 "Spela nästa" = "Toista seuraava";
@@ -706,6 +720,7 @@
 "Ta bort för alltid?" = "Poistetaanko pysyvästi?";
 "Ta bort källan" = "Poista lähde";
 "Ta bort nedladdning" = "Poista lataus";
+"Ta bort nyckeln" = "Poista avain";
 "Ta bort när avsnittet är spelat" = "Poista, kun jakso on kuunneltu";
 "Ta bort podden" = "Poista podcast";
 "Ta bort podden?" = "Poistetaanko podcast?";
@@ -716,6 +731,7 @@
 "Tar bort…" = "Poistetaan…";
 "Teknik" = "Teknologia";
 "Tema" = "Teema";
+"Testa anslutningen" = "Testaa yhteys";
 "Testa källan" = "Testaa lähde";
 "Tidigare" = "Aiemmin";
 "Tidigare den här månaden" = "Aiemmin tässä kuussa";
@@ -738,6 +754,8 @@
 "Topp 50 i USA" = "Top 50 Yhdysvalloissa";
 "Topplista" = "Top-lista";
 "Topplistor" = "Top-listat";
+"TorBox hämtar boken (%lld %). Försök igen om en stund." = "TorBox hakee kirjaa (%lld %). Yritä hetken päästä uudelleen.";
+"TorBox hämtar boken (%@ %). Försök igen om en stund." = "TorBox hakee kirjaa (%@ %). Yritä hetken päästä uudelleen.";
 "Total längd" = "Kokonaiskesto";
 "Totalt lyssnat" = "Kuunneltu yhteensä";
 "Trasiga flöden" = "Rikkinäiset syötteet";
@@ -792,6 +810,7 @@
 "Version %@" = "Versio %@";
 "Vetenskap" = "Tiede";
 "Vi försöker hålla appen och katalogen igång, men kan inte lova att allt alltid fungerar. Ett flöde kan till exempel sluta fungera om upphovsmannen tar bort det." = "Pyrimme pitämään sovelluksen ja luettelon toiminnassa, mutta emme voi luvata, että kaikki toimii aina. Syöte voi esimerkiksi lakata toimimasta, jos tekijä poistaa sen.";
+"Via TorBox" = "TorBoxin kautta";
 "Vilka poddar och ljudböcker du följer, var du är i ett avsnitt, din kö, sparade och nedladdade avsnitt, din historik och dina inställningar sparas bara på din egen telefon. Inget av det skickas till oss. Tar du bort appen, eller väljer Återställ appen i inställningarna, försvinner allt." = "Seuraamasi podcastit ja äänikirjat, kohta jaksossa, jonosi, tallennetut ja ladatut jaksot, historiasi ja asetuksesi tallennetaan vain omaan puhelimeesi. Mitään niistä ei lähetetä meille. Jos poistat sovelluksen tai valitset asetuksista Palauta sovellus, kaikki katoaa.";
 "Visa" = "Näytä";
 "Visa JSON" = "Näytä JSON";

@@ -122,6 +122,8 @@ sealed interface Route {
     data class SourceDetail(val id: String) : Route
     data object SourceBrowse : Route
     data class SourceBookPage(val book: com.danielape.wave.SourceBook) : Route
+    data object TorBoxSettings : Route
+    data class TorBoxFiles(val file: com.danielape.wave.SourceFile, val book: com.danielape.wave.SourceBook) : Route
     /** Upptäck: kategorierna som stora bildkort */
     data class Discover(val books: Boolean = false) : Route
 }
@@ -327,6 +329,8 @@ fun Root() {
                         is Route.SourceDetail -> SourceDetailScreen(r.id)
                         is Route.SourceBrowse -> SourceBrowseScreen()
                         is Route.SourceBookPage -> SourceBookScreen(r.book)
+                        is Route.TorBoxSettings -> TorBoxSettingsScreen()
+                        is Route.TorBoxFiles -> TorBoxFilesScreen(r.file, r.book)
                     }
                     }
                 }

@@ -27,6 +27,8 @@ object Net {
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
         timeoutMs: Int = 20000,
+        /** Binär kropp (t.ex. en torrentfil i ett formulär); används i stället för body */
+        bodyBytes: ByteArray? = null,
     ): ByteArray = withContext(Dispatchers.IO) {
         var target = url
         var redirects = 0
@@ -39,9 +41,9 @@ object Net {
                 conn.instanceFollowRedirects = true
                 conn.setRequestProperty("User-Agent", "Athena/1.0 (Android; podcast app)")
                 headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-                if (body != null) {
+                if (body != null || bodyBytes != null) {
                     conn.doOutput = true
-                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    conn.outputStream.use { it.write(bodyBytes ?: body!!.toByteArray()) }
                 }
                 val status = conn.responseCode
                 // HttpURLConnection följer inte http -> https av sig själv

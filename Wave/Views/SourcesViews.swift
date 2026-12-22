@@ -517,12 +517,17 @@ struct SourceBookView: View {
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         let label = HStack(spacing: 12) {
             Image(systemName: icon(f)).font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(f.kind == .other || f.kind == .debrid ? Theme.secondary : Theme.accent).frame(width: 28)
+                .foregroundStyle(f.kind == .other || (f.kind == .debrid && TorBox.key == nil) ? Theme.secondary : Theme.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: f.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
                 Text(verbatim: sub).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                 switch f.kind {
-                case .debrid: Text("Kräver en debrid-tjänst, stöds inte än").font(.caption2).foregroundStyle(Theme.secondary)
+                case .debrid:
+                    if TorBox.key == nil {
+                        Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox").font(.caption2).foregroundStyle(Theme.secondary)
+                    } else {
+                        Text("Via TorBox").font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
+                    }
                 case .other: Text("Inte en ljudfil").font(.caption2).foregroundStyle(Theme.secondary)
                 default: EmptyView()
                 }
@@ -552,6 +557,12 @@ struct SourceBookView: View {
                 .accessibilityLabel("Ladda ner")
                 .padding(.trailing, 8)
             }
+        case .debrid where TorBox.key != nil:
+            // Debrid: skickas till TorBox, som ger ljudfilerna
+            NavigationLink {
+                TorBoxFilesView(file: f, book: book)
+            } label: { HStack { label; Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).padding(.trailing, 14) } }
+            .buttonStyle(PressableStyle())
         default:
             label
         }
@@ -585,6 +596,176 @@ struct SourceBookView: View {
             } catch {
                 message = error.localizedDescription
             }
+        }
+    }
+}
+
+
+// MARK: - TorBox
+
+/// Inställningar → Källor → TorBox: nyckeln och ett test
+struct TorBoxSettingsView: View {
+    @State private var key = TorBox.key ?? ""
+    @State private var status: String?
+    @State private var testing = false
+
+    var body: some View {
+        List {
+            Section {
+                SecureField("API-nyckel", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Spara") { save() }
+                Button {
+                    save()
+                    testing = true
+                    status = nil
+                    Task {
+                        do { status = I18n.t("Ansluten") + " · " + (try await TorBox.account()) }
+                        catch { status = error.localizedDescription }
+                        testing = false
+                    }
+                } label: {
+                    HStack { Text("Testa anslutningen"); Spacer(); if testing { ProgressView() } }
+                }
+                .disabled(key.isEmpty)
+                if let status { Text(verbatim: status).font(.footnote).foregroundStyle(Theme.secondary) }
+            } header: {
+                Text("TorBox")
+            } footer: {
+                Text("Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas i iPhonens nyckelring och skickas bara till TorBox.")
+            }
+            .listRowBackground(Theme.card)
+            if !key.isEmpty {
+                Section {
+                    Button(role: .destructive) { key = ""; TorBox.setKey(nil); status = nil } label: { Text("Ta bort nyckeln") }
+                }
+                .listRowBackground(Theme.card)
+            }
+        }
+        .tint(Theme.accent)
+        .scrollContentBackground(.hidden)
+        .background(ScreenBackground())
+        .navigationTitle("TorBox")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func save() {
+        TorBox.setKey(key)
+        status = key.isEmpty ? nil : I18n.t("Nyckeln är sparad")
+    }
+}
+
+/// Ljudfilerna i en debrid-länk, hämtade via TorBox: spela eller ladda ner en eller alla
+struct TorBoxFilesView: View {
+    let file: SourceFile
+    let book: SourceBook
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var library: Library
+    @State private var torrent: Int?
+    @State private var files: [TorBox.File] = []
+    @State private var loading = true
+    @State private var error: String?
+    @State private var message: String?
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 14) {
+                    BookCover(url: book.cover, title: book.title).frame(width: 64)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: book.title).font(.headline)
+                        if !book.author.isEmpty { Text(verbatim: book.author).font(.subheadline).foregroundStyle(Theme.secondary) }
+                        Text(verbatim: file.title).font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .listRowBackground(Theme.card)
+
+            if loading {
+                Section {
+                    HStack(spacing: 10) { ProgressView(); Text("Skickar till TorBox …").foregroundStyle(Theme.secondary) }
+                }
+                .listRowBackground(Theme.card)
+            } else if let error {
+                Section {
+                    Text(verbatim: error).font(.subheadline).foregroundStyle(Theme.secondary)
+                    Button("Försök igen") { Task { await load() } }
+                }
+                .listRowBackground(Theme.card)
+            } else if let torrent {
+                Section {
+                    Button {
+                        let eps = episodes(torrent)
+                        guard let first = eps.first else { return }
+                        player.play(first)
+                        for e in eps.dropFirst() { library.enqueue(e) }
+                    } label: { Label("Spela alla", systemImage: "play.fill") }
+                    Button {
+                        for e in episodes(torrent) { library.download(e) }
+                        message = I18n.t("Laddas ner – finns sedan under Bibliotek → Nedladdat")
+                    } label: { Label("Ladda ner alla", systemImage: "arrow.down.circle") }
+                    if let message { Text(verbatim: message).font(.footnote).foregroundStyle(Theme.secondary) }
+                }
+                .listRowBackground(Theme.card)
+                Section(I18n.t("# filer").replacingOccurrences(of: "#", with: "\(files.count)")) {
+                    ForEach(Array(episodes(torrent).enumerated()), id: \.offset) { i, e in
+                        HStack(spacing: 12) {
+                            Button { player.play(e) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(Theme.accent)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: e.title).font(.subheadline).foregroundStyle(.white).lineLimit(2)
+                                        Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(files[i].size), countStyle: .file))
+                                            .font(.caption).foregroundStyle(Theme.secondary)
+                                    }
+                                    Spacer(minLength: 4)
+                                }
+                            }
+                            .buttonStyle(PressableStyle())
+                            Button { library.download(e) } label: {
+                                Image(systemName: library.isDownloaded(e) ? "checkmark.circle.fill" : "arrow.down.circle")
+                                    .font(.title3).foregroundStyle(Theme.accent)
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel("Ladda ner")
+                        }
+                    }
+                }
+                .listRowBackground(Theme.card)
+            }
+        }
+        .tint(Theme.accent)
+        .scrollContentBackground(.hidden)
+        .background(ScreenBackground())
+        .navigationTitle("TorBox")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        error = nil
+        let trackers = SourceStore.shared.items.first(where: { $0.id == file.sourceID })?.json["trackers"] as? [String] ?? []
+        do {
+            let r = try await TorBox.audioFiles(for: file.url, name: book.title, trackers: trackers)
+            torrent = r.torrent
+            files = r.files
+        } catch {
+            self.error = error.localizedDescription
+        }
+        loading = false
+    }
+
+    /// Ett avsnitt per fil, i ordning (som kapitel i en ljudbok)
+    private func episodes(_ torrent: Int) -> [Episode] {
+        files.map { f in
+            Episode(id: "torbox:\(torrent):\(f.id)", podcastFeed: "torbox:\(torrent)",
+                    podcastTitle: book.author.isEmpty ? book.title : book.author,
+                    title: files.count == 1 ? book.title : (f.shortName as NSString).deletingPathExtension,
+                    summary: book.description, audioURL: TorBox.streamURL(torrent: torrent, file: f.id),
+                    pubDate: nil, duration: nil, artworkURL: book.cover)
         }
     }
 }

@@ -39,6 +39,7 @@ import com.danielape.wave.SourceBook
 import com.danielape.wave.SourceFile
 import com.danielape.wave.SourceItem
 import com.danielape.wave.Sources
+import com.danielape.wave.TorBox
 import com.danielape.wave.WaveApp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -411,10 +412,12 @@ fun SourceBookScreen(book: SourceBook) {
                     else -> Column(Modifier.clip(RoundedCornerShape(14.dp)).background(W.card)) {
                         files.forEachIndexed { i, f ->
                             if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.06f)))
-                            val playable = f.kind == "feed" || f.kind == "audio"
+                            val torbox = f.kind == "debrid" && TorBox.key != null
+                            val playable = f.kind == "feed" || f.kind == "audio" || torbox
                             Row(
                                 Modifier.fillMaxWidth().clickable(enabled = playable) {
-                                    if (f.kind == "feed") Nav.push(Route.Pod(Podcast(feedUrl = f.url, title = book.title, author = book.author,
+                                    if (torbox) Nav.push(Route.TorBoxFiles(f, book))
+                                    else if (f.kind == "feed") Nav.push(Route.Pod(Podcast(feedUrl = f.url, title = book.title, author = book.author,
                                         artworkUrl = book.cover, summary = book.description, kind = "audiobook")))
                                     else act(f, false)
                                 }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -430,19 +433,157 @@ fun SourceBookScreen(book: SourceBook) {
                                         .filter { it.isNotEmpty() }.joinToString(" · ")
                                     androidx.compose.material3.Text(sub, fontSize = 12.sp, color = W.secondary, maxLines = 1)
                                     when (f.kind) {
-                                        "debrid" -> Text("Kräver en debrid-tjänst, stöds inte än", fontSize = 11.sp, color = W.secondary)
+                                        "debrid" -> if (torbox) Text("Via TorBox", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = W.accent)
+                                            else Text("Lägg till din TorBox-nyckel under Inställningar → Källor → TorBox", fontSize = 11.sp, color = W.secondary)
                                         "other" -> Text("Inte en ljudfil", fontSize = 11.sp, color = W.secondary)
                                     }
                                 }
                                 if (working == f) CircularProgressIndicator(Modifier.size(20.dp), color = W.accent, strokeWidth = 2.dp)
                                 else if (f.kind == "audio") SmallCircleIcon(Icons.Rounded.Download, "Ladda ner", tint = W.accent, background = Color.Transparent) { act(f, true) }
-                                else if (f.kind == "feed") Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
+                                else if (f.kind == "feed" || torbox) Icon(Icons.Rounded.ChevronRight, null, tint = W.secondary)
                             }
                         }
                     }
                 }
             }
             message?.let { m -> item { androidx.compose.material3.Text(m, fontSize = 13.sp, color = W.secondary) } }
+        }
+    }
+}
+
+
+/** Inställningar → Källor → TorBox: nyckeln och ett test */
+@Composable
+fun TorBoxSettingsScreen() {
+    val scope = rememberCoroutineScope()
+    var key by remember { mutableStateOf(TorBox.key ?: "") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        BackBar("TorBox")
+        LazyColumn(contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+            item {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(key, { key = it }, placeholder = { Text("API-nyckel") }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AccentButton("Spara") { TorBox.setKey(key); status = tr("Nyckeln är sparad") }
+                            AccentButton("Testa anslutningen", enabled = key.isNotBlank(), loading = testing) {
+                                TorBox.setKey(key); testing = true; status = null
+                                scope.launch {
+                                    runCatching { TorBox.account() }.onSuccess { status = tr("Ansluten") + " · " + it }.onFailure { status = tr(it.message ?: "Fel") }
+                                    testing = false
+                                }
+                            }
+                        }
+                        status?.let { Text(it, fontSize = 13.sp, color = W.secondary) }
+                        if (key.isNotBlank()) Text("Ta bort nyckeln", color = Color(0xFFFF6B6B), fontSize = 14.sp,
+                            modifier = Modifier.clickable { key = ""; TorBox.setKey(null); status = null }.padding(vertical = 4.dp))
+                    }
+                }
+            }
+            item {
+                Text("Debrid-källor skickar sina länkar till ditt TorBox-konto, och Athena spelar och laddar ner ljudfilerna därifrån. Nyckeln hittar du på torbox.app under Settings. Den sparas bara i appen på den här enheten och skickas bara till TorBox.",
+                    fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
+            }
+        }
+    }
+}
+
+/** Ljudfilerna i en debrid-länk via TorBox: spela eller ladda ner en eller alla */
+@Composable
+fun TorBoxFilesScreen(file: SourceFile, book: SourceBook) {
+    var result by remember { mutableStateOf<Pair<Int, List<TorBox.TbFile>>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var reload by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(reload) {
+        loading = true; error = null
+        val trackers = Sources.items.firstOrNull { it.id == file.sourceId }?.json?.optJSONArray("trackers")
+            ?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+        runCatching { TorBox.audioFiles(file.url, book.title, trackers) }.onSuccess { result = it }.onFailure { error = tr(it.message ?: "Fel") }
+        loading = false
+    }
+    fun episodes(): List<Episode> {
+        val (tid, files) = result ?: return emptyList()
+        return files.map { f ->
+            Episode(id = "torbox:$tid:${f.id}", podcastFeed = "torbox:$tid", podcastTitle = book.author.ifEmpty { book.title },
+                title = if (files.size == 1) book.title else f.shortName.substringBeforeLast("."), summary = book.description,
+                audioUrl = TorBox.streamUrl(tid, f.id), artworkUrl = book.cover)
+        }
+    }
+    Column(Modifier.fillMaxSize().screenBackground()) {
+        BackBar("TorBox")
+        LazyColumn(contentPadding = PaddingValues(bottom = 40.dp + LocalDockHeight.current)) {
+            item {
+                Card {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BookCover(book.cover, book.title, Modifier.width(64.dp))
+                        Column(Modifier.weight(1f)) {
+                            androidx.compose.material3.Text(book.title, fontWeight = FontWeight.Bold)
+                            if (book.author.isNotEmpty()) androidx.compose.material3.Text(book.author, fontSize = 14.sp, color = W.secondary)
+                            androidx.compose.material3.Text(file.title, fontSize = 12.sp, color = W.secondary, maxLines = 2)
+                        }
+                    }
+                }
+            }
+            when {
+                loading -> item {
+                    Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = W.accent, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp)); Text("Skickar till TorBox …", color = W.secondary)
+                    }
+                }
+                error != null -> item {
+                    Card {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            androidx.compose.material3.Text(error!!, fontSize = 14.sp, color = W.secondary)
+                            AccentButton("Försök igen") { reload++ }
+                        }
+                    }
+                }
+                else -> {
+                    item {
+                        Card {
+                            Row(Modifier.fillMaxWidth().clickable {
+                                val eps = episodes()
+                                eps.firstOrNull()?.let { WaveApp.player.play(it); Nav.nowPlaying = true }
+                                eps.drop(1).forEach { WaveApp.library.enqueue(it) }
+                            }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.PlayArrow, null, tint = W.accent); Spacer(Modifier.width(12.dp)); Text("Spela alla")
+                            }
+                            Row(Modifier.fillMaxWidth().clickable {
+                                episodes().forEach { WaveApp.library.download(it) }
+                                message = tr("Laddas ner – finns sedan under Bibliotek → Nedladdat")
+                            }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Download, null, tint = W.accent); Spacer(Modifier.width(12.dp)); Text("Ladda ner alla")
+                            }
+                            message?.let { androidx.compose.material3.Text(it, fontSize = 13.sp, color = W.secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) }
+                        }
+                    }
+                    item {
+                        val files = result?.second ?: emptyList()
+                        Card {
+                            episodes().forEachIndexed { i, e ->
+                                if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.06f)))
+                                Row(Modifier.fillMaxWidth().clickable { WaveApp.player.play(e); Nav.nowPlaying = true }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.PlayCircle, null, tint = W.accent, modifier = Modifier.size(26.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        androidx.compose.material3.Text(e.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        androidx.compose.material3.Text(android.text.format.Formatter.formatShortFileSize(LocalContext.current, files.getOrNull(i)?.size?.toLong() ?: 0L),
+                                            fontSize = 12.sp, color = W.secondary)
+                                    }
+                                    SmallCircleIcon(Icons.Rounded.Download, "Ladda ner", tint = W.accent, background = Color.Transparent) { WaveApp.library.download(e) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
