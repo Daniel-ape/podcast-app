@@ -322,6 +322,19 @@ struct AppSettingsView: View {
                             appearanceLink("Menyrad", icon: "dock.rectangle") { DockPicker() }
                         }
                     }
+                    group("Källor", icon: "puzzlepiece.extension.fill", color: .teal) {
+                        Section {
+                            NavigationLink { SourceListView(kind: .metadata) } label: {
+                                Label("Metadatakällor", systemImage: "books.vertical.fill")
+                            }
+                            NavigationLink { SourceListView(kind: .download) } label: {
+                                Label("Nedladdningskällor", systemImage: "arrow.down.circle.fill")
+                            }
+                        } footer: {
+                            Text("Lägg till egna källor som JSON-filer, som tillägg i Cinder och Pageturner. Böckerna hittar du under Ljudböcker → Källor.")
+                        }
+                        .listRowBackground(Theme.card)
+                    }
                     group("Om appen", icon: "info.circle.fill", color: Theme.accent) {
                 Section("Om appen") {
                     NavigationLink {

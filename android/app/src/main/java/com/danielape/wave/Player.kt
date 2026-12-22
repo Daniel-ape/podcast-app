@@ -43,6 +43,7 @@ import org.json.JSONObject
 class WaveApp : Application(), coil.ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        instance = this
         prefs = Prefs(this)
         library = Library(this, prefs)
         catalog = Catalog(this, prefs, library)
@@ -70,6 +71,8 @@ class WaveApp : Application(), coil.ImageLoaderFactory {
 
     companion object {
         lateinit var prefs: Prefs
+        /** Appen själv (för filer och inställningar utanför Prefs, t.ex. egna källor) */
+        lateinit var instance: WaveApp
         lateinit var library: Library
         lateinit var catalog: Catalog
         lateinit var player: PlayerController

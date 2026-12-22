@@ -44,6 +44,18 @@ struct SearchView: View {
                             .glassButton(Theme.card2, in: Capsule())
                         }
                         .buttonStyle(PressableStyle())
+                        if books {
+                            // Egna källor (JSON-tillägg): sök och bläddra bland böcker i dem
+                            NavigationLink { SourcesBrowseView() } label: {
+                                Image(systemName: "puzzlepiece.extension.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 40, height: 40)
+                                    .glassButton(Theme.card2, in: Circle())
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel("Källor")
+                        }
                         SettingsButton()
                     }
                     .padding(.horizontal, 16)

@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.SentimentSatisfied
 import androidx.compose.material.icons.rounded.Newspaper
@@ -159,6 +160,8 @@ fun ExploreScreen(books: Boolean = false) {
                             Text("Upptäck", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         }
                     }
+                    // Egna källor (JSON-tillägg): sök och bläddra bland böcker i dem
+                    if (books) SmallCircleIcon(Icons.Rounded.Extension, "Källor") { Nav.push(Route.SourceBrowse) }
                     SettingsGear()
                 }
             }
