@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Observation
 
 struct Podcast: Codable, Identifiable, Hashable {
     var id: String { feedURL }
@@ -275,7 +276,8 @@ enum AppTheme: String, CaseIterable {
     /// Norrsken: grönt och turkos sken över en mörk himmel
     case aurora
 
-    static var current: AppTheme { AppTheme(rawValue: UserDefaults.standard.string(forKey: "appTheme") ?? "") ?? .athena }
+    /// Läses via Appearance, så att vyerna ritas om direkt när temat byts (utan att appen startar om)
+    static var current: AppTheme { Appearance.shared.theme }
 
     var title: String {
         switch self {
@@ -313,7 +315,7 @@ final class DynamicTint: ObservableObject {
 enum AccentChoice: String, CaseIterable {
     case gold, blue, teal, green, pink, purple, orange, red, white
 
-    static var current: AccentChoice { AccentChoice(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .gold }
+    static var current: AccentChoice { Appearance.shared.accent }
 
     private var rgb: (Double, Double, Double) {
         switch self {
@@ -370,6 +372,37 @@ enum DockStyle: String, CaseIterable {
         case .spotify: return "Mjuk toning, minispelaren som kort"
         case .compact: return "Liten kapsel med spelknapp"
         case .classic: return "Hel rad med text under"
+        }
+    }
+}
+
+
+/// Temat och accentfärgen som SwiftUI följer: alla vyer som läser Theme.* ritas om direkt när de byts,
+/// så att appen inte behöver byggas om (öppna sidor, flikar och uppspelning ligger kvar)
+@Observable
+final class Appearance {
+    static let shared = Appearance()
+
+    private(set) var theme: AppTheme
+    private(set) var accent: AccentChoice
+    @ObservationIgnored private var observer: NSObjectProtocol?
+
+    private init() {
+        theme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "appTheme") ?? "") ?? .athena
+        accent = AccentChoice(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .gold
+        // Väljarna sparar med @AppStorage; här följer vi med när värdet ändras
+        observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.sync()
+        }
+    }
+
+    private func sync() {
+        let t = AppTheme(rawValue: UserDefaults.standard.string(forKey: "appTheme") ?? "") ?? .athena
+        let a = AccentChoice(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .gold
+        guard t != theme || a != accent else { return }
+        withAnimation(.easeInOut(duration: 0.35)) {
+            theme = t
+            accent = a
         }
     }
 }

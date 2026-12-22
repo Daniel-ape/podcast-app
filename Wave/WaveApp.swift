@@ -8,9 +8,6 @@ struct WaveApp: App {
     @StateObject private var catalog = CatalogService()
     /// Appens språk (sv, fi, en). Byts det byggs hela appen om på det nya språket.
     @AppStorage("lang") private var lang = "sv"
-    /// Temat (athena, oled, dynamic). Byts det byggs appen om med de nya färgerna.
-    @AppStorage("appTheme") private var theme = "athena"
-    @AppStorage("accent") private var accent = "gold"
 
     init() {
         I18n.install()
@@ -47,7 +44,8 @@ struct WaveApp: App {
                     RootView()
                 }
             }
-                .id(lang + theme + accent)
+                // Bara språket bygger om appen; tema och accentfärg byts direkt via Appearance
+                .id(lang)
                 // Text("…"), Button("…") osv. slås upp i appens valda språk (sv/fi/en.lproj)
                 .environment(\.locale, Locale(identifier: lang))
                 // Spara språket för systemet direkt, så att det gäller även efter nästa start

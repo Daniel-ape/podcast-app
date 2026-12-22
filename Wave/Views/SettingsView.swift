@@ -44,7 +44,9 @@ struct AirPlayButton: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
+        uiView.activeTintColor = UIColor(Theme.accent)
+    }
 }
 
 /// Inställningarna, som öppnas i helskärm från kugghjulet på Hem
