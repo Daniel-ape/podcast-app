@@ -98,6 +98,10 @@ shot look_oled_blue_spotify 30
 shot look_athena_teal_compact 30
 shot look_dynamic_gold_classic 30
 shot look_oled_pink_ios26 30
+shot look_christmas_gold_spotify 30
+shot look_newyear_gold_compact 30
+shot look_goldenhour_orange_ios26 30
+shot look_aurora_teal_classic 30
 shot settings 18
 shot admin 15
 shot adminselect 15
