@@ -612,7 +612,10 @@ struct NowPlayingView: View {
                                startPoint: .top, endPoint: .bottom)
                 }
                 // Säsongstemana syns i spelaren också (inte i omslagsstilen, där bilden fyller allt)
-                if playerStyle != "cover" { ThemeDecor() }
+                if playerStyle != "cover" {
+                    ThemeGlow().blendMode(.plusLighter).opacity(0.8)
+                    ThemeDecor()
+                }
             }
             .animation(.easeInOut(duration: 0.6), value: player.artTint)
             .ignoresSafeArea()

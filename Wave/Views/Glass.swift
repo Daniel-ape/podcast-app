@@ -287,6 +287,34 @@ struct AuroraGlow: View {
     }
 }
 
+/// Temats färgsken uppifrån i spelaren, så att spelaren känns som en del av temat
+struct ThemeGlow: View {
+    var body: some View {
+        switch AppTheme.current {
+        case .christmas:
+            ZStack {
+                RadialGradient(colors: [Color(red: 0.75, green: 0.10, blue: 0.14).opacity(0.55), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Color(red: 0.10, green: 0.55, blue: 0.30).opacity(0.45), .clear], center: .topTrailing, startRadius: 0, endRadius: 380)
+            }
+        case .newyear:
+            ZStack {
+                RadialGradient(colors: [Color(red: 0.95, green: 0.78, blue: 0.40).opacity(0.40), .clear], center: .top, startRadius: 0, endRadius: 440)
+                RadialGradient(colors: [Color(red: 0.45, green: 0.25, blue: 0.85).opacity(0.45), .clear], center: .topLeading, startRadius: 0, endRadius: 400)
+            }
+        case .goldenhour:
+            LinearGradient(stops: [.init(color: Color(red: 1.0, green: 0.62, blue: 0.25).opacity(0.55), location: 0),
+                                   .init(color: Color(red: 0.90, green: 0.32, blue: 0.42).opacity(0.35), location: 0.3),
+                                   .init(color: .clear, location: 0.65)], startPoint: .top, endPoint: .bottom)
+        case .aurora:
+            LinearGradient(stops: [.init(color: Color(red: 0.10, green: 0.55, blue: 0.45).opacity(0.45), location: 0),
+                                   .init(color: Color(red: 0.25, green: 0.20, blue: 0.55).opacity(0.25), location: 0.35),
+                                   .init(color: .clear, location: 0.7)], startPoint: .top, endPoint: .bottom)
+        default:
+            EmptyView()
+        }
+    }
+}
+
 /// Bara temats rörliga dekor, utan bakgrundsfärg (används i spelaren)
 struct ThemeDecor: View {
     var body: some View {
@@ -313,7 +341,7 @@ struct ChristmasLights: View {
                 let w = Double(size.width)
                 let spans = max(3, Int(w / 140))
                 let seg = w / Double(spans)
-                let y0 = 10.0, sag = 30.0
+                let y0 = 50.0, sag = 14.0
                 var wire = Path()
                 var bulbs: [(CGPoint, Int)] = []
                 for i in 0..<spans {
@@ -367,19 +395,19 @@ struct Fireworks: View {
             Canvas { g, size in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let w = Double(size.width)
-                for slot in 0..<4 {
-                    let period = 3.4 + Double(slot) * 0.9
+                for slot in 0..<5 {
+                    let period = 2.6 + Double(slot) * 0.7
                     let tt = t + Double(slot) * 1.3
                     let cycle = floor(tt / period)
                     let local = tt - cycle * period
-                    let life = 1.9
+                    let life = 2.3
                     guard local < life else { continue }
                     let k = local / life
                     let cx: Double = (0.12 + 0.76 * rnd(Double(slot), cycle)) * w
                     let hh: Double = Double(size.height) * 0.22
                     let cy: Double = 70 + rnd(cycle, Double(slot) + 3) * hh
                     let grow: Double = 1 - pow(1 - k, 3)
-                    let radius: Double = (46 + rnd(cycle, Double(slot) + 7) * 40) * grow
+                    let radius: Double = (60 + rnd(cycle, Double(slot) + 7) * 55) * grow
                     let color = palette[Int(rnd(cycle + 2, Double(slot)) * 5) % 5]
                     let alpha = pow(1 - k, 1.4)
                     let n = 26
@@ -417,7 +445,7 @@ struct SunHaze: View {
             Canvas { g, size in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let w = Double(size.width)
-                let sun = CGPoint(x: w * 0.78, y: 86 + sin(t * 0.1) * 4)
+                let sun = CGPoint(x: w * 0.8, y: 122 + sin(t * 0.1) * 3)
                 let pulse = 1 + 0.04 * sin(t * 0.7)
                 g.drawLayer { l in
                     l.addFilter(.blur(radius: 40))
@@ -426,11 +454,11 @@ struct SunHaze: View {
                 }
                 g.drawLayer { l in
                     l.addFilter(.blur(radius: 6))
-                    l.fill(Path(ellipseIn: CGRect(x: sun.x - 34, y: sun.y - 34, width: 68, height: 68)), with: .color(Color(red: 1.0, green: 0.88, blue: 0.62).opacity(0.85)))
+                    l.fill(Path(ellipseIn: CGRect(x: sun.x - 28, y: sun.y - 28, width: 56, height: 56)), with: .color(Color(red: 1.0, green: 0.88, blue: 0.62).opacity(0.85)))
                 }
-                g.fill(Path(ellipseIn: CGRect(x: sun.x - 26, y: sun.y - 26, width: 52, height: 52)),
+                g.fill(Path(ellipseIn: CGRect(x: sun.x - 21, y: sun.y - 21, width: 42, height: 42)),
                        with: .radialGradient(Gradient(colors: [Color(red: 1.0, green: 0.97, blue: 0.85), Color(red: 1.0, green: 0.80, blue: 0.48)]),
-                                             center: sun, startRadius: 0, endRadius: 26))
+                                             center: sun, startRadius: 0, endRadius: 21))
                 // Dis: tunna, ljusa band som driver förbi framför solen
                 g.drawLayer { l in
                     l.addFilter(.blur(radius: 14))

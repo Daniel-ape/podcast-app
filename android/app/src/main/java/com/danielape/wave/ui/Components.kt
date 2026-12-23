@@ -171,6 +171,22 @@ fun Modifier.screenBackground(): Modifier = composed {
     }
 }
 
+/** Temats färgsken uppifrån i spelaren, så att spelaren känns som en del av temat */
+fun Modifier.themeGlowLayer(): Modifier = drawBehind {
+    when (AppTheme.mode) {
+        "christmas" -> {
+            drawRect(Brush.radialGradient(listOf(Color(0xFFBF1A24).copy(alpha = 0.5f), Color.Transparent), center = Offset(0f, 0f), radius = size.width * 1.1f))
+            drawRect(Brush.radialGradient(listOf(Color(0xFF1A8C4D).copy(alpha = 0.4f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width))
+        }
+        "newyear" -> {
+            drawRect(Brush.radialGradient(listOf(Color(0xFFF2C766).copy(alpha = 0.36f), Color.Transparent), center = Offset(size.width / 2, 0f), radius = size.width * 1.2f))
+            drawRect(Brush.radialGradient(listOf(Color(0xFF7340D9).copy(alpha = 0.4f), Color.Transparent), center = Offset(0f, 0f), radius = size.width))
+        }
+        "goldenhour" -> drawRect(Brush.verticalGradient(0f to Color(0xFFFF9E40).copy(alpha = 0.5f), 0.3f to Color(0xFFE6526B).copy(alpha = 0.32f), 0.65f to Color.Transparent))
+        "aurora" -> drawRect(Brush.verticalGradient(0f to Color(0xFF1A8C73).copy(alpha = 0.42f), 0.35f to Color(0xFF40338C).copy(alpha = 0.22f), 0.7f to Color.Transparent))
+    }
+}
+
 /** Bara temats rörliga dekor (snö, ljus, fyrverkerier, sol, norrsken) – används även i spelaren */
 fun Modifier.themeDecorLayer(): Modifier = composed {
     val mode = AppTheme.mode
@@ -211,7 +227,7 @@ private fun DS.christmasLights(t: Float) {
     val colors = listOf(Color(0xFFFF4545), Color(0xFFFFD161), Color(0xFF4DE67A), Color(0xFF66B3FF))
     val spans = maxOf(3, (size.width / (140 * d)).toInt())
     val seg = size.width / spans
-    val y0 = 34 * d; val cy = y0 + 60 * d
+    val y0 = 44 * d; val cy = y0 + 28 * d
     val wire = androidx.compose.ui.graphics.Path()
     for (i in 0 until spans) {
         val ax = i * seg; val bx = ax + seg; val cx = ax + seg / 2
@@ -239,18 +255,18 @@ private fun DS.christmasLights(t: Float) {
 private fun DS.fireworks(t: Float) {
     val d = density
     val palette = listOf(Color(0xFFFFD673), Color(0xFFFF7390), Color(0xFF8CB3FF), Color(0xFFBF8CFF), Color.White)
-    for (slot in 0 until 4) {
-        val period = 3.4f + slot * 0.9f
+    for (slot in 0 until 5) {
+        val period = 2.6f + slot * 0.7f
         val tt = t + slot * 1.3f
         val cycle = kotlin.math.floor(tt / period)
         val local = tt - cycle * period
-        val life = 1.9f
+        val life = 2.3f
         if (local >= life) continue
         val k = local / life
         val cx = (0.12f + 0.76f * rnd(slot.toDouble(), cycle.toDouble())) * size.width
         val cy = 70 * d + rnd(cycle.toDouble(), slot + 3.0) * size.height * 0.22f
         val grow = 1f - (1f - k) * (1f - k) * (1f - k)
-        val radius = (46 + rnd(cycle.toDouble(), slot + 7.0) * 40) * d * grow
+        val radius = (60 + rnd(cycle.toDouble(), slot + 7.0) * 55) * d * grow
         val color = palette[(rnd(cycle + 2.0, slot.toDouble()) * 5).toInt() % 5]
         val alpha = Math.pow((1f - k).toDouble(), 1.4).toFloat()
         val center = Offset(cx, cy)
@@ -272,11 +288,11 @@ private fun DS.fireworks(t: Float) {
 /** Golden hour: en låg sol som pulserar svagt, med dis som driver förbi */
 private fun DS.sunHaze(t: Float) {
     val d = density
-    val sun = Offset(size.width * 0.78f, (86 + kotlin.math.sin(t * 0.1f) * 4) * d)
+    val sun = Offset(size.width * 0.8f, (118 + kotlin.math.sin(t * 0.1f) * 3) * d)
     val pulse = 1f + 0.04f * kotlin.math.sin(t * 0.7f)
     val r = 170 * d * pulse
     drawCircle(Brush.radialGradient(listOf(Color(0xFFFFB259).copy(alpha = 0.5f), Color.Transparent), center = sun, radius = r), radius = r, center = sun)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF8DA), Color(0xFFFFCC7A), Color(0xFFFFCC7A).copy(alpha = 0f)), center = sun, radius = 34 * d), radius = 34 * d, center = sun)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF8DA), Color(0xFFFFCC7A), Color(0xFFFFCC7A).copy(alpha = 0f)), center = sun, radius = 26 * d), radius = 26 * d, center = sun)
     val span = size.width + 400 * d
     for (i in 0 until 4) {
         val y = (70 + i * 46) * d
