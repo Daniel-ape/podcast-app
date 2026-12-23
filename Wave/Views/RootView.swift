@@ -319,8 +319,8 @@ extension RootView {
             await TopCharts.shared.refresh()
             return
         }
-        if ["player", "playerspeed", "playerbook", "playeroutput"].contains(screen) {
-            await prepareShotPlayer(screen)
+        if ["player", "playerspeed", "playerbook", "playeroutput"].contains(screen) || screen.hasPrefix("player_") {
+            await prepareShotPlayer(screen.hasPrefix("player_") ? "player" : screen)
             return
         }
         // Biblioteket direkt, så att bilden inte tas på hemskärmen medan flödena laddas

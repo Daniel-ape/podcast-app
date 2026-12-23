@@ -111,7 +111,9 @@
 "Appen är inte kopplad till databasen ännu." = "Sovellusta ei ole vielä yhdistetty tietokantaan.";
 "Appens språk" = "Sovelluksen kieli";
 "Appikon" = "Sovelluksen kuvake";
+"Apple Music" = "Apple Music";
 "Apple-enheter och hörlurar" = "Apple-laitteet ja kuulokkeet";
+"Athena" = "Athena";
 "Athena har en katalog med poddar och ljudböcker som väljs ut av oss. Avsnitten spelas direkt från poddarnas och ljudböckernas egna flöden (RSS), så de kommer alltid från upphovsmännen själva. Nya avsnitt hämtas när du öppnar appen eller drar nedåt för att uppdatera." = "Athenassa on valitsemiemme podcastien ja äänikirjojen luettelo. Jaksot toistetaan suoraan podcastien ja äänikirjojen omista syötteistä (RSS), joten ne tulevat aina tekijöiltä itseltään. Uudet jaksot haetaan, kun avaat sovelluksen tai päivität vetämällä alas.";
 "Athena samlar inte in några personuppgifter. Allt du gör i appen stannar på din telefon." = "Athena ei kerää henkilötietoja. Kaikki mitä teet sovelluksessa pysyy puhelimessasi.";
 "Athena samlar inte in uppgifter om någon, och därför inte heller om barn." = "Athena ei kerää tietoja kenestäkään, eikä siksi myöskään lapsista.";
@@ -244,6 +246,7 @@
 "Från början" = "Alusta";
 "Fungerar" = "Toimii";
 "Fyll i e-post och lösenord." = "Anna sähköposti ja salasana.";
+"Färg som tonar mot svart, vit spelknapp" = "Väri, joka häivyttyy mustaan, valkoinen toistopainike";
 "Följ" = "Seuraa";
 "Följ %lld" = "Seuraa %lld";
 "Följ %@" = "Seuraa %@";
@@ -613,6 +616,7 @@
 "Röstförstärkning" = "Äänen vahvistus";
 "SENASTE AVSNITT" = "UUSIN JAKSO";
 "SPELAS FRÅN" = "SOITETAAN";
+"SPELAS FRÅN PODD" = "TOISTETAAN PODCASTISTA";
 "Samhälle" = "Yhteiskunta";
 "Samtal" = "Keskustelu";
 "Science fiction" = "Tieteiskirjallisuus";
@@ -638,6 +642,7 @@
 "Slå på eller lägg till en under Inställningar → Källor." = "Ota käyttöön tai lisää kohdassa Asetukset → Lähteet.";
 "Smarta listor" = "Älylistat";
 "Snabbare" = "Nopeammin";
+"Som spelaren alltid sett ut" = "Kuten soitin on aina näyttänyt";
 "Sortera" = "Järjestä";
 "Sovtimer" = "Uniajastin";
 "Spara" = "Tallenna";
@@ -658,12 +663,14 @@
 "Spela senaste" = "Toista uusin";
 "Spelad" = "Kuunneltu";
 "Spelar på Chromecast" = "Toistetaan Chromecastissa";
+"Spelare" = "Soitin";
 "Spelas" = "Soi";
 "Spelas härnäst" = "Soi seuraavaksi";
 "Spelas nu" = "Soi nyt";
 "Spelat" = "Kuunneltu";
 "Spola med vänster och höger" = "Kelaa vasemmalla ja oikealla";
 "Sport" = "Urheilu";
+"Spotify" = "Spotify";
 "Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk." = "Spotify-linkeissä ei ole RSS-syötettä. Käytä Hae podcast -toimintoa tai podcastin RSS-linkkiä.";
 "Språk" = "Kieli";
 "Stannar när avsnittet tar slut" = "Pysähtyy, kun jakso loppuu";
@@ -676,6 +683,7 @@
 "Stäng spelaren" = "Sulje soitin";
 "Stöds inte" = "Ei tuettu";
 "Störst först" = "Suurin ensin";
+"Suddigt omslag, omslaget krymper vid paus" = "Sumea kansikuva, kansi pienenee taukotilassa";
 "Suomi" = "Suomi";
 "Svarar inte eller saknar avsnitt just nu:\n\n" = "Ei vastaa tai jaksoja puuttuu juuri nyt:\n\n";
 "Svart (OLED)" = "Musta (OLED)";

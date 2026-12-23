@@ -111,7 +111,9 @@
 "Appen är inte kopplad till databasen ännu." = "The app isn't connected to the database yet.";
 "Appens språk" = "App language";
 "Appikon" = "App icon";
+"Apple Music" = "Apple Music";
 "Apple-enheter och hörlurar" = "Apple devices and headphones";
+"Athena" = "Athena";
 "Athena har en katalog med poddar och ljudböcker som väljs ut av oss. Avsnitten spelas direkt från poddarnas och ljudböckernas egna flöden (RSS), så de kommer alltid från upphovsmännen själva. Nya avsnitt hämtas när du öppnar appen eller drar nedåt för att uppdatera." = "Athena has a catalog of podcasts and audiobooks chosen by us. Episodes play straight from the podcasts' and audiobooks' own feeds (RSS), so they always come from the creators themselves. New episodes are fetched when you open the app or pull down to refresh.";
 "Athena samlar inte in några personuppgifter. Allt du gör i appen stannar på din telefon." = "Athena doesn't collect any personal data. Everything you do in the app stays on your phone.";
 "Athena samlar inte in uppgifter om någon, och därför inte heller om barn." = "Athena doesn't collect data about anyone, and therefore not about children either.";
@@ -244,6 +246,7 @@
 "Från början" = "From the start";
 "Fungerar" = "Works";
 "Fyll i e-post och lösenord." = "Enter email and password.";
+"Färg som tonar mot svart, vit spelknapp" = "Color fading to black, white play button";
 "Följ" = "Follow";
 "Följ %lld" = "Follow %lld";
 "Följ %@" = "Follow %@";
@@ -613,6 +616,7 @@
 "Röstförstärkning" = "Voice boost";
 "SENASTE AVSNITT" = "LATEST EPISODE";
 "SPELAS FRÅN" = "PLAYING FROM";
+"SPELAS FRÅN PODD" = "PLAYING FROM PODCAST";
 "Samhälle" = "Society";
 "Samtal" = "Talk";
 "Science fiction" = "Science fiction";
@@ -638,6 +642,7 @@
 "Slå på eller lägg till en under Inställningar → Källor." = "Turn one on or add one under Settings → Sources.";
 "Smarta listor" = "Smart lists";
 "Snabbare" = "Faster";
+"Som spelaren alltid sett ut" = "How the player has always looked";
 "Sortera" = "Sort";
 "Sovtimer" = "Sleep timer";
 "Spara" = "Save";
@@ -658,12 +663,14 @@
 "Spela senaste" = "Play latest";
 "Spelad" = "Played";
 "Spelar på Chromecast" = "Playing on Chromecast";
+"Spelare" = "Player";
 "Spelas" = "Playing";
 "Spelas härnäst" = "Playing next";
 "Spelas nu" = "Now playing";
 "Spelat" = "Played";
 "Spola med vänster och höger" = "Seek with left and right";
 "Sport" = "Sports";
+"Spotify" = "Spotify";
 "Spotify-länkar har inget RSS-flöde. Använd Sök podd eller poddens RSS-länk." = "Spotify links have no RSS feed. Use Search podcast or the podcast's RSS link.";
 "Språk" = "Language";
 "Stannar när avsnittet tar slut" = "Stops when the episode ends";
@@ -676,6 +683,7 @@
 "Stäng spelaren" = "Close the player";
 "Stöds inte" = "Not supported";
 "Störst först" = "Largest first";
+"Suddigt omslag, omslaget krymper vid paus" = "Blurred cover, artwork shrinks when paused";
 "Suomi" = "Suomi";
 "Svarar inte eller saknar avsnitt just nu:\n\n" = "Not responding or missing episodes right now:\n\n";
 "Svart (OLED)" = "Black (OLED)";

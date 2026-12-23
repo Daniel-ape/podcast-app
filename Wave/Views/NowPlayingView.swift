@@ -5,6 +5,8 @@ struct NowPlayingView: View {
     var onOpenPodcast: (Podcast) -> Void = { _ in }
     @AppStorage("skipBack") private var skipBack = 15
     @AppStorage("skipForward") private var skipForward = 30
+    /// Spelarens stil: athena (som förut), apple (som Apple Music) eller spotify
+    @AppStorage("playerStyle") private var playerStyle = "athena"
     @EnvironmentObject var player: Player
     @EnvironmentObject var library: Library
     @EnvironmentObject var clock: PlaybackClock
@@ -86,6 +88,8 @@ struct NowPlayingView: View {
     private func content(_ e: Episode) -> some View {
         let total = max(player.duration, clock.time, 1)
         let shownTime = player.isScrubbing ? scrub : clock.time
+        // Andra stilar än Athena gäller på iPhone och iPad stående; iPad liggande har alltid sin egen layout
+        let style = playerStyle
 
         GeometryReader { geo in
             let artSize = min(geo.size.width - 40, geo.size.height * (geo.size.height < 700 ? 0.34 : 0.42), 400)
@@ -94,6 +98,7 @@ struct NowPlayingView: View {
             let wide = geo.size.width > geo.size.height && geo.size.width >= 900
             let wideArt = min(geo.size.height * 0.62, geo.size.width * 0.4, 520)
             VStack(spacing: 0) {
+                if wide || style == "athena" {
                 // Översta raden: stäng, var det spelas från, Chromecast
                 HStack {
                     Button { close() } label: {
@@ -136,6 +141,7 @@ struct NowPlayingView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
+                }
 
                 if wide {
                     HStack(spacing: 56) {
@@ -345,6 +351,10 @@ struct NowPlayingView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, 40)
+                } else if style == "apple" {
+                    appleLayout(e, geo: geo, total: total, shownTime: shownTime)
+                } else if style == "spotify" {
+                    spotifyLayout(e, geo: geo, total: total, shownTime: shownTime)
                 } else {
                     // Stort omslag
                     Spacer(minLength: 8)
@@ -560,6 +570,18 @@ struct NowPlayingView: View {
         .background {
             ZStack {
                 Color(red: 0.06, green: 0.06, blue: 0.09)
+                switch playerStyle {
+                case "spotify":
+                    // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
+                    LinearGradient(stops: [.init(color: (player.artTint ?? Theme.navy), location: 0),
+                                           .init(color: (player.artTint ?? Theme.navy).opacity(0.55), location: 0.45),
+                                           .init(color: Color(red: 0.07, green: 0.07, blue: 0.07), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                case "apple":
+                    // Apple Music: omslaget själv, kraftigt suddigt och lite mörkare
+                    BlurredArtwork(url: e.artworkURL, blur: 60, brightness: -0.15)
+                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                default:
                 BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.2)
                     .opacity(0.8)
                 // Omslagets egen färg uppifrån, mörkare nedåt så knapparna syns
@@ -567,6 +589,7 @@ struct NowPlayingView: View {
                                         (player.artTint ?? Theme.navy).opacity(0.45),
                                         Color.black.opacity(0.85)],
                                startPoint: .top, endPoint: .bottom)
+                }
             }
             .animation(.easeInOut(duration: 0.6), value: player.artTint)
             .ignoresSafeArea()
@@ -1038,5 +1061,303 @@ struct ScrubberTrack: View {
         var c = g
         c.addFilter(.shadow(color: .black.opacity(0.3), radius: 3))
         c.fill(Path(ellipseIn: CGRect(x: cx - d / 2, y: mid - d / 2, width: d, height: d)), with: .color(.white))
+    }
+}
+
+
+// MARK: - Spelarstilarna Apple Music och Spotify
+
+extension NowPlayingView {
+    /// Apple Music: grepplist överst, stort omslag som krymper vid paus, rena knappar utan ringar
+    @ViewBuilder
+    func appleLayout(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
+        let art = min(geo.size.width - 56, geo.size.height * (geo.size.height < 700 ? 0.36 : 0.44), 420)
+        VStack(spacing: 0) {
+            Capsule().fill(.white.opacity(0.4))
+                .frame(width: 38, height: 5)
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .contentShape(Rectangle())
+                .onTapGesture { close() }
+                .accessibilityLabel("Stäng spelaren")
+                .accessibilityAddTraits(.isButton)
+            Spacer(minLength: 10)
+            Artwork(url: e.artworkURL, size: art, radius: 14)
+                .shadow(color: .black.opacity(player.isPlaying ? 0.45 : 0.2), radius: player.isPlaying ? 30 : 12, x: 0, y: player.isPlaying ? 18 : 6)
+                .scaleEffect(player.isPlaying ? 1 : 0.78)
+                .animation(.spring(response: 0.5, dampingFraction: 0.7), value: player.isPlaying)
+            Spacer(minLength: 10)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        MarqueeText(text: e.title, font: .title3.weight(.semibold), alignment: .leading)
+                        Text(e.podcastTitle)
+                            .font(.title3)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1)
+                            .onTapGesture { openProfile(e) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    saveButton(e, size: 32, circle: true)
+                    EpisodeMenu(episode: e, color: .white)
+                        .frame(width: 32, height: 32)
+                        .background(.white.opacity(0.15), in: Circle())
+                }
+                episodeChips(e, shownTime: shownTime).padding(.top, 8)
+                timeline(total: total, shownTime: shownTime).padding(.top, 14)
+                HStack {
+                    Spacer()
+                    skipButton(back: true, size: 30)
+                    Spacer()
+                    playButton(size: 46, filledCircle: false)
+                    Spacer()
+                    skipButton(back: false, size: 30)
+                    Spacer()
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.top, 8)
+            }
+            .padding(.horizontal, 28)
+            toolsRow(e)
+                .padding(.horizontal, 34)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
+        }
+        .frame(maxWidth: 600)
+    }
+
+    /// Spotify: rad överst med "Spelas från", stort omslag, stor vit spelknapp i en cirkel
+    @ViewBuilder
+    func spotifyLayout(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
+        let art = min(geo.size.width - 48, geo.size.height * (geo.size.height < 700 ? 0.38 : 0.46), 440)
+        VStack(spacing: 0) {
+            HStack {
+                Button { close() } label: {
+                    Image(systemName: "chevron.down").font(.title3.weight(.semibold)).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Stäng spelaren")
+                Spacer()
+                VStack(spacing: 1) {
+                    Text("SPELAS FRÅN PODD")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(1)
+                        .foregroundStyle(.white.opacity(0.75))
+                    Text(e.podcastTitle).font(.subheadline.weight(.bold)).lineLimit(1)
+                }
+                .onTapGesture { openProfile(e) }
+                Spacer()
+                EpisodeMenu(episode: e, color: .white).frame(width: 44, height: 44)
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            Spacer(minLength: 14)
+            Artwork(url: e.artworkURL, size: art, radius: 8)
+                .shadow(color: .black.opacity(0.35), radius: 20, x: 0, y: 10)
+            Spacer(minLength: 14)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        MarqueeText(text: e.title, font: .title2.weight(.bold), alignment: .leading)
+                        Text(e.podcastTitle)
+                            .font(.body)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1)
+                            .onTapGesture { openProfile(e) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button { library.toggleSaved(e) } label: {
+                        Image(systemName: library.isSaved(e) ? "checkmark.circle.fill" : "plus.circle")
+                            .contentTransition(.symbolEffect(.replace))
+                            .symbolEffect(.bounce, value: library.isSaved(e))
+                            .font(.system(size: 26))
+                            .foregroundStyle(library.isSaved(e) ? Theme.accent : .white)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .sensoryFeedback(.success, trigger: library.isSaved(e))
+                    .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
+                }
+                episodeChips(e, shownTime: shownTime).padding(.top, 6)
+                timeline(total: total, shownTime: shownTime, remaining: false).padding(.top, 10)
+                HStack {
+                    Button { showSpeed = true } label: {
+                        Text(rateText(Double(player.rate)))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : .white)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Hastighet")
+                    Spacer()
+                    skipButton(back: true, size: 28)
+                    Spacer()
+                    playButton(size: 30, filledCircle: true)
+                    Spacer()
+                    skipButton(back: false, size: 28)
+                    Spacer()
+                    sleepButton(size: 22)
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.top, 4)
+                HStack {
+                    OutputButton().frame(width: 44, height: 44).accessibilityLabel("Spela på")
+                    Spacer()
+                    ShareLink(item: ShareLinks.url(for: e, at: clock.time),
+                              message: Text(ShareLinks.message(for: e, at: clock.time))) {
+                        Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Dela från här")
+                    queueButton(size: 20)
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.top, 6)
+                .padding(.bottom, 8)
+            }
+            .padding(.horizontal, 24)
+        }
+        .frame(maxWidth: 600)
+    }
+
+    // MARK: Delar som stilarna delar på
+
+    func saveButton(_ e: Episode, size: CGFloat, circle: Bool) -> some View {
+        Button { library.toggleSaved(e) } label: {
+            Image(systemName: library.isSaved(e) ? "heart.fill" : "heart")
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: library.isSaved(e))
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .foregroundStyle(library.isSaved(e) ? Theme.accent : .white)
+                .frame(width: size, height: size)
+                .background(circle ? Color.white.opacity(0.15) : .clear, in: Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .sensoryFeedback(.success, trigger: library.isSaved(e))
+        .accessibilityLabel(library.isSaved(e) ? "Ta bort från sparade" : "Spara avsnitt")
+    }
+
+    @ViewBuilder
+    func episodeChips(_ e: Episode, shownTime: Double) -> some View {
+        let ch = chapters(for: e)
+        let inner = Chapters.current(player.chapters, at: shownTime)
+        if ch.firstIndex(where: { $0.id == e.id }) != nil || (inner != nil && ch.isEmpty) {
+            HStack(spacing: 8) {
+                if let i = ch.firstIndex(where: { $0.id == e.id }) {
+                    Button { showChapters = true } label: {
+                        Chip(icon: "list.number", text: I18n.t("Kapitel \(i + 1) av \(ch.count)"))
+                    }
+                }
+                if let i = inner, ch.isEmpty {
+                    Button { showEpChapters = true } label: {
+                        Chip(icon: "list.bullet.indent", text: player.chapters[i].title)
+                    }
+                }
+            }
+            .buttonStyle(PressableStyle())
+        }
+    }
+
+    func timeline(total: Double, shownTime: Double, remaining: Bool = true) -> some View {
+        VStack(spacing: 2) {
+            Scrubber(
+                value: min(shownTime, total),
+                total: total,
+                onChanged: { v in
+                    if !player.isScrubbing { player.isScrubbing = true }
+                    scrub = v
+                },
+                onEnded: { v in
+                    scrub = v
+                    player.seek(to: v)
+                    player.isScrubbing = false
+                }
+            )
+            HStack {
+                Text(shownTime.clock)
+                Spacer()
+                Text(remaining ? "-" + max(0, player.duration - shownTime).clock : player.duration.clock)
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.6))
+        }
+    }
+
+    func skipButton(back: Bool, size: CGFloat) -> some View {
+        let secs = back ? skipBack : skipForward
+        return Button {
+            player.skip(back ? -Double(secs) : Double(secs))
+            if back { backTaps += 1 } else { fwdTaps += 1 }
+        } label: {
+            Image(systemName: (back ? "gobackward." : "goforward.") + "\(secs)")
+                .font(.system(size: size, weight: .semibold))
+                .symbolEffect(.bounce, value: back ? backTaps : fwdTaps)
+                .frame(width: size * 2, height: size * 2)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(back ? "Bakåt \(secs) sekunder" : "Framåt \(secs) sekunder")
+    }
+
+    /// Spela/pausa: rent tecken (Apple Music) eller svart tecken i en vit cirkel (Spotify)
+    func playButton(size: CGFloat, filledCircle: Bool) -> some View {
+        Button { player.toggle() } label: {
+            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: player.isPlaying)
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(filledCircle ? Color.black : Color.white)
+                .frame(width: filledCircle ? size * 2.3 : size * 1.7, height: filledCircle ? size * 2.3 : size * 1.7)
+                .background(filledCircle ? Color.white : Color.clear, in: Circle())
+                .contentShape(Circle())
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: player.isPlaying)
+        .accessibilityLabel(player.isPlaying ? "Pausa" : "Spela")
+    }
+
+    func sleepButton(size: CGFloat) -> some View {
+        Button { showSleep = true } label: {
+            Image(systemName: sleepActive ? "moon.zzz.fill" : "moon.zzz")
+                .font(.system(size: size))
+                .foregroundStyle(sleepActive ? Theme.accent : .white)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Sovtimer")
+    }
+
+    func queueButton(size: CGFloat) -> some View {
+        Button { onOpenQueue() } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "list.bullet").font(.system(size: size, weight: .medium))
+                if !library.queue.isEmpty {
+                    Text("\(library.queue.count)")
+                        .font(.caption2.weight(.heavy))
+                        .foregroundStyle(Theme.onAccent)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Theme.accent, in: Capsule())
+                        .offset(x: 12, y: -8)
+                }
+            }
+            .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Kö")
+    }
+
+    /// Nedersta raden i Apple Music-stilen: hastighet, sovtimer, spela på, kö
+    func toolsRow(_ e: Episode) -> some View {
+        HStack {
+            Button { showSpeed = true } label: {
+                Text(rateText(Double(player.rate)))
+                    .font(.headline)
+                    .foregroundStyle(abs(player.rate - 1) > 0.01 ? Theme.accent : Color.white.opacity(0.8))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Hastighet")
+            Spacer()
+            sleepButton(size: 20)
+            Spacer()
+            OutputButton().frame(width: 56, height: 44).accessibilityLabel("Spela på")
+            Spacer()
+            queueButton(size: 20)
+        }
+        .foregroundStyle(.white.opacity(0.8))
+        .buttonStyle(PressableStyle())
     }
 }

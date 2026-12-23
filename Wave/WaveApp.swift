@@ -22,6 +22,8 @@ struct WaveApp: App {
             UserDefaults.standard.set(look.count > 1 ? look[1] : "athena", forKey: "appTheme")
             UserDefaults.standard.set(look.count > 2 ? look[2] : "gold", forKey: "accent")
             UserDefaults.standard.set(look.count > 3 ? look[3] : "ios26", forKey: "dockStyle")
+            // player_apple, player_spotify: spelaren i den stilen
+            UserDefaults.standard.set((Shot.screen ?? "").hasPrefix("player_") ? String((Shot.screen ?? "").dropFirst(7)) : "athena", forKey: "playerStyle")
             // Statistikbilden: en påhittad tid som sparats med tystnadshopp
             UserDefaults.standard.set(Shot.screen == "pick_stats" ? 2580.0 : 0.0, forKey: "silenceSaved")
         }

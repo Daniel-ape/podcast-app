@@ -322,6 +322,7 @@ struct AppSettingsView: View {
                             appearanceLink("Accentfärg", icon: "paintpalette.fill") { AccentPicker() }
                             appearanceLink("Appikon", icon: "app.badge.fill") { AppIconPicker() }
                             appearanceLink("Menyrad", icon: "dock.rectangle") { DockPicker() }
+                            appearanceLink("Spelare", icon: "play.rectangle.fill") { PlayerStylePicker() }
                             appearanceLink("Tidslinje", icon: "waveform.path") { ScrubberPicker() }
                         }
                         .listRowBackground(Theme.card)
@@ -855,6 +856,110 @@ struct ScrubberPicker: View {
             }
             .buttonStyle(PressableStyle())
             .sensoryFeedback(.selection, trigger: on)
+        }
+    }
+}
+
+
+/// Välj spelarens stil: Athena, Apple Music eller Spotify, med en liten ritad bild av var och en
+struct PlayerStylePicker: View {
+    @AppStorage("playerStyle") private var style = "athena"
+    private let styles = [("athena", "Athena", "Som spelaren alltid sett ut"),
+                          ("apple", "Apple Music", "Suddigt omslag, omslaget krymper vid paus"),
+                          ("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp")]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ForEach(styles, id: \.0) { k, title, sub in
+                let on = style == k
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) { style = k }
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        PlayerPreview(style: k)
+                            .aspectRatio(0.5, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(on ? Theme.accent : Color.white.opacity(0.12), lineWidth: on ? 3 : 1)
+                            }
+                        HStack(spacing: 4) {
+                            if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                            Tx(title).font(.caption.weight(on ? .bold : .regular)).foregroundStyle(.white).lineLimit(1)
+                        }
+                        Tx(sub).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(3)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.selection, trigger: on)
+            }
+        }
+        .padding(.vertical, 10)
+        .listRowBackground(Color.clear)
+    }
+}
+
+/// Liten ritad bild av en spelarstil
+struct PlayerPreview: View {
+    let style: String
+    private let art = LinearGradient(colors: [Color(red: 0.85, green: 0.45, blue: 0.3), Color(red: 0.45, green: 0.15, blue: 0.35)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            ZStack {
+                switch style {
+                case "spotify":
+                    LinearGradient(colors: [Color(red: 0.6, green: 0.25, blue: 0.3), Color(red: 0.07, green: 0.07, blue: 0.07)], startPoint: .top, endPoint: .bottom)
+                case "apple":
+                    art.blur(radius: 18).opacity(0.9)
+                default:
+                    LinearGradient(colors: [Color(red: 0.35, green: 0.2, blue: 0.3), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
+                }
+                VStack(spacing: 0) {
+                    if style == "apple" {
+                        Capsule().fill(.white.opacity(0.5)).frame(width: w * 0.16, height: 2.5).padding(.top, 6)
+                    } else {
+                        HStack {
+                            Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+                            Spacer()
+                            RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.6)).frame(width: w * 0.3, height: 3)
+                            Spacer()
+                            Circle().fill(.white.opacity(0.6)).frame(width: 4, height: 4)
+                        }
+                        .padding(.horizontal, 7).padding(.top, 7)
+                    }
+                    Spacer(minLength: 4)
+                    RoundedRectangle(cornerRadius: style == "spotify" ? 3 : 6).fill(art)
+                        .frame(width: w * (style == "apple" ? 0.66 : 0.78), height: w * (style == "apple" ? 0.66 : 0.78))
+                        .shadow(color: .black.opacity(0.4), radius: 5, y: 3)
+                    Spacer(minLength: 4)
+                    VStack(alignment: .leading, spacing: 3) {
+                        RoundedRectangle(cornerRadius: 1).fill(.white).frame(width: w * 0.5, height: 4)
+                        RoundedRectangle(cornerRadius: 1).fill(.white.opacity(0.5)).frame(width: w * 0.35, height: 3)
+                        Capsule().fill(.white.opacity(0.3)).frame(height: 2)
+                            .overlay(alignment: .leading) { Capsule().fill(.white).frame(width: w * 0.3, height: 2) }
+                            .padding(.top, 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 9)
+                    HStack(spacing: w * 0.1) {
+                        Image(systemName: "gobackward.15").font(.system(size: 8, weight: .semibold))
+                        if style == "spotify" {
+                            Circle().fill(.white).frame(width: 18, height: 18)
+                                .overlay { Image(systemName: "play.fill").font(.system(size: 8)).foregroundStyle(.black) }
+                        } else {
+                            Image(systemName: "play.fill").font(.system(size: 14))
+                        }
+                        Image(systemName: "goforward.30").font(.system(size: 8, weight: .semibold))
+                    }
+                    .padding(.vertical, 8)
+                    Spacer(minLength: 2)
+                }
+                .foregroundStyle(.white)
+            }
         }
     }
 }
