@@ -19,7 +19,9 @@ struct WaveApp: App {
             if Shot.onboardingPage == nil { UserDefaults.standard.set("Daniel", forKey: "userName") }
             // look_<tema>_<accent>_<meny>, t.ex. look_oled_blue_spotify. Andra bilder: standardutseendet.
             let look = (Shot.screen ?? "").hasPrefix("look_") ? (Shot.screen ?? "").split(separator: "_").map(String.init) : []
-            UserDefaults.standard.set(look.count > 1 ? look[1] : "athena", forKey: "appTheme")
+            // playertheme_<tema>: spelaren med det temat
+            let pt = (Shot.screen ?? "").hasPrefix("playertheme_") ? String((Shot.screen ?? "").dropFirst(12)) : nil
+            UserDefaults.standard.set(pt ?? (look.count > 1 ? look[1] : "athena"), forKey: "appTheme")
             UserDefaults.standard.set(look.count > 2 ? look[2] : "gold", forKey: "accent")
             UserDefaults.standard.set(look.count > 3 ? look[3] : "ios26", forKey: "dockStyle")
             // player_apple, player_spotify: spelaren i den stilen

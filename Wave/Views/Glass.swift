@@ -287,6 +287,19 @@ struct AuroraGlow: View {
     }
 }
 
+/// Bara temats rörliga dekor, utan bakgrundsfärg (används i spelaren)
+struct ThemeDecor: View {
+    var body: some View {
+        switch AppTheme.current {
+        case .christmas: ZStack { FallingSnow(); ChristmasLights() }
+        case .newyear: ZStack { TwinklingStars(); Fireworks() }
+        case .goldenhour: SunHaze()
+        case .aurora: AuroraGlow()
+        default: EmptyView()
+        }
+    }
+}
+
 /// Julbelysning: en ljusslinga som hänger i bågar överst, lamporna lyser och skiftar sakta
 struct ChristmasLights: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

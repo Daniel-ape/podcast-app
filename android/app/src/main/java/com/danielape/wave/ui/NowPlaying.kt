@@ -211,6 +211,9 @@ fun NowPlayingScreen() {
             }
         }
 
+        // Säsongstemana syns i spelaren också: snö och ljusslinga, fyrverkerier, sol eller norrsken
+        if (style != "cover") Box(Modifier.fillMaxSize().themeDecorLayer())
+
         // Spotify-stilen: spelaren fyller skärmen och man kan scrolla nedåt till kort om avsnittet, kön och podden
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         val pageH = maxHeight

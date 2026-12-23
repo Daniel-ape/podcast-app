@@ -577,8 +577,8 @@ struct NowPlayingView: View {
                 switch playerStyle {
                 case "spotify":
                     // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
-                    LinearGradient(stops: [.init(color: (player.artTint ?? Theme.navy), location: 0),
-                                           .init(color: (player.artTint ?? Theme.navy).opacity(0.55), location: 0.45),
+                    LinearGradient(stops: [.init(color: (player.artTint ?? Theme.card2), location: 0),
+                                           .init(color: (player.artTint ?? Theme.card2).opacity(0.55), location: 0.45),
                                            .init(color: Theme.bg, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 case "cover":
@@ -610,13 +610,9 @@ struct NowPlayingView: View {
                                         (player.artTint ?? Theme.card2).opacity(0.45),
                                         Theme.bg.opacity(0.88)],
                                startPoint: .top, endPoint: .bottom)
-                // Säsongstemana syns i spelaren också: snö till jul, glitter till nyår
-                switch AppTheme.current {
-                case .christmas: FallingSnow()
-                case .newyear: TwinklingStars()
-                default: EmptyView()
                 }
-                }
+                // Säsongstemana syns i spelaren också (inte i omslagsstilen, där bilden fyller allt)
+                if playerStyle != "cover" { ThemeDecor() }
             }
             .animation(.easeInOut(duration: 0.6), value: player.artTint)
             .ignoresSafeArea()
@@ -1331,7 +1327,7 @@ extension NowPlayingView {
             .background {
                 ZStack {
                     Theme.card
-                    (player.artTint ?? Theme.navy).opacity(0.35)
+                    (player.artTint ?? Theme.card2).opacity(0.35)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
