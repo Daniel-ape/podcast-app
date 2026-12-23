@@ -222,7 +222,8 @@ object AppTheme {
     /** Spelarens stil: "athena", "apple" (som Apple Music) eller "spotify" */
     val players = listOf(Triple("athena", "Athena", "Som spelaren alltid sett ut"),
         Triple("apple", "Apple Music", "Suddigt omslag, omslaget krymper vid paus"),
-        Triple("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp"))
+        Triple("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp"),
+        Triple("cover", "Omslag", "Omslaget fyller skärmen och tonar ut suddigt"))
     var player by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("playerStyle") ?: "athena")
         private set
 

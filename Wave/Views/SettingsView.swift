@@ -866,10 +866,11 @@ struct PlayerStylePicker: View {
     @AppStorage("playerStyle") private var style = "athena"
     private let styles = [("athena", "Athena", "Som spelaren alltid sett ut"),
                           ("apple", "Apple Music", "Suddigt omslag, omslaget krymper vid paus"),
-                          ("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp")]
+                          ("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp"),
+                          ("cover", "Omslag", "Omslaget fyller skärmen och tonar ut suddigt")]
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 16) {
             ForEach(styles, id: \.0) { k, title, sub in
                 let on = style == k
                 Button {
@@ -913,13 +914,25 @@ struct PlayerPreview: View {
                 switch style {
                 case "spotify":
                     LinearGradient(colors: [Color(red: 0.6, green: 0.25, blue: 0.3), Color(red: 0.07, green: 0.07, blue: 0.07)], startPoint: .top, endPoint: .bottom)
-                case "apple":
+                case "apple", "cover":
                     art.blur(radius: 18).opacity(0.9)
                 default:
                     LinearGradient(colors: [Color(red: 0.35, green: 0.2, blue: 0.3), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
                 }
+                if style == "cover" {
+                    // Omslaget fyller överdelen och tonar ut
+                    VStack {
+                        Rectangle().fill(art)
+                            .frame(height: g.size.height * 0.6)
+                            .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                        Spacer()
+                    }
+                }
                 VStack(spacing: 0) {
-                    if style == "apple" {
+                    if style == "cover" {
+                        HStack { Circle().fill(.white.opacity(0.3)).frame(width: 9, height: 9); Spacer(); Circle().fill(.white.opacity(0.3)).frame(width: 9, height: 9) }
+                            .padding(.horizontal, 7).padding(.top, 7)
+                    } else if style == "apple" {
                         Capsule().fill(.white.opacity(0.5)).frame(width: w * 0.16, height: 2.5).padding(.top, 6)
                     } else {
                         HStack {
@@ -932,9 +945,11 @@ struct PlayerPreview: View {
                         .padding(.horizontal, 7).padding(.top, 7)
                     }
                     Spacer(minLength: 4)
+                    if style != "cover" {
                     RoundedRectangle(cornerRadius: style == "spotify" ? 3 : 6).fill(art)
                         .frame(width: w * (style == "apple" ? 0.66 : 0.78), height: w * (style == "apple" ? 0.66 : 0.78))
                         .shadow(color: .black.opacity(0.4), radius: 5, y: 3)
+                    }
                     Spacer(minLength: 4)
                     VStack(alignment: .leading, spacing: 3) {
                         RoundedRectangle(cornerRadius: 1).fill(.white).frame(width: w * 0.5, height: 4)
@@ -947,7 +962,7 @@ struct PlayerPreview: View {
                     .padding(.horizontal, 9)
                     HStack(spacing: w * 0.1) {
                         Image(systemName: "gobackward.15").font(.system(size: 8, weight: .semibold))
-                        if style == "spotify" {
+                        if style == "spotify" || style == "cover" {
                             Circle().fill(.white).frame(width: 18, height: 18)
                                 .overlay { Image(systemName: "play.fill").font(.system(size: 8)).foregroundStyle(.black) }
                         } else {

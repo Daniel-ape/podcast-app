@@ -81,6 +81,7 @@ shot playing 25
 shot player 45
 shot player_apple 45
 shot player_spotify 45
+shot player_cover 45
 shot playerbook 70
 shot playerspeed 25
 shot playeroutput 50

@@ -357,6 +357,8 @@ struct NowPlayingView: View {
                     appleLayout(e, geo: geo, total: total, shownTime: shownTime)
                 } else if style == "spotify" {
                     spotifyLayout(e, geo: geo, total: total, shownTime: shownTime)
+                } else if style == "cover" {
+                    coverLayout(e, geo: geo, total: total, shownTime: shownTime)
                 } else {
                     // Stort omslag
                     Spacer(minLength: 8)
@@ -579,6 +581,10 @@ struct NowPlayingView: View {
                                            .init(color: (player.artTint ?? Theme.navy).opacity(0.55), location: 0.45),
                                            .init(color: Color(red: 0.07, green: 0.07, blue: 0.07), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
+                case "cover":
+                    // Omslag: det suddiga omslaget syns där den skarpa bilden inte når
+                    BlurredArtwork(url: e.artworkURL, blur: 50, brightness: -0.22)
+                    LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
                 case "apple":
                     // Apple Music: omslaget själv, kraftigt suddigt och lite mörkare
                     BlurredArtwork(url: e.artworkURL, blur: 60, brightness: -0.15)
@@ -1236,6 +1242,78 @@ extension NowPlayingView {
                 .font(.system(size: 22, weight: .medium))
                 .foregroundStyle(.white.opacity(0.35))
                 .padding(.bottom, 4)
+        }
+    }
+
+    /// Omslag: bilden fyller hela övre delen (ända upp under klockan) och tonar ut i en suddig version av sig själv
+    @ViewBuilder
+    func coverLayout(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
+        let w = geo.size.width
+        let top = geo.safeAreaInsets.top
+        let h = min(w, geo.size.height * 0.62) + top
+        ZStack(alignment: .top) {
+            Artwork(url: e.artworkURL, size: max(w, h), radius: 0)
+                .frame(width: w, height: h)
+                .clipped()
+                .scaleEffect(player.isPlaying ? 1.04 : 1, anchor: .top)
+                .animation(.easeInOut(duration: 6), value: player.isPlaying)
+                // Bilden tonar ut nedåt så att den smälter ihop med det suddiga omslaget
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62),
+                                             .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                .offset(y: -top)
+                .allowsHitTesting(false)
+            VStack(spacing: 0) {
+                HStack {
+                    Button { close() } label: {
+                        Image(systemName: "chevron.down").font(.title3.weight(.bold))
+                            .frame(width: 40, height: 40)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                    .accessibilityLabel("Stäng spelaren")
+                    Spacer()
+                    EpisodeMenu(episode: e, color: .white)
+                        .frame(width: 40, height: 40)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            MarqueeText(text: e.title, font: .title.weight(.bold), alignment: .leading)
+                            Text(e.podcastTitle)
+                                .font(.title3.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .lineLimit(1)
+                                .onTapGesture { openProfile(e) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        saveButton(e, size: 36, circle: true)
+                    }
+                    .shadow(color: .black.opacity(0.35), radius: 8)
+                    episodeChips(e, shownTime: shownTime).padding(.top, 8)
+                    timeline(total: total, shownTime: shownTime).padding(.top, 12)
+                    HStack {
+                        Spacer()
+                        skipButton(back: true, size: 30)
+                        Spacer()
+                        playButton(size: 30, filledCircle: true)
+                        Spacer()
+                        skipButton(back: false, size: 30)
+                        Spacer()
+                    }
+                    .buttonStyle(PressableStyle())
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 24)
+                toolsRow(e)
+                    .padding(.horizontal, 34)
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
+            }
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
         }
     }
 

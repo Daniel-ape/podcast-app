@@ -376,8 +376,10 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
             }
             if (open == "Menyrad") item { DockPicker() }
             if (open == "Spelare") item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppTheme.players.forEach { (k, label, sub) ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                  AppTheme.players.chunked(2).forEach { row ->
+                   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { (k, label, sub) ->
                         val on = AppTheme.player == k
                         Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.choosePlayer(k) }) {
                             Box(Modifier.fillMaxWidth().aspectRatio(0.5f).clip(RoundedCornerShape(14.dp))
@@ -391,6 +393,9 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                             Text(sub, fontSize = 11.sp, color = W.secondary, maxLines = 3)
                         }
                     }
+                    repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                   }
+                  }
                 }
             }
             if (open == "Tidslinje") item {
@@ -769,14 +774,15 @@ private fun BoxScope.PlayerPreview(style: String) {
     val art = Brush.linearGradient(listOf(Color(0xFFD97340), Color(0xFF73265A)))
     when (style) {
         "spotify" -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF99404D), Color(0xFF121212)))))
-        "apple" -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFFB8664A), Color(0xFF6B2E52)))))
+        "apple", "cover" -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFFB8664A), Color(0xFF6B2E52)))))
         else -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF59334D), Color(0xE6000000)))))
     }
+    if (style == "cover") Box(Modifier.fillMaxWidth().fillMaxHeight(0.6f).background(Brush.verticalGradient(0f to Color(0xFFD97340), 0.6f to Color(0xFF8C3555), 1f to Color.Transparent)))
     Column(Modifier.matchParentSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (style == "apple") Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
         else Box(Modifier.size(30.dp, 3.dp).clip(RoundedCornerShape(1.dp)).background(Color.White.copy(alpha = 0.6f)))
         Spacer(Modifier.weight(1f))
-        Box(Modifier.fillMaxWidth(if (style == "apple") 0.66f else 0.8f).aspectRatio(1f).clip(RoundedCornerShape(if (style == "spotify") 3.dp else 6.dp)).background(art))
+        if (style != "cover") Box(Modifier.fillMaxWidth(if (style == "apple") 0.66f else 0.8f).aspectRatio(1f).clip(RoundedCornerShape(if (style == "spotify") 3.dp else 6.dp)).background(art))
         Spacer(Modifier.weight(1f))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Box(Modifier.fillMaxWidth(0.6f).height(4.dp).background(Color.White))
@@ -785,7 +791,7 @@ private fun BoxScope.PlayerPreview(style: String) {
         }
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)))
-            if (style == "spotify") Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            if (style == "spotify" || style == "cover") Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(12.dp))
             } else Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)))

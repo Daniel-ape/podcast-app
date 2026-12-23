@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -153,6 +155,7 @@ fun NowPlayingScreen() {
 
     // Spelarens stil (Inställningar → Utseende → Spelare): athena, apple eller spotify
     val style = AppTheme.player
+    val coverZoom by animateFloatAsState(if (player.isPlaying && style == "cover") 1.04f else 1f, tween(6000), label = "zoom")
     val artScale by animateFloatAsState(if (player.isPlaying || style == "spotify") 1f else if (style == "apple") 0.78f else 0.88f, spring(dampingRatio = 0.72f, stiffness = 300f), label = "art")
     val dur = player.duration
     val shown = if (scrub >= 0) scrub.toDouble() else player.position
@@ -179,6 +182,22 @@ fun NowPlayingScreen() {
             // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
             "spotify" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to bgTint, 0.45f to bgTint.copy(alpha = 0.55f).compositeOver(Color(0xFF121212)), 1f to Color(0xFF121212))))
+            // Omslag: det suddiga omslaget i botten, den skarpa bilden fyller överdelen och tonar ut
+            "cover" -> {
+                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.3f)
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val h = minOf(maxWidth, maxHeight * 0.62f) + 40.dp
+                    coil.compose.AsyncImage(e.artworkUrl, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(h)
+                            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen; scaleX = coverZoom; scaleY = coverZoom; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(Brush.verticalGradient(0f to Color.Black, 0.62f to Color.Black, 1f to Color.Transparent),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                            })
+                }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))))
+            }
             // Apple Music: omslaget själv, kraftigt suddigt
             "apple" -> {
                 BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.2f)
@@ -200,6 +219,14 @@ fun NowPlayingScreen() {
                 // Apple Music: bara en grepplist överst
                 Box(Modifier.fillMaxWidth().height(30.dp).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
                     Box(Modifier.size(38.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.4f)))
+                }
+            } else if (style == "cover") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", tint = Color.White, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White) }
                 }
             } else if (style == "spotify") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,7 +272,7 @@ fun NowPlayingScreen() {
             // Stort omslag
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val side = minOf(maxWidth - (if (style == "spotify") 48.dp else 40.dp), maxHeight - 16.dp, 420.dp)
-                Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) {
+                if (style != "cover") Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) {
                     Artwork(e.artworkUrl, side, if (style == "spotify") 8.dp else if (style == "apple") 14.dp else 12.dp)
                 }
             }
@@ -266,6 +293,11 @@ fun NowPlayingScreen() {
                         IconButton(onClick = { lib.toggleSaved(e) }) {
                             Icon(if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Sparad" else "Spara",
                                 tint = if (saved) W.accent else Color.White, modifier = Modifier.size(28.dp).scale(heart))
+                        }
+                    } else if (style == "cover") {
+                        IconButton(onClick = { lib.toggleSaved(e) }, modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f))) {
+                            Icon(if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (saved) "Sparad" else "Spara",
+                                tint = if (saved) W.accent else Color.White, modifier = Modifier.size(20.dp).scale(heart))
                         }
                     } else {
                         IconButton(onClick = { lib.toggleSaved(e) },
@@ -309,8 +341,8 @@ fun NowPlayingScreen() {
                         }
                     }
                     SkipButton(prefs.skipBack, back = true) { player.skip(-prefs.skipBack) }
-                    if (style == "spotify") {
-                        // Spotify: svart tecken i en vit cirkel
+                    if (style == "spotify" || style == "cover") {
+                        // Spotify och Omslag: svart tecken i en vit cirkel
                         Box(Modifier.size(68.dp).clip(CircleShape).background(Color.White).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
                             Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
                                 tint = Color.Black, modifier = Modifier.size(40.dp))
