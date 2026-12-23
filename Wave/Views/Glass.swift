@@ -238,31 +238,52 @@ struct AuroraGlow: View {
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let w = Double(size.width)
                 for st in stars {
-                    let a = 0.35 * (1 - st.y * 1.6)
-                    g.fill(Path(ellipseIn: CGRect(x: st.x * w, y: st.y * Double(size.height), width: st.s, height: st.s)), with: .color(.white.opacity(max(0, a))))
+                    let a: Double = max(0, 0.35 * (1 - st.y * 1.6))
+                    let r = CGRect(x: st.x * w, y: st.y * Double(size.height), width: st.s, height: st.s)
+                    g.fill(Path(ellipseIn: r), with: .color(.white.opacity(a)))
                 }
                 g.drawLayer { l in
                     l.addFilter(.blur(radius: 26))
                     for c in curtains {
-                        let top: (Double) -> Double = { x in
-                            c.base + sin(x / w * .pi * c.k + t * c.speed) * c.amp + sin(x / w * .pi * c.k * 2.7 - t * c.speed * 1.6) * c.amp * 0.35
-                        }
-                        var p = Path()
-                        let step = 8.0
-                        p.move(to: CGPoint(x: -20, y: top(-20)))
-                        var x = -20.0
-                        while x <= w + 20 { p.addLine(to: CGPoint(x: x, y: top(x))); x += step }
-                        x = w + 20
-                        while x >= -20 { p.addLine(to: CGPoint(x: x, y: top(x) + c.height * (0.75 + 0.25 * sin(x / w * 9 + t * 0.4)))); x -= step }
-                        p.closeSubpath()
-                        l.fill(p, with: .linearGradient(Gradient(colors: [c.color.opacity(c.alpha * 0.2), c.color.opacity(c.alpha), c.color.opacity(0)]),
-                                                        startPoint: CGPoint(x: 0, y: c.base - c.amp), endPoint: CGPoint(x: 0, y: c.base + c.height)))
+                        let p = Self.curtain(c.base, c.height, c.k, c.speed, c.amp, w, t)
+                        let grad = Gradient(colors: [c.color.opacity(c.alpha * 0.2), c.color.opacity(c.alpha), c.color.opacity(0)])
+                        let from = CGPoint(x: 0, y: c.base - c.amp)
+                        let to = CGPoint(x: 0, y: c.base + c.height)
+                        l.fill(p, with: .linearGradient(grad, startPoint: from, endPoint: to))
                     }
                 }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Övre kanten på en ridå vid x
+    private static func edge(_ x: Double, _ base: Double, _ k: Double, _ speed: Double, _ amp: Double, _ w: Double, _ t: Double) -> Double {
+        let u: Double = x / w * Double.pi * k
+        let a: Double = sin(u + t * speed) * amp
+        let b: Double = sin(u * 2.7 - t * speed * 1.6) * amp * 0.35
+        return base + a + b
+    }
+
+    /// En ridå: böljande överkant och en mjukt varierande längd nedåt
+    private static func curtain(_ base: Double, _ height: Double, _ k: Double, _ speed: Double, _ amp: Double, _ w: Double, _ t: Double) -> Path {
+        var p = Path()
+        let step: Double = 8
+        var x: Double = -20
+        p.move(to: CGPoint(x: x, y: edge(x, base, k, speed, amp, w, t)))
+        while x <= w + 20 {
+            p.addLine(to: CGPoint(x: x, y: edge(x, base, k, speed, amp, w, t)))
+            x += step
+        }
+        x = w + 20
+        while x >= -20 {
+            let len: Double = height * (0.75 + 0.25 * sin(x / w * 9 + t * 0.4))
+            p.addLine(to: CGPoint(x: x, y: edge(x, base, k, speed, amp, w, t) + len))
+            x -= step
+        }
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -301,12 +322,12 @@ struct ChristmasLights: View {
                 g.drawLayer { l in
                     l.addFilter(.blur(radius: 7))
                     for (p, i) in bulbs {
-                        let on = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
+                        let on: Double = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
                         l.fill(Path(ellipseIn: CGRect(x: p.x - 9, y: p.y - 4, width: 18, height: 22)), with: .color(colors[i % 4].opacity(0.75 * on)))
                     }
                 }
                 for (p, i) in bulbs {
-                    let on = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
+                    let on: Double = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
                     g.fill(Path(roundedRect: CGRect(x: p.x - 1.6, y: p.y - 1, width: 3.2, height: 3), cornerRadius: 0.8), with: .color(Color(white: 0.25)))
                     g.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y + 1.5, width: 6, height: 8.5)), with: .color(colors[i % 4].opacity(0.55 + 0.45 * on)))
                     g.fill(Path(ellipseIn: CGRect(x: p.x - 1.4, y: p.y + 2.8, width: 1.8, height: 3)), with: .color(.white.opacity(0.6 * on)))
@@ -341,9 +362,11 @@ struct Fireworks: View {
                     let life = 1.9
                     guard local < life else { continue }
                     let k = local / life
-                    let cx = (0.12 + 0.76 * rnd(Double(slot), cycle)) * w
-                    let cy = 70 + rnd(cycle, Double(slot) + 3) * Double(size.height) * 0.22
-                    let radius = (46 + rnd(cycle, Double(slot) + 7) * 40) * (1 - pow(1 - k, 3))
+                    let cx: Double = (0.12 + 0.76 * rnd(Double(slot), cycle)) * w
+                    let hh: Double = Double(size.height) * 0.22
+                    let cy: Double = 70 + rnd(cycle, Double(slot) + 3) * hh
+                    let grow: Double = 1 - pow(1 - k, 3)
+                    let radius: Double = (46 + rnd(cycle, Double(slot) + 7) * 40) * grow
                     let color = palette[Int(rnd(cycle + 2, Double(slot)) * 5) % 5]
                     let alpha = pow(1 - k, 1.4)
                     let n = 26
@@ -353,10 +376,12 @@ struct Fireworks: View {
                                with: .color(color.opacity(0.18 * alpha)))
                     }
                     for i in 0..<n {
-                        let ang = Double(i) / Double(n) * 2 * .pi + rnd(Double(i), cycle) * 0.2
-                        let fall = k * k * 18
-                        let p1 = CGPoint(x: cx + cos(ang) * radius, y: cy + sin(ang) * radius + fall)
-                        let p0 = CGPoint(x: cx + cos(ang) * radius * 0.72, y: cy + sin(ang) * radius * 0.72 + fall * 0.7)
+                        let ang: Double = Double(i) / Double(n) * 2 * Double.pi + rnd(Double(i), cycle) * 0.2
+                        let fall: Double = k * k * 18
+                        let dx: Double = cos(ang) * radius
+                        let dy: Double = sin(ang) * radius
+                        let p1 = CGPoint(x: cx + dx, y: cy + dy + fall)
+                        let p0 = CGPoint(x: cx + dx * 0.72, y: cy + dy * 0.72 + fall * 0.7)
                         var trail = Path(); trail.move(to: p0); trail.addLine(to: p1)
                         g.stroke(trail, with: .color(color.opacity(0.45 * alpha)), lineWidth: 1)
                         let twinkle = 0.6 + 0.4 * sin(t * 30 + Double(i))
@@ -398,7 +423,8 @@ struct SunHaze: View {
                     l.addFilter(.blur(radius: 14))
                     for i in 0..<4 {
                         let y = 70 + Double(i) * 46
-                        let x = ((t * (6 + Double(i) * 3) + Double(i) * 140).truncatingRemainder(dividingBy: w + 400)) - 300
+                        let speed: Double = 6 + Double(i) * 3
+                        let x: Double = (t * speed + Double(i) * 140).truncatingRemainder(dividingBy: w + 400) - 300
                         l.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 360, height: 16)),
                                with: .color(Color(red: 1.0, green: 0.78, blue: 0.62).opacity(0.22 - Double(i) * 0.04)))
                     }
