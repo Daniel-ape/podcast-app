@@ -574,17 +574,22 @@ struct NowPlayingView: View {
         .background {
             ZStack {
                 Theme.bg
+                let pal = player.artPalette.isEmpty ? [player.artTint ?? Theme.card2] : player.artPalette
                 switch playerStyle {
                 case "spotify":
-                    // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
-                    LinearGradient(stops: [.init(color: (player.artTint ?? Theme.card2), location: 0),
-                                           .init(color: (player.artTint ?? Theme.card2).opacity(0.55), location: 0.45),
+                    // Spotify: omslagets två starkaste färger uppifrån som tonar ner mot mörkt, ingen suddig bild
+                    LinearGradient(stops: [.init(color: pal[0], location: 0),
+                                           .init(color: pal[min(1, pal.count - 1)].opacity(0.75), location: 0.3),
+                                           .init(color: (player.artTint ?? Theme.card2).opacity(0.35), location: 0.6),
                                            .init(color: Theme.bg, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
+                    RadialGradient(colors: [pal[min(2, pal.count - 1)].opacity(0.45), .clear], center: .topTrailing, startRadius: 0, endRadius: 360)
                 case "cover":
-                    // Omslag: den skarpa bilden fyller överdelen (ända upp under klockan) och tonar jämnt ut
-                    // i det suddiga omslaget, som syns där den skarpa bilden inte når
+                    // Omslag: den skarpa bilden fyller överdelen (ända upp under klockan) och tonar ut
+                    // i omslagets färger, som flyter sakta under bilden
+                    ArtFlow(colors: pal, animate: player.isPlaying)
                     BlurredArtwork(url: e.artworkURL, blur: 50, brightness: -0.22)
+                        .opacity(0.55)
                     GeometryReader { g in
                         let h = min(g.size.width * 1.1, g.size.height * 0.64)
                         RemoteImage(url: e.artworkURL, maxPixel: 1400) { Color.clear }
@@ -597,22 +602,27 @@ struct NowPlayingView: View {
                                                          .init(color: .clear, location: 1)],
                                                  startPoint: .top, endPoint: .bottom))
                     }
-                    LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+                    LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom)
                 case "apple":
-                    // Apple Music: omslaget själv, kraftigt suddigt och lite mörkare
-                    BlurredArtwork(url: e.artworkURL, blur: 60, brightness: -0.15)
-                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                    // Apple Music: omslagets färger som flyter runt sakta, med det suddiga omslaget över
+                    ArtFlow(colors: pal, animate: player.isPlaying)
+                    BlurredArtwork(url: e.artworkURL, blur: 70, brightness: -0.12)
+                        .opacity(0.45)
+                        .blendMode(.overlay)
+                    LinearGradient(colors: [.black.opacity(0.0), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
                 default:
-                BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.2)
-                    .opacity(0.8)
-                // Omslagets egen färg uppifrån, mörkare nedåt så knapparna syns
-                LinearGradient(colors: [(player.artTint ?? Theme.card2).opacity(0.8),
-                                        (player.artTint ?? Theme.card2).opacity(0.45),
-                                        Theme.bg.opacity(0.88)],
-                               startPoint: .top, endPoint: .bottom)
+                    // Athena: suddigt omslag med omslagets färger i mjuka fläckar, mörkare nedåt så knapparna syns
+                    BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.2)
+                        .opacity(0.7)
+                    ArtFlow(colors: pal, animate: player.isPlaying)
+                        .opacity(0.75)
+                    LinearGradient(stops: [.init(color: .clear, location: 0),
+                                           .init(color: Theme.bg.opacity(0.35), location: 0.45),
+                                           .init(color: Theme.bg.opacity(0.9), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
                 }
             }
-            .animation(.easeInOut(duration: 0.6), value: player.artTint)
+            .animation(.easeInOut(duration: 0.8), value: player.artPalette)
             .ignoresSafeArea()
         }
     }
@@ -1595,3 +1605,36 @@ extension NowPlayingView {
         .buttonStyle(PressableStyle())
     }
 }
+
+/// Omslagets färger som stora, mjuka fläckar som flyter runt sakta (som Apple Musics spelare)
+struct ArtFlow: View {
+    let colors: [Color]
+    var animate: Bool = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion || !animate)) { ctx in
+            Canvas { g, size in
+                let t: Double = ctx.date.timeIntervalSinceReferenceDate
+                let w = Double(size.width), h = Double(size.height)
+                let base = colors.first ?? .gray
+                g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(base.opacity(0.9)))
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 70))
+                    for i in 0..<5 {
+                        let c = colors[i % max(1, colors.count)]
+                        let fi = Double(i)
+                        let cx: Double = w * (0.5 + 0.38 * sin(t * (0.07 + fi * 0.013) + fi * 1.9))
+                        let cy: Double = h * (0.35 + 0.3 * cos(t * (0.05 + fi * 0.011) + fi * 2.7))
+                        let r: Double = w * (0.55 + 0.12 * sin(t * 0.09 + fi))
+                        let rect = CGRect(x: cx - r, y: cy - r * 0.8, width: r * 2, height: r * 1.6)
+                        l.fill(Path(ellipseIn: rect), with: .color(c.opacity(0.85)))
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+

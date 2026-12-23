@@ -61,6 +61,8 @@ final class Player: ObservableObject {
     private var artworkImage: UIImage?
     /// Omslagets färg, som spelarens bakgrund tonas i
     @Published private(set) var artTint: Color?
+    /// Några färger ur olika delar av omslaget, för spelarens flytande bakgrund
+    @Published private(set) var artPalette: [Color] = []
     /// Chromecast: läget hämtas från tv:n två gånger i sekunden
     private var castTask: Task<Void, Never>?
     private var castFinishedHandled = false
@@ -484,6 +486,7 @@ final class Player: ObservableObject {
             if self.current?.id == e.id {
                 self.artworkImage = img
                 self.artTint = Player.tint(of: img)
+                self.artPalette = Player.palette(of: img)
                 withAnimation(.easeInOut(duration: 0.8)) { DynamicTint.shared.color = self.artTint }
                 self.updateNowPlaying()
             }
@@ -491,6 +494,28 @@ final class Player: ObservableObject {
     }
 
     /// Omslagets medelfärg, lite mättad så bakgrunden får podden egen ton
+    /// Fyra färger från omslagets hörn och mitt, lagom mättade och mörka så att texten syns
+    nonisolated static func palette(of img: UIImage) -> [Color] {
+        guard let ci = CIImage(image: img) else { return [] }
+        let e = ci.extent
+        let rects = [CGRect(x: e.minX, y: e.midY, width: e.width / 2, height: e.height / 2),
+                     CGRect(x: e.midX, y: e.midY, width: e.width / 2, height: e.height / 2),
+                     CGRect(x: e.minX + e.width / 4, y: e.minY + e.height / 4, width: e.width / 2, height: e.height / 2),
+                     CGRect(x: e.minX, y: e.minY, width: e.width, height: e.height / 2)]
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        return rects.compactMap { rect in
+            let f = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: rect)])
+            guard let out = f?.outputImage else { return nil }
+            var px = [UInt8](repeating: 0, count: 4)
+            ctx.render(out, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+            let c = UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
+            var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+            let s2: Double = sat < 0.08 ? Double(sat) : min(0.9, max(Double(sat) * 1.4, 0.45))
+            return Color(hue: Double(h), saturation: s2, brightness: min(0.7, max(0.35, Double(b))))
+        }
+    }
+
     nonisolated static func tint(of img: UIImage) -> Color? {
         guard let ci = CIImage(image: img) else { return nil }
         let filter = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ci, kCIInputExtentKey: CIVector(cgRect: ci.extent)])

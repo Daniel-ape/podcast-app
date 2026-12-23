@@ -2,6 +2,7 @@ package com.danielape.wave.ui
 
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -144,7 +145,8 @@ fun NowPlayingScreen() {
 
     // Omslagets färg tonar bakgrunden
     var tint by remember { mutableStateOf<Color?>(null) }
-    LaunchedEffect(e.artworkUrl) { tint = artTint(context, e.artworkUrl) }
+    var palette by remember { mutableStateOf<List<Color>>(emptyList()) }
+    LaunchedEffect(e.artworkUrl) { tint = artTint(context, e.artworkUrl); palette = artPalette(context, e.artworkUrl) }
     val bgTint by animateColorAsState(tint ?: W.card2, label = "tint")
     var dragY by remember { mutableFloatStateOf(0f) }
 
@@ -180,11 +182,20 @@ fun NowPlayingScreen() {
     ) {
         when (style) {
             // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
-            "spotify" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to bgTint, 0.45f to bgTint.copy(alpha = 0.55f).compositeOver(W.bg), 1f to W.bg)))
+            "spotify" -> {
+                val p0 = palette.getOrNull(0) ?: bgTint
+                val p1 = palette.getOrNull(1) ?: bgTint
+                val p2 = palette.getOrNull(2) ?: bgTint
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    0f to p0, 0.3f to p1.copy(alpha = 0.75f).compositeOver(W.bg), 0.6f to bgTint.copy(alpha = 0.35f).compositeOver(W.bg), 1f to W.bg)))
+                Box(Modifier.fillMaxSize().drawBehind {
+                    drawRect(Brush.radialGradient(listOf(p2.copy(alpha = 0.45f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width, 0f), radius = size.width))
+                })
+            }
             // Omslag: det suddiga omslaget i botten, den skarpa bilden fyller överdelen och tonar ut
             "cover" -> {
-                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.3f)
+                ArtFlow(palette.ifEmpty { listOf(bgTint) }, player.isPlaying)
+                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f }, dim = 0.3f)
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val h = minOf(maxWidth, maxHeight * 0.62f) + 40.dp
                     coil.compose.AsyncImage(e.artworkUrl, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
@@ -201,13 +212,15 @@ fun NowPlayingScreen() {
             }
             // Apple Music: omslaget själv, kraftigt suddigt
             "apple" -> {
-                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.2f)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.35f)))))
+                ArtFlow(palette.ifEmpty { listOf(bgTint) }, player.isPlaying)
+                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize().graphicsLayer { alpha = 0.4f }, dim = 0.15f)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.3f)))))
             }
             else -> {
                 BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.4f)
+                ArtFlow(palette.ifEmpty { listOf(bgTint) }, player.isPlaying, Modifier.graphicsLayer { alpha = 0.7f })
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), W.bg.copy(alpha = 0.88f)))))
+                    0f to Color.Transparent, 0.45f to W.bg.copy(alpha = 0.35f), 1f to W.bg.copy(alpha = 0.9f))))
             }
         }
 
@@ -553,6 +566,53 @@ fun OptionDialog(title: String, options: List<String>, selected: Int, onPick: (I
 }
 
 /** Omslagets medelfärg, lite mättad, så bakgrunden får poddens egen ton */
+/** Fyra färger från omslagets övre hörn, mitt och nederdel, lagom mättade och mörka så att texten syns */
+internal suspend fun artPalette(context: android.content.Context, url: String?): List<Color> {
+    if (url.isNullOrBlank()) return emptyList()
+    val req = coil.request.ImageRequest.Builder(context).data(smallArtworkUrl(url, 160)).size(64).allowHardware(false).build()
+    val result = context.imageLoader.execute(req) as? coil.request.SuccessResult ?: return emptyList()
+    val bmp = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return emptyList()
+    val w = bmp.width; val h = bmp.height
+    if (w < 4 || h < 4) return emptyList()
+    val rects = listOf(intArrayOf(0, 0, w / 2, h / 2), intArrayOf(w / 2, 0, w - w / 2, h / 2),
+        intArrayOf(w / 4, h / 4, w / 2, h / 2), intArrayOf(0, h / 2, w, h - h / 2))
+    return rects.map { (x, y, rw, rh) ->
+        val px = android.graphics.Bitmap.createScaledBitmap(android.graphics.Bitmap.createBitmap(bmp, x, y, rw, rh), 1, 1, true).getPixel(0, 0)
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(px, hsv)
+        val s = if (hsv[1] < 0.08f) hsv[1] else maxOf(hsv[1] * 1.4f, 0.45f).coerceAtMost(0.9f)
+        Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], s, hsv[2].coerceIn(0.35f, 0.7f))))
+    }
+}
+
+/** Omslagets färger som stora, mjuka fläckar som flyter runt sakta (som Apple Musics spelare) */
+@Composable
+private fun ArtFlow(colors: List<Color>, animate: Boolean, modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val motion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val time by androidx.compose.runtime.produceState(0f, animate, motion) {
+        if (!animate || !motion) return@produceState
+        val start = androidx.compose.runtime.withFrameNanos { it } - (value * 1_000_000_000f).toLong()
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { value = (it - start) / 1_000_000_000f }
+            kotlinx.coroutines.delay(50)
+        }
+    }
+    val base = colors.firstOrNull() ?: Color.Gray
+    Box(modifier.fillMaxSize().drawBehind {
+        val t = time
+        drawRect(base.copy(alpha = 0.9f))
+        for (i in 0 until 5) {
+            val c = colors[i % colors.size]
+            val cx = size.width * (0.5f + 0.38f * kotlin.math.sin(t * (0.07f + i * 0.013f) + i * 1.9f))
+            val cy = size.height * (0.35f + 0.3f * kotlin.math.cos(t * (0.05f + i * 0.011f) + i * 2.7f))
+            val r = size.width * (0.75f + 0.15f * kotlin.math.sin(t * 0.09f + i))
+            val center = androidx.compose.ui.geometry.Offset(cx, cy)
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.85f), c.copy(alpha = 0.4f), Color.Transparent), center = center, radius = r), radius = r, center = center)
+        }
+    })
+}
+
 internal suspend fun artTint(context: android.content.Context, url: String?): Color? {
     if (url.isNullOrBlank()) return null
     val req = coil.request.ImageRequest.Builder(context).data(smallArtworkUrl(url, 160)).size(64).allowHardware(false).build()
