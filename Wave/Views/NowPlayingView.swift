@@ -582,8 +582,20 @@ struct NowPlayingView: View {
                                            .init(color: Color(red: 0.07, green: 0.07, blue: 0.07), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 case "cover":
-                    // Omslag: det suddiga omslaget syns där den skarpa bilden inte når
+                    // Omslag: den skarpa bilden fyller överdelen (ända upp under klockan) och tonar jämnt ut
+                    // i det suddiga omslaget, som syns där den skarpa bilden inte når
                     BlurredArtwork(url: e.artworkURL, blur: 50, brightness: -0.22)
+                    GeometryReader { g in
+                        let h = min(g.size.width * 1.1, g.size.height * 0.64)
+                        RemoteImage(url: e.artworkURL, maxPixel: 1400) { Color.clear }
+                            .frame(width: g.size.width, height: h)
+                            .clipped()
+                            .scaleEffect(player.isPlaying ? 1.04 : 1, anchor: .top)
+                            .animation(.easeInOut(duration: 6), value: player.isPlaying)
+                            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
+                                                         .init(color: .black.opacity(0.5), location: 0.78), .init(color: .clear, location: 1)],
+                                                 startPoint: .top, endPoint: .bottom))
+                    }
                     LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
                 case "apple":
                     // Apple Music: omslaget själv, kraftigt suddigt och lite mörkare
@@ -1248,20 +1260,7 @@ extension NowPlayingView {
     /// Omslag: bilden fyller hela övre delen (ända upp under klockan) och tonar ut i en suddig version av sig själv
     @ViewBuilder
     func coverLayout(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
-        let w = geo.size.width
-        let top = geo.safeAreaInsets.top
-        let h = min(w, geo.size.height * 0.62) + top
         ZStack(alignment: .top) {
-            Artwork(url: e.artworkURL, size: max(w, h), radius: 0)
-                .frame(width: w, height: h)
-                .clipped()
-                .scaleEffect(player.isPlaying ? 1.04 : 1, anchor: .top)
-                .animation(.easeInOut(duration: 6), value: player.isPlaying)
-                // Bilden tonar ut nedåt så att den smälter ihop med det suddiga omslaget
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62),
-                                             .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .offset(y: -top)
-                .allowsHitTesting(false)
             VStack(spacing: 0) {
                 HStack {
                     Button { close() } label: {
