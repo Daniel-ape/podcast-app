@@ -373,7 +373,7 @@ private fun Dock(modifier: Modifier) {
         // Spotify: ingen platta eller kant, bara en mjuk toning mot svart
         "spotify" -> Column(
             modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.75f), 0.8f to Color.Black))
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to W.bg.copy(alpha = 0.8f), 0.8f to W.bg))
                 .padding(top = 44.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -465,10 +465,10 @@ private fun MiniPlayer(style: String = "spotify") {
     // Spotify: kortet tar färg från omslaget. iOS 26: rund glaskapsel. Klassisk: hel rad.
     val shape = when (style) { "ios26" -> RoundedCornerShape(22.dp); "classic" -> RoundedCornerShape(0.dp); else -> RoundedCornerShape(8.dp) }
     val bg = when (style) {
-        "spotify" -> androidx.compose.ui.graphics.lerp(AppTheme.tint ?: Color(0xFF1B2442), Color.Black, 0.35f)
+        "spotify" -> androidx.compose.ui.graphics.lerp(AppTheme.tint ?: W.card2, Color.Black, 0.35f)
         "ios26" -> W.card2.copy(alpha = 0.92f)
         "classic" -> W.card2
-        else -> Color(0xFF1B2442).copy(alpha = 0.84f)
+        else -> W.card2.copy(alpha = 0.9f)
     }
     Box(
         Modifier.padding(horizontal = if (style == "spotify") 8.dp else 0.dp).widthIn(max = 600.dp).fillMaxWidth()
@@ -519,7 +519,7 @@ private fun Toast() {
                 fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xFF2A2935))
+                    .background(W.card2)
                     .padding(horizontal = 18.dp, vertical = 10.dp),
             )
         }

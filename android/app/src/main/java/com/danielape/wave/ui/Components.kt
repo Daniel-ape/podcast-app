@@ -131,24 +131,108 @@ fun Modifier.screenBackground(): Modifier = when (AppTheme.mode) {
         drawRect(Brush.radialGradient(listOf(Color(0xFFBF1A24).copy(alpha = 0.38f), Color.Transparent), center = Offset(0f, 0f), radius = size.width * 1.1f))
         drawRect(Brush.radialGradient(listOf(Color(0xFF1A8C4D).copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width))
         dots(46, 0.85f) { a -> Color.White.copy(alpha = 0.55f * a) }
+        christmasLights()
     }
     // Nyår: guldglöd och glittrande stjärnor högst upp
     "newyear" -> this.background(W.bg).drawBehind {
         drawRect(Brush.radialGradient(listOf(Color(0xFFF2C766).copy(alpha = 0.28f), Color.Transparent), center = Offset(size.width / 2, 0f), radius = size.width * 1.2f))
         drawRect(Brush.radialGradient(listOf(Color(0xFF7340D9).copy(alpha = 0.30f), Color.Transparent), center = Offset(0f, 0f), radius = size.width))
         dots(34, 0.42f) { a -> Color(0xFFFFE09E).copy(alpha = 0.8f * a) }
+        fireworks()
     }
     // Golden hour: varm solnedgång uppifrån
     "goldenhour" -> this.background(W.bg).background(Brush.verticalGradient(
         0f to Color(0xFFFF9E40).copy(alpha = 0.55f), 0.28f to Color(0xFFE6526B).copy(alpha = 0.38f),
-        0.5f to Color(0xFF662966).copy(alpha = 0.18f), 0.75f to Color.Transparent))
-    // Norrsken: gröna och turkosa band
-    "aurora" -> this.background(W.bg).drawBehind {
-        drawOval(Brush.radialGradient(listOf(Color(0xFF33F28C).copy(alpha = 0.32f), Color.Transparent)), topLeft = Offset(-size.width * 0.2f, -60f), size = androidx.compose.ui.geometry.Size(size.width * 1.4f, 600f))
-        drawOval(Brush.radialGradient(listOf(Color(0xFF1AB3D9).copy(alpha = 0.28f), Color.Transparent)), topLeft = Offset(-size.width * 0.05f, 140f), size = androidx.compose.ui.geometry.Size(size.width * 1.1f, 480f))
-    }
+        0.5f to Color(0xFF662966).copy(alpha = 0.18f), 0.75f to Color.Transparent)).drawBehind { sunHaze() }
+    // Norrsken: mjuka ridåer av ljus överst, med svaga stjärnor bakom
+    "aurora" -> this.background(W.bg).drawBehind { aurora() }
     else -> this.background(W.bg)
         .background(Brush.radialGradient(listOf(Color(0xFF1A3375).copy(alpha = 0.5f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(0f, 0f)))
+}
+
+private typealias DS = androidx.compose.ui.graphics.drawscope.DrawScope
+
+/** Jul: en ljusslinga i bågar överst med lysande lampor i rött, guld, grönt och blått */
+private fun DS.christmasLights() {
+    val d = density
+    val colors = listOf(Color(0xFFFF4545), Color(0xFFFFD161), Color(0xFF4DE67A), Color(0xFF66B3FF))
+    val spans = maxOf(3, (size.width / (140 * d)).toInt())
+    val seg = size.width / spans
+    val y0 = 34 * d; val cy = y0 + 60 * d
+    val wire = androidx.compose.ui.graphics.Path()
+    for (i in 0 until spans) {
+        val ax = i * seg; val bx = ax + seg; val cx = ax + seg / 2
+        wire.moveTo(ax, y0); wire.quadraticBezierTo(cx, cy, bx, y0)
+        for (j in 1..5) {
+            val u = j / 6f; val v = 1 - u
+            val x = v * v * ax + 2 * v * u * cx + u * u * bx
+            val y = v * v * y0 + 2 * v * u * cy + u * u * y0
+            val c = colors[(i * 5 + j) % 4]
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), Color.Transparent), center = Offset(x, y + 6 * d), radius = 16 * d), radius = 16 * d, center = Offset(x, y + 6 * d))
+            drawOval(c, topLeft = Offset(x - 3 * d, y + 1.5f * d), size = androidx.compose.ui.geometry.Size(6 * d, 8.5f * d))
+            drawCircle(Color.White.copy(alpha = 0.55f), radius = 1f * d, center = Offset(x - 0.6f * d, y + 4 * d))
+        }
+    }
+    drawPath(wire, Color(0xFF14331F).copy(alpha = 0.9f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4f * d))
+}
+
+/** Nyår: några fyrverkerier som slagit ut överst */
+private fun DS.fireworks() {
+    val d = density
+    val bursts = listOf(Triple(0.22f, 120f, Color(0xFFFFD673)), Triple(0.74f, 90f, Color(0xFFFF7390)), Triple(0.55f, 210f, Color(0xFF8CB3FF)), Triple(0.12f, 260f, Color(0xFFBF8CFF)))
+    bursts.forEachIndexed { b, (fx, fy, c) ->
+        val center = Offset(size.width * fx, fy * d)
+        val r = (44 + b * 9) * d
+        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.16f), Color.Transparent), center = center, radius = r), radius = r, center = center)
+        val n = 24
+        for (i in 0 until n) {
+            val a = i * 2 * Math.PI / n
+            val p1 = Offset(center.x + (Math.cos(a) * r).toFloat(), center.y + (Math.sin(a) * r).toFloat())
+            val p0 = Offset(center.x + (Math.cos(a) * r * 0.62).toFloat(), center.y + (Math.sin(a) * r * 0.62).toFloat())
+            drawLine(Brush.linearGradient(listOf(Color.Transparent, c.copy(alpha = 0.6f)), start = p0, end = p1), p0, p1, strokeWidth = 1.1f * d)
+            drawCircle(c, radius = 1.4f * d, center = p1)
+        }
+    }
+}
+
+/** Golden hour: låg sol med sken och dis framför */
+private fun DS.sunHaze() {
+    val d = density
+    val sun = Offset(size.width * 0.78f, 96 * d)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFB259).copy(alpha = 0.5f), Color.Transparent), center = sun, radius = 170 * d), radius = 170 * d, center = sun)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF8DA), Color(0xFFFFCC7A), Color(0xFFFFCC7A).copy(alpha = 0f)), center = sun, radius = 34 * d), radius = 34 * d, center = sun)
+    for (i in 0 until 4) {
+        val y = (78 + i * 46) * d
+        val x = ((i * 0.37f) % 1f) * size.width - 160 * d
+        drawOval(Brush.radialGradient(listOf(Color(0xFFFFC79E).copy(alpha = 0.22f - i * 0.04f), Color.Transparent)),
+            topLeft = Offset(x, y - 10 * d), size = androidx.compose.ui.geometry.Size(380 * d, 20 * d))
+    }
+}
+
+/** Norrsken: tre ridåer av ljus som böljar, med svaga stjärnor bakom */
+private fun DS.aurora() {
+    val d = density
+    for (i in 0 until 40) {
+        fun r(k: Double) = Math.abs((Math.sin(i * 37.719 + k * 11.137) * 15731.743) % 1.0).toFloat()
+        val y = r(2.0) * size.height * 0.5f
+        drawCircle(Color.White.copy(alpha = (0.35f * (1 - r(2.0) * 1.6f)).coerceAtLeast(0f)), radius = (0.5f + r(3.0) * 0.7f) * d, center = Offset(r(1.0) * size.width, y))
+    }
+    data class C(val color: Color, val base: Float, val h: Float, val k: Float, val ph: Float, val amp: Float, val a: Float)
+    val cs = listOf(C(Color(0xFF40FF9E), 70f, 190f, 2.1f, 0.3f, 34f, 0.38f), C(Color(0xFF1FCCE6), 120f, 150f, 3.0f, 1.7f, 26f, 0.28f), C(Color(0xFF9E66FF), 30f, 120f, 1.5f, 2.6f, 22f, 0.22f))
+    val w = size.width
+    for (c in cs) {
+        fun top(x: Float) = (c.base + Math.sin(x / w * Math.PI * c.k + c.ph) * c.amp + Math.sin(x / w * Math.PI * c.k * 2.7 - c.ph) * c.amp * 0.35).toFloat() * d
+        val path = androidx.compose.ui.graphics.Path()
+        val step = 8 * d
+        path.moveTo(-20 * d, top(-20 * d))
+        var x = -20 * d
+        while (x <= w + 20 * d) { path.lineTo(x, top(x)); x += step }
+        x = w + 20 * d
+        while (x >= -20 * d) { path.lineTo(x, top(x) + c.h * d * (0.75f + 0.25f * Math.sin((x / w * 9).toDouble()).toFloat())); x -= step }
+        path.close()
+        drawPath(path, Brush.verticalGradient(listOf(c.color.copy(alpha = c.a * 0.15f), c.color.copy(alpha = c.a), Color.Transparent),
+            startY = (c.base - c.amp) * d, endY = (c.base + c.h) * d))
+    }
 }
 
 /** Små prickar utspridda högst upp (snö eller stjärnor), alltid på samma ställen */
@@ -228,6 +312,36 @@ object AppTheme {
         private set
 
     fun choosePlayer(k: String) { player = k; WaveApp.prefs.putString("playerStyle", k) }
+
+    /** Appikonerna (som på iPhone): nyckel, namn och förhandsbild */
+    val icons = listOf(
+        Triple("classic", "Klassisk", com.danielape.wave.R.drawable.icon_classic_preview),
+        Triple("midnight", "Midnatt", com.danielape.wave.R.drawable.icon_midnight_preview),
+        Triple("light", "Ljus", com.danielape.wave.R.drawable.icon_light_preview),
+        Triple("gold", "Guld", com.danielape.wave.R.drawable.icon_gold_preview),
+        Triple("mono", "Svartvit", com.danielape.wave.R.drawable.icon_mono_preview),
+        Triple("christmas", "Jul", com.danielape.wave.R.drawable.icon_christmas_preview),
+        Triple("newyear", "Nyår", com.danielape.wave.R.drawable.icon_newyear_preview),
+    )
+    var icon by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("appIcon") ?: "classic")
+        private set
+
+    /** Byter appikon: slår på ingången (activity-alias) för den valda ikonen och stänger av de andra */
+    fun chooseIcon(context: android.content.Context, k: String) {
+        if (k == icon) return
+        val pm = context.packageManager
+        icons.forEach { (key, _, _) ->
+            val name = "com.danielape.wave.Icon" + if (key == "newyear") "NewYear" else key.replaceFirstChar { it.uppercase() }
+            pm.setComponentEnabledSetting(
+                android.content.ComponentName(context, name),
+                if (key == k) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP,
+            )
+        }
+        icon = k
+        WaveApp.prefs.putString("appIcon", k)
+    }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */

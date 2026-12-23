@@ -518,8 +518,8 @@ struct CustomDock: View {
         .padding(.top, 44)
         .background {
             LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black.opacity(0.75), location: 0.45),
-                                   .init(color: .black, location: 0.8)],
+                                   .init(color: Theme.bg.opacity(0.8), location: 0.45),
+                                   .init(color: Theme.bg, location: 0.8)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
@@ -564,8 +564,9 @@ struct CustomDock: View {
         .sensoryFeedback(.selection, trigger: tab)
         .padding(.horizontal, 6)
         .frame(height: 56)
+        .background(Theme.card.opacity(0.55), in: Capsule())
         .background(.ultraThinMaterial, in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5) }
+        .overlay { Capsule().strokeBorder(Theme.accent.opacity(0.18), lineWidth: 0.5) }
         .padding(.bottom, 4)
     }
 
@@ -766,8 +767,9 @@ struct MiniPlayer: View {
             .padding(.bottom, 9)
             .background {
                 ZStack {
-                    Color(red: 0.16, green: 0.14, blue: 0.20)
+                    Theme.card2
                     BlurredArtwork(url: e.artworkURL, blur: 30, brightness: -0.4)
+                        .opacity(0.85)
                 }
             }
             .overlay(alignment: .bottom) {

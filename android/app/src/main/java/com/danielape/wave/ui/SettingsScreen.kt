@@ -1,5 +1,6 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -219,7 +220,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     // Grupperat: först en lista med grupper, tryck för att se gruppens inställningar
     var open by remember { mutableStateOf<String?>(null) }
     // Sidorna under Utseende går tillbaka till Utseende, de andra till listan
-    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad", "Tidslinje", "Spelare")) "Utseende" else null }
+    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad", "Tidslinje", "Spelare", "Appikon")) "Utseende" else null }
     androidx.activity.compose.BackHandler(enabled = open != null) { back() }
 
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
@@ -369,12 +370,36 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                 Group {
                     GroupLink("Tema", Icons.Rounded.Contrast, W.accent) { open = "Tema" }
                     GroupLink("Accentfärg", Icons.Rounded.ColorLens, W.accent) { open = "Accentfärg" }
+                    GroupLink("Appikon", Icons.Rounded.Apps, W.accent) { open = "Appikon" }
                     GroupLink("Menyrad", Icons.Rounded.CallToAction, W.accent) { open = "Menyrad" }
                     GroupLink("Spelare", Icons.Rounded.PlayCircle, W.accent) { open = "Spelare" }
                     GroupLink("Tidslinje", Icons.Rounded.GraphicEq, W.accent) { open = "Tidslinje" }
                 }
             }
             if (open == "Menyrad") item { DockPicker() }
+            if (open == "Appikon") item {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    AppTheme.icons.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { (k, label, res) ->
+                                val on = AppTheme.icon == k
+                                Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.chooseIcon(ctx, k) },
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), label,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                                            .border(if (on) 3.dp else 0.dp, if (on) W.accent else Color.Transparent, RoundedCornerShape(18.dp)))
+                                    Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                        modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                                }
+                            }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Text("Ikonen på hemskärmen byts efter en liten stund. Vissa hemskärmar flyttar den till slutet av listan.",
+                        fontSize = 12.sp, color = W.secondary)
+                }
+            }
             if (open == "Spelare") item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                   AppTheme.players.chunked(2).forEach { row ->

@@ -573,13 +573,13 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
         .background {
             ZStack {
-                Color(red: 0.06, green: 0.06, blue: 0.09)
+                Theme.bg
                 switch playerStyle {
                 case "spotify":
                     // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
                     LinearGradient(stops: [.init(color: (player.artTint ?? Theme.navy), location: 0),
                                            .init(color: (player.artTint ?? Theme.navy).opacity(0.55), location: 0.45),
-                                           .init(color: Color(red: 0.07, green: 0.07, blue: 0.07), location: 1)],
+                                           .init(color: Theme.bg, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 case "cover":
                     // Omslag: den skarpa bilden fyller överdelen (ända upp under klockan) och tonar jämnt ut
@@ -606,10 +606,16 @@ struct NowPlayingView: View {
                 BlurredArtwork(url: e.artworkURL, blur: 80, brightness: -0.2)
                     .opacity(0.8)
                 // Omslagets egen färg uppifrån, mörkare nedåt så knapparna syns
-                LinearGradient(colors: [(player.artTint ?? Theme.navy).opacity(0.8),
-                                        (player.artTint ?? Theme.navy).opacity(0.45),
-                                        Color.black.opacity(0.85)],
+                LinearGradient(colors: [(player.artTint ?? Theme.card2).opacity(0.8),
+                                        (player.artTint ?? Theme.card2).opacity(0.45),
+                                        Theme.bg.opacity(0.88)],
                                startPoint: .top, endPoint: .bottom)
+                // Säsongstemana syns i spelaren också: snö till jul, glitter till nyår
+                switch AppTheme.current {
+                case .christmas: FallingSnow()
+                case .newyear: TwinklingStars()
+                default: EmptyView()
+                }
                 }
             }
             .animation(.easeInOut(duration: 0.6), value: player.artTint)
@@ -1324,7 +1330,7 @@ extension NowPlayingView {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 ZStack {
-                    Color(red: 0.12, green: 0.12, blue: 0.12)
+                    Theme.card
                     (player.artTint ?? Theme.navy).opacity(0.35)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

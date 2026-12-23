@@ -145,7 +145,7 @@ fun NowPlayingScreen() {
     // Omslagets färg tonar bakgrunden
     var tint by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(e.artworkUrl) { tint = artTint(context, e.artworkUrl) }
-    val bgTint by animateColorAsState(tint ?: W.navy, label = "tint")
+    val bgTint by animateColorAsState(tint ?: W.card2, label = "tint")
     var dragY by remember { mutableFloatStateOf(0f) }
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -164,7 +164,7 @@ fun NowPlayingScreen() {
     Box(
         Modifier.fillMaxSize()
             .offset { IntOffset(0, dragY.roundToInt()) }
-            .background(Color(0xFF14121C))
+            .background(W.bg)
             .blockTouches()
             .pointerInput(Unit) {
                 detectDragGestures(
@@ -181,7 +181,7 @@ fun NowPlayingScreen() {
         when (style) {
             // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
             "spotify" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to bgTint, 0.45f to bgTint.copy(alpha = 0.55f).compositeOver(Color(0xFF121212)), 1f to Color(0xFF121212))))
+                0f to bgTint, 0.45f to bgTint.copy(alpha = 0.55f).compositeOver(W.bg), 1f to W.bg)))
             // Omslag: det suddiga omslaget i botten, den skarpa bilden fyller överdelen och tonar ut
             "cover" -> {
                 BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.3f)
@@ -207,7 +207,7 @@ fun NowPlayingScreen() {
             else -> {
                 BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.4f)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.8f)))))
+                    listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), W.bg.copy(alpha = 0.88f)))))
             }
         }
 
@@ -840,7 +840,7 @@ private fun SpotifyCards(e: Episode, pod: com.danielape.wave.Podcast?, tint: Col
     var expanded by remember { mutableStateOf(false) }
     @Composable fun card(content: @Composable ColumnScope.() -> Unit) = Column(
         Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(tint.copy(alpha = 0.35f).compositeOver(Color(0xFF1F1F1F))).padding(16.dp),
+            .background(tint.copy(alpha = 0.35f).compositeOver(W.card)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
     )
     Column(Modifier.padding(bottom = 40.dp)) {

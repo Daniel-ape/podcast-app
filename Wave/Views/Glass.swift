@@ -48,12 +48,14 @@ struct ScreenBackground: View {
                 RadialGradient(colors: [Color(red: 0.10, green: 0.55, blue: 0.30).opacity(0.30), .clear],
                                center: .topTrailing, startRadius: 10, endRadius: 420)
                 FallingSnow()
+                ChristmasLights()
             case .newyear:
                 RadialGradient(colors: [Color(red: 0.95, green: 0.78, blue: 0.40).opacity(0.28), .clear],
                                center: .top, startRadius: 10, endRadius: 480)
                 RadialGradient(colors: [Color(red: 0.45, green: 0.25, blue: 0.85).opacity(0.30), .clear],
                                center: .topLeading, startRadius: 10, endRadius: 420)
                 TwinklingStars()
+                Fireworks()
             case .goldenhour:
                 LinearGradient(stops: [.init(color: Color(red: 1.0, green: 0.62, blue: 0.25).opacity(0.55), location: 0),
                                        .init(color: Color(red: 0.90, green: 0.32, blue: 0.42).opacity(0.38), location: 0.28),
@@ -62,6 +64,7 @@ struct ScreenBackground: View {
                                startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [Color(red: 1.0, green: 0.85, blue: 0.55).opacity(0.35), .clear],
                                center: UnitPoint(x: 0.8, y: 0.02), startRadius: 4, endRadius: 260)
+                SunHaze()
             case .aurora:
                 AuroraGlow()
             }
@@ -216,30 +219,190 @@ struct TwinklingStars: View {
     }
 }
 
-/// Norrsken: gröna och turkosa band som rör sig sakta högst upp
+/// Norrsken: mjuka ridåer av ljus som böljar sakta högst upp, med svaga stjärnor bakom
 struct AuroraGlow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let stars: [(x: Double, y: Double, s: Double)] = (0..<40).map { i in
+        let r = { (k: Double) in (sin(Double(i) * 37.719 + k * 11.137) * 15731.743).truncatingRemainder(dividingBy: 1).magnitude }
+        return (r(1), r(2) * 0.5, 0.8 + r(3) * 1.4)
+    }
+    private let curtains: [(color: Color, base: Double, height: Double, k: Double, speed: Double, amp: Double, alpha: Double)] = [
+        (Color(red: 0.25, green: 1.0, blue: 0.62), 70, 190, 2.1, 0.22, 34, 0.42),
+        (Color(red: 0.12, green: 0.80, blue: 0.90), 120, 150, 3.0, -0.17, 26, 0.30),
+        (Color(red: 0.62, green: 0.40, blue: 1.0), 30, 120, 1.5, 0.13, 22, 0.24),
+    ]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: reduceMotion)) { ctx in
+            Canvas { g, size in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                let w = Double(size.width)
+                for st in stars {
+                    let a = 0.35 * (1 - st.y * 1.6)
+                    g.fill(Path(ellipseIn: CGRect(x: st.x * w, y: st.y * Double(size.height), width: st.s, height: st.s)), with: .color(.white.opacity(max(0, a))))
+                }
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 26))
+                    for c in curtains {
+                        let top: (Double) -> Double = { x in
+                            c.base + sin(x / w * .pi * c.k + t * c.speed) * c.amp + sin(x / w * .pi * c.k * 2.7 - t * c.speed * 1.6) * c.amp * 0.35
+                        }
+                        var p = Path()
+                        let step = 8.0
+                        p.move(to: CGPoint(x: -20, y: top(-20)))
+                        var x = -20.0
+                        while x <= w + 20 { p.addLine(to: CGPoint(x: x, y: top(x))); x += step }
+                        x = w + 20
+                        while x >= -20 { p.addLine(to: CGPoint(x: x, y: top(x) + c.height * (0.75 + 0.25 * sin(x / w * 9 + t * 0.4)))); x -= step }
+                        p.closeSubpath()
+                        l.fill(p, with: .linearGradient(Gradient(colors: [c.color.opacity(c.alpha * 0.2), c.color.opacity(c.alpha), c.color.opacity(0)]),
+                                                        startPoint: CGPoint(x: 0, y: c.base - c.amp), endPoint: CGPoint(x: 0, y: c.base + c.height)))
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Julbelysning: en ljusslinga som hänger i bågar överst, lamporna lyser och skiftar sakta
+struct ChristmasLights: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let colors: [Color] = [Color(red: 1.0, green: 0.27, blue: 0.27), Color(red: 1.0, green: 0.82, blue: 0.38),
+                                   Color(red: 0.30, green: 0.90, blue: 0.48), Color(red: 0.40, green: 0.70, blue: 1.0)]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion)) { ctx in
+            Canvas { g, size in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                let w = Double(size.width)
+                let spans = max(3, Int(w / 140))
+                let seg = w / Double(spans)
+                let y0 = 10.0, sag = 30.0
+                var wire = Path()
+                var bulbs: [(CGPoint, Int)] = []
+                for i in 0..<spans {
+                    let ax: Double = Double(i) * seg
+                    let bx: Double = ax + seg
+                    let cx: Double = ax + seg / 2
+                    let cy: Double = y0 + sag * 2
+                    wire.move(to: CGPoint(x: ax, y: y0))
+                    wire.addQuadCurve(to: CGPoint(x: bx, y: y0), control: CGPoint(x: cx, y: cy))
+                    for j in 1...5 {
+                        let u: Double = Double(j) / 6
+                        let v: Double = 1 - u
+                        let x: Double = v * v * ax + 2 * v * u * cx + u * u * bx
+                        let y: Double = v * v * y0 + 2 * v * u * cy + u * u * y0
+                        bulbs.append((CGPoint(x: x, y: y), i * 5 + j))
+                    }
+                }
+                g.stroke(wire, with: .color(Color(red: 0.08, green: 0.20, blue: 0.12).opacity(0.9)), lineWidth: 1.4)
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 7))
+                    for (p, i) in bulbs {
+                        let on = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
+                        l.fill(Path(ellipseIn: CGRect(x: p.x - 9, y: p.y - 4, width: 18, height: 22)), with: .color(colors[i % 4].opacity(0.75 * on)))
+                    }
+                }
+                for (p, i) in bulbs {
+                    let on = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.7))
+                    g.fill(Path(roundedRect: CGRect(x: p.x - 1.6, y: p.y - 1, width: 3.2, height: 3), cornerRadius: 0.8), with: .color(Color(white: 0.25)))
+                    g.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y + 1.5, width: 6, height: 8.5)), with: .color(colors[i % 4].opacity(0.55 + 0.45 * on)))
+                    g.fill(Path(ellipseIn: CGRect(x: p.x - 1.4, y: p.y + 2.8, width: 1.8, height: 3)), with: .color(.white.opacity(0.6 * on)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Fyrverkerier: små raketer som slår ut i gnistor här och där högst upp, då och då
+struct Fireworks: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let palette: [Color] = [Color(red: 1.0, green: 0.84, blue: 0.45), Color(red: 1.0, green: 0.45, blue: 0.55),
+                                    Color(red: 0.55, green: 0.70, blue: 1.0), Color(red: 0.75, green: 0.55, blue: 1.0), .white]
+
+    private func rnd(_ a: Double, _ b: Double) -> Double {
+        (sin(a * 12.9898 + b * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1).magnitude
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+            Canvas { g, size in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                let w = Double(size.width)
+                for slot in 0..<4 {
+                    let period = 3.4 + Double(slot) * 0.9
+                    let tt = t + Double(slot) * 1.3
+                    let cycle = floor(tt / period)
+                    let local = tt - cycle * period
+                    let life = 1.9
+                    guard local < life else { continue }
+                    let k = local / life
+                    let cx = (0.12 + 0.76 * rnd(Double(slot), cycle)) * w
+                    let cy = 70 + rnd(cycle, Double(slot) + 3) * Double(size.height) * 0.22
+                    let radius = (46 + rnd(cycle, Double(slot) + 7) * 40) * (1 - pow(1 - k, 3))
+                    let color = palette[Int(rnd(cycle + 2, Double(slot)) * 5) % 5]
+                    let alpha = pow(1 - k, 1.4)
+                    let n = 26
+                    g.drawLayer { l in
+                        l.addFilter(.blur(radius: 10))
+                        l.fill(Path(ellipseIn: CGRect(x: cx - radius * 0.7, y: cy - radius * 0.7, width: radius * 1.4, height: radius * 1.4)),
+                               with: .color(color.opacity(0.18 * alpha)))
+                    }
+                    for i in 0..<n {
+                        let ang = Double(i) / Double(n) * 2 * .pi + rnd(Double(i), cycle) * 0.2
+                        let fall = k * k * 18
+                        let p1 = CGPoint(x: cx + cos(ang) * radius, y: cy + sin(ang) * radius + fall)
+                        let p0 = CGPoint(x: cx + cos(ang) * radius * 0.72, y: cy + sin(ang) * radius * 0.72 + fall * 0.7)
+                        var trail = Path(); trail.move(to: p0); trail.addLine(to: p1)
+                        g.stroke(trail, with: .color(color.opacity(0.45 * alpha)), lineWidth: 1)
+                        let twinkle = 0.6 + 0.4 * sin(t * 30 + Double(i))
+                        g.fill(Path(ellipseIn: CGRect(x: p1.x - 1.3, y: p1.y - 1.3, width: 2.6, height: 2.6)), with: .color(color.opacity(alpha * twinkle)))
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Golden hour: en låg sol med mjukt sken och dis som driver sakta förbi
+struct SunHaze: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            GeometryReader { geo in
-                let w = geo.size.width
-                ZStack {
-                    Ellipse().fill(Color(red: 0.20, green: 0.95, blue: 0.55).opacity(0.30))
-                        .frame(width: w * 1.3, height: 220)
-                        .rotationEffect(.degrees(-12 + sin(t * 0.25) * 6))
-                        .offset(x: sin(t * 0.18) * 40, y: 40)
-                    Ellipse().fill(Color(red: 0.10, green: 0.70, blue: 0.85).opacity(0.26))
-                        .frame(width: w * 1.1, height: 180)
-                        .rotationEffect(.degrees(10 + cos(t * 0.21) * 5))
-                        .offset(x: cos(t * 0.15) * 50, y: 120)
-                    Ellipse().fill(Color(red: 0.55, green: 0.35, blue: 0.95).opacity(0.18))
-                        .frame(width: w * 0.9, height: 140)
-                        .offset(x: w * 0.25 + sin(t * 0.2) * 30, y: 10)
+            Canvas { g, size in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                let w = Double(size.width)
+                let sun = CGPoint(x: w * 0.78, y: 86 + sin(t * 0.1) * 4)
+                let pulse = 1 + 0.04 * sin(t * 0.7)
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 40))
+                    let r = 120 * pulse
+                    l.fill(Path(ellipseIn: CGRect(x: sun.x - r, y: sun.y - r, width: r * 2, height: r * 2)), with: .color(Color(red: 1.0, green: 0.70, blue: 0.35).opacity(0.45)))
                 }
-                .frame(width: w, height: 360, alignment: .top)
-                .blur(radius: 60)
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 6))
+                    l.fill(Path(ellipseIn: CGRect(x: sun.x - 34, y: sun.y - 34, width: 68, height: 68)), with: .color(Color(red: 1.0, green: 0.88, blue: 0.62).opacity(0.85)))
+                }
+                g.fill(Path(ellipseIn: CGRect(x: sun.x - 26, y: sun.y - 26, width: 52, height: 52)),
+                       with: .radialGradient(Gradient(colors: [Color(red: 1.0, green: 0.97, blue: 0.85), Color(red: 1.0, green: 0.80, blue: 0.48)]),
+                                             center: sun, startRadius: 0, endRadius: 26))
+                // Dis: tunna, ljusa band som driver förbi framför solen
+                g.drawLayer { l in
+                    l.addFilter(.blur(radius: 14))
+                    for i in 0..<4 {
+                        let y = 70 + Double(i) * 46
+                        let x = ((t * (6 + Double(i) * 3) + Double(i) * 140).truncatingRemainder(dividingBy: w + 400)) - 300
+                        l.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 360, height: 16)),
+                               with: .color(Color(red: 1.0, green: 0.78, blue: 0.62).opacity(0.22 - Double(i) * 0.04)))
+                    }
+                }
             }
         }
         .allowsHitTesting(false)
