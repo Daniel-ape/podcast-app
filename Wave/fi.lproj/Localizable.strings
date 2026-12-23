@@ -94,6 +94,7 @@
 "Alla %@ (%@)" = "Kaikki %@ (%@)";
 "Alla %lld flöden fungerar." = "Kaikki %lld syötettä toimivat.";
 "Alla %@ flöden fungerar." = "Kaikki %@ syötettä toimivat.";
+"Alla kapitel" = "Kaikki luvut";
 "Alla ljudböcker (%lld)" = "Kaikki äänikirjat (%lld)";
 "Alla ljudböcker (%@)" = "Kaikki äänikirjat (%@)";
 "Alla poddar (%lld)" = "Kaikki podcastit (%lld)";
@@ -838,6 +839,9 @@
 "Visa fler" = "Näytä lisää";
 "Visa för alla" = "Näytä kaikille";
 "Visa igen" = "Näytä uudelleen";
+"Visa kön" = "Näytä jono";
+"Visa mer" = "Näytä lisää";
+"Visa mindre" = "Näytä vähemmän";
 "Visa nummer 1" = "Näytä ykkönen";
 "Visa podden" = "Näytä podcast";
 "Visas i din profil. Du kan hoppa över." = "Näkyy profiilissasi. Voit ohittaa tämän.";

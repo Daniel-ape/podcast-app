@@ -23,6 +23,8 @@ struct NowPlayingView: View {
     @State private var showSleep = false
     @State private var showChapters = false
     @State private var showEpChapters = false
+    /// Spotify-stilen: hela beskrivningen av avsnittet utfälld
+    @State private var aboutExpanded = false
 
     var body: some View {
         Group {
@@ -1127,8 +1129,24 @@ extension NowPlayingView {
     }
 
     /// Spotify: rad överst med "Spelas från", stort omslag, stor vit spelknapp i en cirkel
-    @ViewBuilder
+    /// Spotify: spelaren fyller skärmen, och scrollar man nedåt kommer kort om avsnittet, kapitlen, kön och podden
     func spotifyLayout(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 12) {
+                spotifyMain(e, geo: geo, total: total, shownTime: shownTime)
+                    .frame(height: geo.size.height)
+                spotifyCards(e)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 40)
+            }
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    @ViewBuilder
+    func spotifyMain(_ e: Episode, geo: GeometryProxy, total: Double, shownTime: Double) -> some View {
         let art = min(geo.size.width - 48, geo.size.height * (geo.size.height < 700 ? 0.38 : 0.46), 440)
         VStack(spacing: 0) {
             HStack {
@@ -1213,8 +1231,146 @@ extension NowPlayingView {
                 .padding(.bottom, 8)
             }
             .padding(.horizontal, 24)
+            // En liten vink om att det finns mer längre ner
+            Image(systemName: "chevron.compact.down")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(.white.opacity(0.35))
+                .padding(.bottom, 4)
         }
-        .frame(maxWidth: 600)
+    }
+
+    /// Ett kort i Spotify-stilen, tonat i omslagets färg
+    func spotifyCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) { content() }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    Color(red: 0.12, green: 0.12, blue: 0.12)
+                    (player.artTint ?? Theme.navy).opacity(0.35)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+    }
+
+    @ViewBuilder
+    func spotifyCards(_ e: Episode) -> some View {
+        // Om avsnittet
+        if let summary = e.summary, !summary.isEmpty {
+            spotifyCard {
+                Text("Om avsnittet").font(.headline)
+                Text(e.title).font(.subheadline.weight(.semibold))
+                HStack(spacing: 6) {
+                    if let d = e.pubDate { Text(d, format: .dateTime.day().month().year()) }
+                    if player.duration > 0 { Text("·"); Text(player.duration.clock) }
+                }
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.65))
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(aboutExpanded ? nil : 6)
+                Button(LocalizedStringKey(aboutExpanded ? "Visa mindre" : "Visa mer")) {
+                    withAnimation(.easeInOut(duration: 0.25)) { aboutExpanded.toggle() }
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+            }
+        }
+        // Kapitel i avsnittet
+        if !player.chapters.isEmpty {
+            spotifyCard {
+                Text("Kapitel").font(.headline)
+                let now = Chapters.current(player.chapters, at: clock.time)
+                ForEach(Array(player.chapters.prefix(8).enumerated()), id: \.offset) { i, ch in
+                    Button {
+                        player.seek(to: ch.start)
+                        if !player.isPlaying { player.toggle() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(ch.start.clock)
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(i == now ? Theme.accent : .white.opacity(0.6))
+                                .frame(width: 52, alignment: .leading)
+                            Text(ch.title)
+                                .font(.subheadline.weight(i == now ? .bold : .regular))
+                                .foregroundStyle(i == now ? Theme.accent : .white)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+                if player.chapters.count > 8 {
+                    Button("Alla kapitel") { showEpChapters = true }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                }
+            }
+        }
+        // Härnäst i kön
+        if !library.queue.isEmpty {
+            spotifyCard {
+                HStack {
+                    Text("Härnäst i kön").font(.headline)
+                    Spacer()
+                    Button("Visa kön") { onOpenQueue() }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+                }
+                ForEach(library.queue.prefix(3)) { q in
+                    Button { player.play(q) } label: {
+                        HStack(spacing: 12) {
+                            Artwork(url: q.artworkURL, size: 46, radius: 6)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(q.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                                Text(q.podcastTitle).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+            }
+        }
+        // Om podden
+        if let p = podcast(for: e) {
+            spotifyCard {
+                Text("Om podden").font(.headline)
+                HStack(alignment: .top, spacing: 14) {
+                    Artwork(url: p.artworkURL ?? e.artworkURL, size: 84, radius: 8)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(p.title).font(.title3.weight(.bold)).lineLimit(2)
+                        if !p.author.isEmpty { Text(p.author).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1) }
+                    }
+                }
+                if let sum = p.summary, !sum.isEmpty {
+                    Text(sum).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(4)
+                }
+                HStack(spacing: 10) {
+                    let following = library.isSubscribed(p)
+                    Button { library.toggleSubscription(p) } label: {
+                        Text(following ? "Följer" : "Följ")
+                            .font(.subheadline.weight(.bold))
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 8)
+                            .overlay(Capsule().strokeBorder(.white.opacity(following ? 0.9 : 0.5), lineWidth: 1))
+                    }
+                    .buttonStyle(PressableStyle())
+                    .sensoryFeedback(.success, trigger: following)
+                    Spacer()
+                    Button { openProfile(e) } label: {
+                        HStack(spacing: 4) {
+                            Text("Visa podden")
+                            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+                .padding(.top, 2)
+            }
+        }
     }
 
     // MARK: Delar som stilarna delar på

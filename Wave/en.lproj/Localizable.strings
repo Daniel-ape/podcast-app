@@ -94,6 +94,7 @@
 "Alla %@ (%@)" = "All %@ (%@)";
 "Alla %lld flöden fungerar." = "All %lld feeds work.";
 "Alla %@ flöden fungerar." = "All %@ feeds work.";
+"Alla kapitel" = "All chapters";
 "Alla ljudböcker (%lld)" = "All audiobooks (%lld)";
 "Alla ljudböcker (%@)" = "All audiobooks (%@)";
 "Alla poddar (%lld)" = "All podcasts (%lld)";
@@ -838,6 +839,9 @@
 "Visa fler" = "Show more";
 "Visa för alla" = "Show to everyone";
 "Visa igen" = "Show again";
+"Visa kön" = "Show queue";
+"Visa mer" = "Show more";
+"Visa mindre" = "Show less";
 "Visa nummer 1" = "Show number 1";
 "Visa podden" = "View podcast";
 "Visas i din profil. Du kan hoppa över." = "Shown in your profile. You can skip this.";

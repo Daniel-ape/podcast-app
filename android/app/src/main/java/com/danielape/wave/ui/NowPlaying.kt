@@ -1,5 +1,7 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.ui.graphics.compositeOver
@@ -189,7 +191,11 @@ fun NowPlayingScreen() {
             }
         }
 
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Spotify-stilen: spelaren fyller skärmen och man kan scrolla nedåt till kort om avsnittet, kön och podden
+        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        val pageH = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = style == "spotify")) {
+        Column(Modifier.fillMaxWidth().height(pageH), horizontalAlignment = Alignment.CenterHorizontally) {
             if (style == "apple") {
                 // Apple Music: bara en grepplist överst
                 Box(Modifier.fillMaxWidth().height(30.dp).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
@@ -393,6 +399,9 @@ fun NowPlayingScreen() {
                     }
                 }
             }
+        }
+        if (style == "spotify") SpotifyCards(e, pod, bgTint, shown, onQueue = { showQueue = true }, onChapters = { showEpChapters = true })
+        }
         }
     }
 
@@ -784,6 +793,86 @@ private fun EpisodeChapterSheet(onDone: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     androidx.compose.material3.Text(clock(ch.start), fontSize = 13.sp, color = W.secondary)
                 }
+            }
+        }
+    }
+}
+
+
+/** Korten under spelaren i Spotify-stilen: om avsnittet, kapitel, kön och podden */
+@Composable
+private fun SpotifyCards(e: Episode, pod: com.danielape.wave.Podcast?, tint: Color, now: Double, onQueue: () -> Unit, onChapters: () -> Unit) {
+    val player = WaveApp.player
+    val lib = WaveApp.library
+    var expanded by remember { mutableStateOf(false) }
+    @Composable fun card(content: @Composable ColumnScope.() -> Unit) = Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(tint.copy(alpha = 0.35f).compositeOver(Color(0xFF1F1F1F))).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
+    )
+    Column(Modifier.padding(bottom = 40.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(26.dp))
+        }
+        val summary = e.summary
+        if (!summary.isNullOrBlank()) card {
+            Text("Om avsnittet", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            androidx.compose.material3.Text(summary, fontSize = 14.sp, color = Color.White.copy(alpha = 0.85f),
+                maxLines = if (expanded) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)
+            Text(if (expanded) "Visa mindre" else "Visa mer", fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { expanded = !expanded })
+        }
+        if (player.chapters.isNotEmpty()) card {
+            Text("Kapitel", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            val cur = com.danielape.wave.Chapters.current(player.chapters, now)
+            player.chapters.take(8).forEachIndexed { i, ch ->
+                Row(Modifier.fillMaxWidth().clickable { player.seek(ch.start); if (!player.isPlaying) player.toggle() }.padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Text(clock(ch.start), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (i == cur) W.accent else Color.White.copy(alpha = 0.6f), modifier = Modifier.width(56.dp))
+                    androidx.compose.material3.Text(ch.title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Normal, color = if (i == cur) W.accent else Color.White)
+                }
+            }
+            if (player.chapters.size > 8) Text("Alla kapitel", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onChapters() })
+        }
+        if (lib.queue.isNotEmpty()) card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Härnäst i kön", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Visa kön", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.clickable { onQueue() })
+            }
+            lib.queue.take(3).forEach { q ->
+                Row(Modifier.fillMaxWidth().clickable { player.play(q) }, verticalAlignment = Alignment.CenterVertically) {
+                    Artwork(q.artworkUrl, 46.dp, 6.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(q.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        androidx.compose.material3.Text(q.podcastTitle, fontSize = 12.sp, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        if (pod != null) card {
+            Text("Om podden", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.Top) {
+                Artwork(pod.artworkUrl ?: e.artworkUrl, 84.dp, 8.dp)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    androidx.compose.material3.Text(pod.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    if (pod.author.isNotEmpty()) androidx.compose.material3.Text(pod.author, fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
+                }
+            }
+            pod.summary?.takeIf { it.isNotBlank() }?.let { androidx.compose.material3.Text(it, fontSize = 14.sp, color = Color.White.copy(alpha = 0.85f), maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val following = lib.isSubscribed(pod.feedUrl)
+                Text(if (following) "Följer" else "Följ", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).border(1.dp, Color.White.copy(alpha = if (following) 0.9f else 0.5f), CircleShape)
+                        .clickable { lib.toggleSubscription(pod) }.padding(horizontal = 18.dp, vertical = 8.dp))
+                Spacer(Modifier.weight(1f))
+                Text("Visa podden", fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) })
+                Icon(Icons.Rounded.ChevronRight, null, tint = Color.White)
             }
         }
     }
