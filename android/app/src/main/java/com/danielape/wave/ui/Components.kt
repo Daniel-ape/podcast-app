@@ -218,6 +218,15 @@ object AppTheme {
         private set
 
     fun chooseScrubber(k: String) { scrubber = k; WaveApp.prefs.putString("scrubberStyle", k) }
+
+    /** Spelarens stil: "athena", "apple" (som Apple Music) eller "spotify" */
+    val players = listOf(Triple("athena", "Athena", "Som spelaren alltid sett ut"),
+        Triple("apple", "Apple Music", "Suddigt omslag, omslaget krymper vid paus"),
+        Triple("spotify", "Spotify", "Färg som tonar mot svart, vit spelknapp"))
+    var player by androidx.compose.runtime.mutableStateOf(WaveApp.prefs.getString("playerStyle") ?: "athena")
+        private set
+
+    fun choosePlayer(k: String) { player = k; WaveApp.prefs.putString("playerStyle", k) }
 }
 
 /** Krymper lite vid tryck, som knapparna på iPhone */

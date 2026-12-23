@@ -1,5 +1,8 @@
 package com.danielape.wave.ui
 
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.animation.animateColorAsState
@@ -146,7 +149,9 @@ fun NowPlayingScreen() {
         while (player.sleepEnd != null) { now = System.currentTimeMillis(); delay(1000) }
     }
 
-    val artScale by animateFloatAsState(if (player.isPlaying) 1f else 0.88f, spring(dampingRatio = 0.72f, stiffness = 300f), label = "art")
+    // Spelarens stil (Inställningar → Utseende → Spelare): athena, apple eller spotify
+    val style = AppTheme.player
+    val artScale by animateFloatAsState(if (player.isPlaying || style == "spotify") 1f else if (style == "apple") 0.78f else 0.88f, spring(dampingRatio = 0.72f, stiffness = 300f), label = "art")
     val dur = player.duration
     val shown = if (scrub >= 0) scrub.toDouble() else player.position
     val total = maxOf(dur, shown, 1.0)
@@ -168,11 +173,41 @@ fun NowPlayingScreen() {
                 }
             },
     ) {
-        BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.4f)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.8f)))))
+        when (style) {
+            // Spotify: omslagets färg uppifrån som tonar ner mot svart, ingen suddig bild
+            "spotify" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to bgTint, 0.45f to bgTint.copy(alpha = 0.55f).compositeOver(Color(0xFF121212)), 1f to Color(0xFF121212))))
+            // Apple Music: omslaget själv, kraftigt suddigt
+            "apple" -> {
+                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.2f)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.35f)))))
+            }
+            else -> {
+                BlurredArtwork(e.artworkUrl, Modifier.fillMaxSize(), dim = 0.4f)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    listOf(bgTint.copy(alpha = 0.85f), bgTint.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.8f)))))
+            }
+        }
 
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (style == "apple") {
+                // Apple Music: bara en grepplist överst
+                Box(Modifier.fillMaxWidth().height(30.dp).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(38.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.4f)))
+                }
+            } else if (style == "spotify") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { Nav.nowPlaying = false }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", tint = Color.White, modifier = Modifier.size(30.dp))
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("SPELAS FRÅN PODD", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.75f))
+                        androidx.compose.material3.Text(e.podcastTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { if (pod != null) { Nav.nowPlaying = false; Nav.push(Route.Pod(pod)) } })
+                    }
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White) }
+                }
+            } else
             // Översta raden: stäng och var det spelas från
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { Nav.nowPlaying = false }, modifier = Modifier.size(44.dp)) {
@@ -203,8 +238,10 @@ fun NowPlayingScreen() {
 
             // Stort omslag
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val side = minOf(maxWidth - 40.dp, maxHeight - 16.dp, 400.dp)
-                Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) { Artwork(e.artworkUrl, side, 12.dp) }
+                val side = minOf(maxWidth - (if (style == "spotify") 48.dp else 40.dp), maxHeight - 16.dp, 420.dp)
+                Box(Modifier.graphicsLayer { scaleX = artScale; scaleY = artScale }) {
+                    Artwork(e.artworkUrl, side, if (style == "spotify") 8.dp else if (style == "apple") 14.dp else 12.dp)
+                }
             }
 
             Column(Modifier.padding(horizontal = 28.dp)) {
@@ -218,11 +255,21 @@ fun NowPlayingScreen() {
                     }
                     val saved = lib.isSaved(e)
                     val heart by animateFloatAsState(if (saved) 1.15f else 1f, label = "heart")
-                    IconButton(onClick = { lib.toggleSaved(e) }) {
-                        Icon(if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (saved) "Sparad" else "Spara",
-                            tint = if (saved) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(26.dp).scale(heart))
+                    if (style == "spotify") {
+                        // Spotify: plus som blir en bock
+                        IconButton(onClick = { lib.toggleSaved(e) }) {
+                            Icon(if (saved) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, if (saved) "Sparad" else "Spara",
+                                tint = if (saved) W.accent else Color.White, modifier = Modifier.size(28.dp).scale(heart))
+                        }
+                    } else {
+                        IconButton(onClick = { lib.toggleSaved(e) },
+                            modifier = if (style == "apple") Modifier.padding(4.dp).size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)) else Modifier) {
+                            Icon(if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (saved) "Sparad" else "Spara",
+                                tint = if (saved) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(if (style == "apple") 18.dp else 26.dp).scale(heart))
+                        }
+                        Box(if (style == "apple") Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)) else Modifier.size(44.dp),
+                            contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White.copy(alpha = 0.85f)) }
                     }
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White.copy(alpha = 0.85f)) }
                 }
                 // Kapitel för ljudböcker
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -245,21 +292,41 @@ fun NowPlayingScreen() {
                 )
                 Row(Modifier.fillMaxWidth()) {
                     Text(clock(shown), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
-                    Text("-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+                    Text(if (style == "spotify") clock(dur) else "-" + clock(maxOf(0.0, dur - shown)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
                 }
                 // Bakåt, spela, framåt – utan ringar
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    if (style == "spotify") {
+                        val fast = kotlin.math.abs(prefs.rate - 1f) > 0.01f
+                        BarIcon("Hastighet", onClick = { showSpeed = true }) {
+                            Text(rateText(prefs.rate), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (fast) W.accent else Color.White)
+                        }
+                    }
                     SkipButton(prefs.skipBack, back = true) { player.skip(-prefs.skipBack) }
-                    Box(Modifier.size(80.dp).clip(CircleShape).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
-                        Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
-                            tint = Color.White, modifier = Modifier.size(64.dp))
+                    if (style == "spotify") {
+                        // Spotify: svart tecken i en vit cirkel
+                        Box(Modifier.size(68.dp).clip(CircleShape).background(Color.White).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
+                            Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
+                                tint = Color.Black, modifier = Modifier.size(40.dp))
+                        }
+                    } else {
+                        Box(Modifier.size(80.dp).clip(CircleShape).pressable(haptic = true) { player.toggle() }, contentAlignment = Alignment.Center) {
+                            Icon(if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (player.isPlaying) "Pausa" else "Spela",
+                                tint = Color.White, modifier = Modifier.size(if (style == "apple") 56.dp else 64.dp))
+                        }
                     }
                     SkipButton(prefs.skipForward, back = false) { player.skip(prefs.skipForward) }
+                    if (style == "spotify") {
+                        val sleepOn = player.sleepEnd != null || player.sleepAtEpisodeEnd
+                        BarIcon("Sovtimer", onClick = { showSleep = true }) {
+                            Icon(Icons.Rounded.Bedtime, null, tint = if (sleepOn) W.accent else Color.White, modifier = Modifier.size(24.dp))
+                        }
+                    }
                 }
             }
 
-            // Nästa avsnitt i kön eller nästa kapitel
-            if (next != null) {
+            // Nästa avsnitt i kön eller nästa kapitel (Athena-stilen)
+            if (next != null && style == "athena") {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 6.dp)
                         .clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f))
@@ -277,6 +344,26 @@ fun NowPlayingScreen() {
                 }
             }
 
+            if (style == "spotify") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (castAvailable(context)) {
+                        BarIcon("Chromecast", onClick = { showCast = true }) {
+                            Icon(if (player.isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast, null,
+                                tint = if (player.isCasting) W.accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    BarIcon("Dela från här", onClick = {
+                        val t = player.position
+                        val text = tr("Lyssna på \"#1\" från #2").replace("#1", e.title).replace("#2", clock(t)) + "\n" + com.danielape.wave.ShareLinks.url(e, t)
+                        ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
+                    }) { Icon(Icons.Rounded.Share, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(24.dp)) }
+                    BarIcon("Kö", onClick = { showQueue = true }) {
+                        Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(26.dp))
+                    }
+                }
+            } else
             // Nedersta raden: bara ikoner
             Row(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {

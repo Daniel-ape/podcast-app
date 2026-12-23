@@ -1,5 +1,8 @@
 package com.danielape.wave.ui
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.ui.graphics.Brush
@@ -216,7 +219,7 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
     // Grupperat: först en lista med grupper, tryck för att se gruppens inställningar
     var open by remember { mutableStateOf<String?>(null) }
     // Sidorna under Utseende går tillbaka till Utseende, de andra till listan
-    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad", "Tidslinje")) "Utseende" else null }
+    val back = { open = if (open in listOf("Tema", "Accentfärg", "Menyrad", "Tidslinje", "Spelare")) "Utseende" else null }
     androidx.activity.compose.BackHandler(enabled = open != null) { back() }
 
     Column(Modifier.fillMaxSize().screenBackground().then(if (fullPage) Modifier.statusBarsPadding() else Modifier)) {
@@ -367,10 +370,29 @@ fun AppSettingsScreen(fullPage: Boolean = false) {
                     GroupLink("Tema", Icons.Rounded.Contrast, W.accent) { open = "Tema" }
                     GroupLink("Accentfärg", Icons.Rounded.ColorLens, W.accent) { open = "Accentfärg" }
                     GroupLink("Menyrad", Icons.Rounded.CallToAction, W.accent) { open = "Menyrad" }
+                    GroupLink("Spelare", Icons.Rounded.PlayCircle, W.accent) { open = "Spelare" }
                     GroupLink("Tidslinje", Icons.Rounded.GraphicEq, W.accent) { open = "Tidslinje" }
                 }
             }
             if (open == "Menyrad") item { DockPicker() }
+            if (open == "Spelare") item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppTheme.players.forEach { (k, label, sub) ->
+                        val on = AppTheme.player == k
+                        Column(Modifier.weight(1f).pressable(haptic = true) { AppTheme.choosePlayer(k) }) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(0.5f).clip(RoundedCornerShape(14.dp))
+                                .border(if (on) 3.dp else 1.dp, if (on) W.accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))) {
+                                PlayerPreview(k)
+                            }
+                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (on) { Icon(Icons.Rounded.CheckCircle, null, tint = W.accent, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+                                Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                            }
+                            Text(sub, fontSize = 11.sp, color = W.secondary, maxLines = 3)
+                        }
+                    }
+                }
+            }
             if (open == "Tidslinje") item {
                 Group {
                     AppTheme.scrubbers.forEach { (k, label) ->
@@ -736,6 +758,37 @@ private fun BoxScope.DockPreview(k: String) {
                 Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.1f)))
                 Box(Modifier.background(W.card).padding(vertical = 3.dp)) { iconRow(W.accent, true) }
             }
+        }
+    }
+}
+
+
+/** Liten ritad bild av en spelarstil */
+@Composable
+private fun BoxScope.PlayerPreview(style: String) {
+    val art = Brush.linearGradient(listOf(Color(0xFFD97340), Color(0xFF73265A)))
+    when (style) {
+        "spotify" -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF99404D), Color(0xFF121212)))))
+        "apple" -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFFB8664A), Color(0xFF6B2E52)))))
+        else -> Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF59334D), Color(0xE6000000)))))
+    }
+    Column(Modifier.matchParentSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (style == "apple") Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
+        else Box(Modifier.size(30.dp, 3.dp).clip(RoundedCornerShape(1.dp)).background(Color.White.copy(alpha = 0.6f)))
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth(if (style == "apple") 0.66f else 0.8f).aspectRatio(1f).clip(RoundedCornerShape(if (style == "spotify") 3.dp else 6.dp)).background(art))
+        Spacer(Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Box(Modifier.fillMaxWidth(0.6f).height(4.dp).background(Color.White))
+            Box(Modifier.fillMaxWidth(0.4f).height(3.dp).background(Color.White.copy(alpha = 0.5f)))
+            Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.3f))) { Box(Modifier.fillMaxWidth(0.4f).fillMaxHeight().background(Color.White)) }
+        }
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)))
+            if (style == "spotify") Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(12.dp))
+            } else Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)))
         }
     }
 }
