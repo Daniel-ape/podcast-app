@@ -192,7 +192,8 @@ fun NowPlayingScreen() {
                             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen; scaleX = coverZoom; scaleY = coverZoom; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
                             .drawWithContent {
                                 drawContent()
-                                drawRect(Brush.verticalGradient(0f to Color.Black, 0.62f to Color.Black, 1f to Color.Transparent),
+                                drawRect(Brush.verticalGradient(0f to Color.Black, 0.4f to Color.Black, 0.62f to Color.Black.copy(alpha = 0.6f),
+                                    0.82f to Color.Black.copy(alpha = 0.2f), 1f to Color.Transparent),
                                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                             })
                 }
@@ -222,11 +223,11 @@ fun NowPlayingScreen() {
                 }
             } else if (style == "cover") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)).clickable { Nav.nowPlaying = false }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.KeyboardArrowDown, "Stäng spelaren", tint = Color.White, modifier = Modifier.size(28.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White) }
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) { EpisodeMenu(e, color = Color.White) }
                 }
             } else if (style == "spotify") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

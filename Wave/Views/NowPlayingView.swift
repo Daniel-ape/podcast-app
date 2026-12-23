@@ -592,8 +592,9 @@ struct NowPlayingView: View {
                             .clipped()
                             .scaleEffect(player.isPlaying ? 1.04 : 1, anchor: .top)
                             .animation(.easeInOut(duration: 6), value: player.isPlaying)
-                            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
-                                                         .init(color: .black.opacity(0.5), location: 0.78), .init(color: .clear, location: 1)],
+                            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.4),
+                                                         .init(color: .black.opacity(0.6), location: 0.62), .init(color: .black.opacity(0.2), location: 0.82),
+                                                         .init(color: .clear, location: 1)],
                                                  startPoint: .top, endPoint: .bottom))
                     }
                     LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
@@ -1266,13 +1267,13 @@ extension NowPlayingView {
                     Button { close() } label: {
                         Image(systemName: "chevron.down").font(.title3.weight(.bold))
                             .frame(width: 40, height: 40)
-                            .background(.ultraThinMaterial, in: Circle())
+                            .background(.black.opacity(0.4), in: Circle())
                     }
                     .accessibilityLabel("Stäng spelaren")
                     Spacer()
                     EpisodeMenu(episode: e, color: .white)
                         .frame(width: 40, height: 40)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .background(.black.opacity(0.4), in: Circle())
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
